@@ -57,7 +57,7 @@ PROFILES: dict[str, Profile] = {
         pager_mode="virtual-1m", hot_window_tokens=131072, verified=True,
         evidence=("benchmarks/results/backend_shootout.json", "ASTRA_BUILD_LEDGER.json M15_indexer_kv_tier"),
         notes=("VRAM budget 4608 MiB = 6144 minus the 1536 MiB desktop/driver margin (ledger host rule)",
-               "host KV tier on (MIPMOE_KV_TIER=1): best 1M single-stream samples 6.4-7.1 tok/s, not a swarm figure")),
+               "host KV tier on (MIPMOE_KV_TIER=1): 6.4-7.1 tok/s samples at 1M with the earlier codec, not measured again; for speed use --mode raw-1m")),
     "4gb-vram": Profile(
         name="4gb-vram", description="4 GB class cards: at most 3.5 GiB VRAM, host KV tier, virtualized 1M pager",
         backend="llama", ctx=65536, slots=1, vram_cap_mib=3584, env=KV_TIER_ENV,
