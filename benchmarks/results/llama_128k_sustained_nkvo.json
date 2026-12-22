@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-18T13:05:43",
+  "source": "MEASURED live llama-server b13002, real Qwen4 GGUF, ctx=131072, q4_0 KV",
+  "context_cap": 131072,
+  "prompt_tokens": 9240,
+  "completion_tokens": 1000,
+  "elapsed_s": 219.87,
+  "sustained_completion_tok_s": 4.548,
+  "vram_before": {
+    "used_mib": 4605.0,
+    "total_mib": 6144.0,
+    "free_mib": 1539.0
+  },
+  "vram_after": {
+    "used_mib": 4663.0,
+    "total_mib": 6144.0,
+    "free_mib": 1481.0
+  },
+  "ram_free_before_gb": 5.489,
+  "ram_free_after_gb": 0.078,
+  "sanity": {
+    "nonempty": true,
+    "chars": 3986,
+    "head": "The user has repeated the same request many times. I should just answer the question properly: explain Mixture of Expert"
+  }
+}

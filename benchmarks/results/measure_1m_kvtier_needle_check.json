@@ -1,0 +1,9 @@
+{
+  "tag": "kvtier_needle_check",
+  "status": 200,
+  "elapsed_s": 25.9,
+  "completion_tokens": 156,
+  "tok_s": 6.024,
+  "recalled": true,
+  "ram_free_gb": 0.55
+}

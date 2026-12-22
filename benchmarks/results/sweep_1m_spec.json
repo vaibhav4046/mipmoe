@@ -1,0 +1,38 @@
+{
+    "arms":  [
+                 {
+                     "spec":  "draft-mtp",
+                     "nmax":  "2",
+                     "arm":  "mtp_nmax2",
+                     "result":  {
+                                    "elapsed_s":  121.5,
+                                    "completion_tokens":  159,
+                                    "tok_s":  1.309,
+                                    "recalled":  true
+                                }
+                 },
+                 {
+                     "spec":  "draft-mtp",
+                     "nmax":  "4",
+                     "arm":  "mtp_nmax4",
+                     "result":  {
+                                    "elapsed_s":  176.98,
+                                    "completion_tokens":  186,
+                                    "tok_s":  1.051,
+                                    "recalled":  true
+                                }
+                 },
+                 {
+                     "spec":  "draft-mtp,ngram-simple",
+                     "nmax":  "3",
+                     "arm":  "mtp_plus_ngram",
+                     "result":  {
+                                    "elapsed_s":  117.38,
+                                    "completion_tokens":  157,
+                                    "tok_s":  1.338,
+                                    "recalled":  true
+                                }
+                 }
+             ],
+    "baseline_mtp_nmax3":  1.214
+}

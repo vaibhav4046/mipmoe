@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img" aria-labelledby="t d">
+  <title id="t">MipMoE system architecture</title>
+  <desc id="d">Clients call a five-protocol gateway. Requests pass governance middleware and a workload router, reach one of five backends, and use three memory tiers: VRAM, host RAM and NVMe. A tokenomics middleware measures responses on the side.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b93a0"/>
+    </marker>
+    <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f0b24a"/>
+    </marker>
+    <style>
+      text { font-family: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace; fill: #e8e6df; font-size: 12px; }
+      .sans { font-family: ui-sans-serif, "Segoe UI", system-ui, sans-serif; }
+      .h { font-size: 11px; letter-spacing: .12em; fill: #f0b24a; }
+      .t { font-size: 14px; font-weight: 600; }
+      .m { fill: #a8aeb8; font-size: 11px; }
+      .band { fill: #12151a; stroke: #3a414d; stroke-width: 1; }
+      .chip { fill: #181c23; stroke: #3a414d; stroke-width: 1; }
+      .dash { fill: none; stroke: #8b93a0; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .acc { stroke: #f0b24a; }
+      .line { stroke: #8b93a0; stroke-width: 1.4; fill: none; }
+      .side { stroke: #f0b24a; stroke-width: 1.2; fill: none; stroke-dasharray: 4 3; }
+    </style>
+  </defs>
+  <rect width="1200" height="780" fill="#0c0e11"/>
+
+  <!-- 1 clients -->
+  <text class="h" x="30" y="34">01 CLIENTS</text>
+  <g>
+    <rect class="chip" x="30" y="44" width="150" height="46" rx="4"/><text class="t sans" x="44" y="72">Claude Code</text>
+    <rect class="chip" x="192" y="44" width="150" height="46" rx="4"/><text class="t sans" x="206" y="72">Codex CLI</text>
+    <rect class="chip" x="354" y="44" width="150" height="46" rx="4"/><text class="t sans" x="368" y="72">OpenCode</text>
+    <rect class="chip" x="516" y="44" width="170" height="46" rx="4"/><text class="t sans" x="530" y="72">Hermes / OpenClaw</text>
+    <rect class="chip" x="698" y="44" width="150" height="46" rx="4"/><text class="t sans" x="712" y="72">Cursor / Cline</text>
+    <rect class="chip" x="860" y="44" width="150" height="46" rx="4"/><text class="t sans" x="874" y="72">Ollama apps</text>
+  </g>
+  <path class="line" d="M520 90 V128" marker-end="url(#arrow)"/>
+
+  <!-- 2 gateway -->
+  <rect class="band" x="30" y="128" width="980" height="116" rx="6"/>
+  <text class="h" x="46" y="150">02 GATEWAY  127.0.0.1 ONLY  (mipmoe/server/app.py, :8081)</text>
+  <g>
+    <rect class="chip" x="46" y="162" width="176" height="64" rx="4"/><text class="t sans" x="58" y="184">OpenAI chat</text><text class="m" x="58" y="204">/v1/chat/completions</text>
+    <rect class="chip" x="234" y="162" width="176" height="64" rx="4"/><text class="t sans" x="246" y="184">OpenAI Responses</text><text class="m" x="246" y="204">/v1/responses</text>
+    <rect class="chip" x="422" y="162" width="176" height="64" rx="4"/><text class="t sans" x="434" y="184">Anthropic</text><text class="m" x="434" y="204">/v1/messages</text>
+    <rect class="chip" x="610" y="162" width="176" height="64" rx="4"/><text class="t sans" x="622" y="184">Ollama</text><text class="m" x="622" y="204">/api/chat, /api/generate</text>
+    <rect class="chip" x="798" y="162" width="196" height="64" rx="4"/><text class="t sans" x="810" y="184">MCP (stdio)</text><text class="m" x="810" y="204">mipmoe mcp-server</text>
+  </g>
+  <path class="line" d="M520 244 V272" marker-end="url(#arrow)"/>
+
+  <!-- 3 governance -->
+  <rect class="band" x="30" y="272" width="980" height="86" rx="6"/>
+  <text class="h" x="46" y="294">03 GOVERNANCE MIDDLEWARE  (mipmoe/governance)</text>
+  <text class="m" x="46" y="316">Task-scoped manifests: deny wins, everything unlisted is denied. delete_weights, submit_external, spend cannot be allowed.</text>
+  <text class="m" x="46" y="336">SHA-256 hash-chained provenance log (verify_chain). Non-loopback peers get 403. MCP tools pass guard_mcp_call.</text>
+  <path class="line" d="M520 358 V386" marker-end="url(#arrow)"/>
+
+  <!-- 4 router -->
+  <rect class="band" x="30" y="386" width="980" height="92" rx="6"/>
+  <text class="h" x="46" y="408">04 ROUTING</text>
+  <rect class="chip" x="46" y="418" width="470" height="48" rx="4"/>
+  <text class="t sans" x="58" y="438">Workload router  (mipmoe/router.py)</text>
+  <text class="m" x="58" y="456">coding / research / chat, pager budget, prefix cache, backend plan</text>
+  <rect class="dash" x="532" y="418" width="462" height="48" rx="4"/>
+  <text class="t sans" x="544" y="438">System 1 / System 2 router  (mipmoe/workflows)</text>
+  <text class="m" x="544" y="456">fast, deep, swarm, chief_of_staff. CLI and library only.</text>
+  <path class="line" d="M520 478 V506" marker-end="url(#arrow)"/>
+
+  <!-- 5 backends -->
+  <rect class="band" x="30" y="506" width="980" height="108" rx="6"/>
+  <text class="h" x="46" y="528">05 BACKENDS  (mipmoe/backends, loopback HTTP)</text>
+  <g>
+    <rect class="chip" x="46" y="540" width="172" height="48" rx="4"/><text class="t sans" x="58" y="562">llama.cpp</text><text class="m" x="58" y="578">llama-server</text>
+    <rect class="chip" x="230" y="540" width="172" height="48" rx="4"/><text class="t sans" x="242" y="562">Mantissa</text>
+    <rect class="chip" x="414" y="540" width="172" height="48" rx="4"/><text class="t sans" x="426" y="562">Pithos</text>
+    <rect class="chip acc" x="598" y="540" width="172" height="48" rx="4"/><text class="t sans" x="610" y="562">PolyStrata</text><text class="m" x="610" y="578">batched swarm</text>
+    <rect class="chip" x="782" y="540" width="212" height="48" rx="4"/><text class="t sans" x="794" y="562">Strata</text>
+  </g>
+  <text class="m" x="46" y="606">An honest 503 is returned when no backend answers; nothing is fabricated. Other adapters exist (betelgeuse, magnitude, deimos, vllm).</text>
+  <path class="line" d="M520 614 V642" marker-end="url(#arrow)"/>
+
+  <!-- 6 tiers -->
+  <rect class="band" x="30" y="642" width="980" height="116" rx="6"/>
+  <text class="h" x="46" y="664">06 MEMORY TIERS  (RTX 3050 6 GB, 15.71 GiB RAM, NVMe)</text>
+  <g>
+    <rect class="chip" x="46" y="676" width="306" height="68" rx="4"/>
+    <text class="t sans" x="58" y="698">VRAM  GDDR6</text><text class="m" x="58" y="716">dense trunk, hot experts, QSA indexer</text><text class="m" x="58" y="732">163.54 GB/s read peak</text>
+    <rect class="chip" x="364" y="676" width="306" height="68" rx="4"/>
+    <text class="t sans" x="376" y="698">Host RAM  DDR5</text><text class="m" x="376" y="716">cold experts, KV tier (MIPMOE_KV_TIER)</text><text class="m" x="376" y="732">31.57 GB/s tier bandwidth</text>
+    <rect class="chip" x="682" y="676" width="312" height="68" rx="4"/>
+    <text class="t sans" x="694" y="698">NVMe</text><text class="m" x="694" y="716">engram, cold shards, checkpoints</text><text class="m" x="694" y="732">1.88 GB/s sequential</text>
+  </g>
+
+  <!-- side channel: tokenomics -->
+  <rect class="band" x="1036" y="128" width="140" height="486" rx="6" stroke="#f0b24a" stroke-dasharray="5 4"/>
+  <text class="h" x="1050" y="150">SIDE CHANNEL</text>
+  <text class="t sans" x="1050" y="178">Tokenomics</text>
+  <text class="m" x="1050" y="198">mipmoe/tokenomics</text>
+  <text class="m" x="1050" y="224">ASGI middleware</text>
+  <text class="m" x="1050" y="240">times real responses</text>
+  <text class="m" x="1050" y="256">and reads the backend</text>
+  <text class="m" x="1050" y="272">usage fields.</text>
+  <text class="m" x="1050" y="306">Host reads:</text>
+  <text class="m" x="1050" y="322">nvidia-smi, psutil,</text>
+  <text class="m" x="1050" y="338">typeperf (spill).</text>
+  <text class="m" x="1050" y="372">GET</text>
+  <text class="m" x="1050" y="388">/metrics/tokenomics</text>
+  <text class="m" x="1050" y="422">feeds the Control</text>
+  <text class="m" x="1050" y="438">Center on :8088.</text>
+  <text class="m" x="1050" y="480">Cloud cost is an</text>
+  <text class="m" x="1050" y="496">ESTIMATE ONLY.</text>
+  <path class="side" d="M1010 186 H1036" marker-end="url(#arrowA)"/>
+  <path class="side" d="M1010 564 H1036" marker-end="url(#arrowA)"/>
+
+  <text class="m" x="30" y="772">Source of truth: docs/ARCHITECTURE.md. Dashed amber is measurement only; no request is modified by it.</text>
+</svg>

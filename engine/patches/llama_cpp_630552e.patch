@@ -1,0 +1,4673 @@
+diff --git a/common/common.h b/common/common.h
+index 9f20aae..79b0a73 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -434,7 +434,19 @@ struct common_params_speculative {
+                    t == COMMON_SPECULATIVE_TYPE_DRAFT_LILICORR;
+         });
+ 
+-        return needs_rs_seq ? draft.n_max : 0u;
++        uint32_t n = needs_rs_seq ? draft.n_max : 0u;
++
++        // MipMoE: n-gram drafts are long, so give them a rollback budget too. Without it every round checkpoints the
++        // recurrent state and a partial accept re-decodes the kept tokens. Opt-in: MIPMOE_NGRAM_RS=1.
++        const char * env = std::getenv("MIPMOE_NGRAM_RS");
++        if (env != nullptr && env[0] == '1') {
++            for (const auto t : types) {
++                if (t == COMMON_SPECULATIVE_TYPE_NGRAM_MOD)    { n = std::max(n, (uint32_t) ngram_mod.n_max); }
++                if (t == COMMON_SPECULATIVE_TYPE_NGRAM_SIMPLE) { n = std::max(n, (uint32_t) ngram_simple.size_m); }
++            }
++        }
++
++        return n;
+     }
+ };
+ 
+diff --git a/ggml/include/ggml-cpu.h b/ggml/include/ggml-cpu.h
+index dc6453c..2525a6d 100644
+--- a/ggml/include/ggml-cpu.h
++++ b/ggml/include/ggml-cpu.h
+@@ -125,6 +125,16 @@ extern "C" {
+ 
+     GGML_BACKEND_API void ggml_cpu_init(void);
+ 
++    // Hook of a host KV tier: row returns the address of a KV row, or NULL if
++    // the tensor is not tiered. The KV cache registers it when the tier is on.
++    typedef void * (*ggml_kv_tier_row_fn)(const struct ggml_tensor * t, int64_t row);
++
++    GGML_BACKEND_API void ggml_backend_cpu_set_kv_tier_row_hook(ggml_kv_tier_row_fn row);
++
++    // Converts one row of the tier from Q3_K to the type of the cache. tmp holds n floats.
++    // The result is that of to_float and from_float; Q3_K to Q4_0 is vectorized.
++    GGML_BACKEND_API void ggml_cpu_kv_tier_unpack_row(const void * src, enum ggml_type type, void * dst, float * tmp, int64_t n);
++
+     //
+     // CPU backend
+     //
+diff --git a/ggml/src/ggml-alloc.c b/ggml/src/ggml-alloc.c
+index 101eae6..56dc53f 100644
+--- a/ggml/src/ggml-alloc.c
++++ b/ggml/src/ggml-alloc.c
+@@ -13,7 +13,8 @@
+ #define MAX(a, b) ((a) > (b) ? (a) : (b))
+ #define MAX_FREE_BLOCKS 256
+ 
+-//#define GGML_ALLOCATOR_DEBUG
++#define GGML_ALLOCATOR_DEBUG
++#define GGML_ALLOCATOR_DEBUG_MAX 8192
+ 
+ //#define AT_PRINTF(...) GGML_LOG_DEBUG(__VA_ARGS__)
+ #define AT_PRINTF(...)
+@@ -126,7 +127,9 @@ struct ggml_dyn_tallocr {
+     struct {
+         const struct ggml_tensor * tensor;
+         struct buffer_address addr;
+-    } allocated_tensors[1024];
++        size_t size;
++    } allocated_tensors[GGML_ALLOCATOR_DEBUG_MAX];
++    size_t last_dump_max[GGML_VBUFFER_MAX_CHUNKS];
+ #endif
+ };
+ 
+@@ -176,18 +179,27 @@ static int ggml_dyn_tallocr_new_chunk(struct ggml_dyn_tallocr * alloc, size_t mi
+ }
+ 
+ #ifdef GGML_ALLOCATOR_DEBUG
+-static void add_allocated_tensor(struct ggml_dyn_tallocr * alloc, struct buffer_address addr, const struct ggml_tensor * tensor) {
+-    for (int i = 0; i < 1024; i++) {
++static bool ggml_allocator_dump_enabled(void) {
++    static int enabled = -1;
++    if (enabled < 0) {
++        enabled = getenv("GGML_ALLOC_DUMP") != NULL;
++    }
++    return enabled != 0;
++}
++
++static void add_allocated_tensor(struct ggml_dyn_tallocr * alloc, struct buffer_address addr, const struct ggml_tensor * tensor, size_t size) {
++    for (int i = 0; i < GGML_ALLOCATOR_DEBUG_MAX; i++) {
+         if (alloc->allocated_tensors[i].tensor == NULL) {
+             alloc->allocated_tensors[i].tensor = tensor;
+             alloc->allocated_tensors[i].addr = addr;
++            alloc->allocated_tensors[i].size = size;
+             return;
+         }
+     }
+     GGML_ABORT("out of allocated_tensors");
+ }
+ static void remove_allocated_tensor(struct ggml_dyn_tallocr * alloc, struct buffer_address addr, const struct ggml_tensor * tensor) {
+-    for (int i = 0; i < 1024; i++) {
++    for (int i = 0; i < GGML_ALLOCATOR_DEBUG_MAX; i++) {
+         if (alloc->allocated_tensors[i].addr.chunk == addr.chunk && alloc->allocated_tensors[i].addr.offset == addr.offset) {
+             alloc->allocated_tensors[i].tensor = NULL;
+             return;
+@@ -195,6 +207,57 @@ static void remove_allocated_tensor(struct ggml_dyn_tallocr * alloc, struct buff
+     }
+     GGML_ABORT("tried to free tensor %s not found\n", tensor->name);
+ }
++
++struct ggml_alloc_dump_entry {
++    const struct ggml_tensor * tensor;
++    size_t size;
++    int chunk;
++    size_t offset;
++};
++
++static int ggml_alloc_dump_cmp(const void * a, const void * b) {
++    const struct ggml_alloc_dump_entry * ea = (const struct ggml_alloc_dump_entry *) a;
++    const struct ggml_alloc_dump_entry * eb = (const struct ggml_alloc_dump_entry *) b;
++    if (ea->size < eb->size) return 1;
++    if (ea->size > eb->size) return -1;
++    return 0;
++}
++
++static void ggml_alloc_dump_live(struct ggml_dyn_tallocr * alloc, int chunk, size_t cur_max) {
++    const char * min_env = getenv("GGML_ALLOC_DUMP_MIN_MIB");
++    size_t min_bytes = (min_env ? (size_t) atoll(min_env) : 32) * 1024 * 1024;
++    size_t step_bytes = 32 * 1024 * 1024;
++    if (cur_max < min_bytes) return;
++    if (alloc->last_dump_max[chunk] != 0 && cur_max < alloc->last_dump_max[chunk] + step_bytes) return;
++    alloc->last_dump_max[chunk] = cur_max;
++
++    static struct ggml_alloc_dump_entry live[GGML_ALLOCATOR_DEBUG_MAX];
++    int n = 0;
++    double live_sum = 0;
++    for (int i = 0; i < GGML_ALLOCATOR_DEBUG_MAX; i++) {
++        if (alloc->allocated_tensors[i].tensor) {
++            live[n].tensor = alloc->allocated_tensors[i].tensor;
++            live[n].size = alloc->allocated_tensors[i].size;
++            live[n].chunk = alloc->allocated_tensors[i].addr.chunk;
++            live[n].offset = alloc->allocated_tensors[i].addr.offset;
++            live_sum += (double) live[n].size;
++            n++;
++        }
++    }
++    qsort(live, n, sizeof(live[0]), ggml_alloc_dump_cmp);
++    fprintf(stderr, "[ALLOC_DUMP] chunk=%d high_water=%.3f MiB live=%d live_sum=%.3f MiB top:\n",
++        chunk, cur_max / 1048576.0, n, live_sum / 1048576.0);
++    for (int i = 0; i < n && i < 40; i++) {
++        fprintf(stderr, "[ALLOC_DUMP]   %8.3f MiB off=%10zu c=%d %s (%s) ne=[%lld,%lld,%lld,%lld] %s\n",
++            live[i].size / 1048576.0, live[i].offset, live[i].chunk,
++            live[i].tensor->name[0] ? live[i].tensor->name : "(unnamed)",
++            ggml_op_name(live[i].tensor->op),
++            (long long) live[i].tensor->ne[0], (long long) live[i].tensor->ne[1],
++            (long long) live[i].tensor->ne[2], (long long) live[i].tensor->ne[3],
++            ggml_type_name(live[i].tensor->type));
++    }
++    fflush(stderr);
++}
+ #endif
+ 
+ static struct buffer_address ggml_dyn_tallocr_alloc(struct ggml_dyn_tallocr * alloc, size_t size, const struct ggml_tensor * tensor) {
+@@ -269,33 +332,12 @@ static struct buffer_address ggml_dyn_tallocr_alloc(struct ggml_dyn_tallocr * al
+     AT_PRINTF("block %d, offset %zu, chunk %d\n", best_fit_block, addr.offset, addr.chunk);
+ 
+ #ifdef GGML_ALLOCATOR_DEBUG
+-    add_allocated_tensor(alloc, addr, tensor);
++    add_allocated_tensor(alloc, addr, tensor, size);
+     size_t cur_max = addr.offset + size;
+     if (cur_max > chunk->max_size) {
+-        // sort allocated_tensors by chunk/offset
+-        for (int i = 0; i < 1024; i++) {
+-            for (int j = i + 1; j < 1024; j++) {
+-                if (ggml_buffer_address_less(alloc->allocated_tensors[j].addr, alloc->allocated_tensors[i].addr)) {
+-                    const struct ggml_tensor * tmp_tensor = alloc->allocated_tensors[i].tensor;
+-                    struct buffer_address tmp_addr = alloc->allocated_tensors[i].addr;
+-                    alloc->allocated_tensors[i].tensor = alloc->allocated_tensors[j].tensor;
+-                    alloc->allocated_tensors[i].addr = alloc->allocated_tensors[j].addr;
+-                    alloc->allocated_tensors[j].tensor = tmp_tensor;
+-                    alloc->allocated_tensors[j].addr = tmp_addr;
+-                }
+-            }
+-        }
+-        GGML_LOG_DEBUG("max_size[%d] = %.2f MB: tensors: ", addr.chunk, cur_max / 1024.0 / 1024.0);
+-        for (int i = 0; i < 1024; i++) {
+-            if (alloc->allocated_tensors[i].tensor) {
+-                GGML_LOG_DEBUG("%s [%d: %zx-%zx] (%.2f MB) ", alloc->allocated_tensors[i].tensor->name,
+-                    alloc->allocated_tensors[i].addr.chunk,
+-                    alloc->allocated_tensors[i].addr.offset,
+-                    alloc->allocated_tensors[i].addr.offset + ggml_nbytes(alloc->allocated_tensors[i].tensor),
+-                    ggml_nbytes(alloc->allocated_tensors[i].tensor) / 1024.0 / 1024.0);
+-            }
++        if (ggml_allocator_dump_enabled()) {
++            ggml_alloc_dump_live(alloc, addr.chunk, cur_max);
+         }
+-        GGML_LOG_DEBUG("\n");
+     }
+ #endif
+ 
+@@ -360,9 +402,12 @@ static void ggml_dyn_tallocr_reset(struct ggml_dyn_tallocr * alloc) {
+     alloc->n_chunks = 0;
+ 
+ #ifdef GGML_ALLOCATOR_DEBUG
+-    for (int i = 0; i < 1024; i++) {
++    for (int i = 0; i < GGML_ALLOCATOR_DEBUG_MAX; i++) {
+         alloc->allocated_tensors[i].tensor = NULL;
+     }
++    for (int i = 0; i < GGML_VBUFFER_MAX_CHUNKS; i++) {
++        alloc->last_dump_max[i] = 0;
++    }
+ #endif
+ }
+ 
+@@ -994,6 +1039,17 @@ static bool ggml_gallocr_reserve_n_impl(
+             // only measuring, keep the buffer of the other allocators
+             realloc = false;
+         }
++#ifdef GGML_ALLOCATOR_DEBUG
++        if (ggml_allocator_dump_enabled() && new_size >= 64*1024*1024) {
++            fprintf(stderr, "[RESERVE_DUMP] buffer=%d n_buffers=%d type=%s new_size=%.3f MiB realloc=%d shared=%d no_alloc=%d chunks=%d [",
++                i, galloc->n_buffers, ggml_backend_buft_name(galloc->bufts[i]), new_size / 1048576.0, (int) realloc, (int) shared, (int) no_alloc, galloc->buf_tallocs[i]->n_chunks);
++            for (int c = 0; c < galloc->buf_tallocs[i]->n_chunks; c++) {
++                fprintf(stderr, "%s%.3f", c ? ", " : "", ggml_dyn_tallocr_max_size(galloc->buf_tallocs[i], c) / 1048576.0);
++            }
++            fprintf(stderr, "] graph_nodes=%d graph_leafs=%d\n", graph->n_nodes, graph->n_leafs);
++            fflush(stderr);
++        }
++#endif
+         if (realloc) {
+ #ifndef NDEBUG
+             {
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index 019f414..766a241 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -2377,6 +2377,13 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+     GGML_ASSERT(sched);
+     struct ggml_backend_sched_split * splits = sched->splits;
+ 
++    // [GGML_SPLIT_TIMING] per-op time attribution, each split is synchronized so the times are not overlapped
++    static double  timing_time [GGML_OP_COUNT];
++    static int64_t timing_count[GGML_OP_COUNT];
++    static int64_t timing_nodes = 0;
++    static double  timing_copy  = 0;
++    const bool split_timing = getenv("GGML_SPLIT_TIMING") != nullptr;
++
+     int prev_backend_id = -1;
+ 
+     for (int split_id = 0; split_id < sched->n_splits; split_id++) {
+@@ -2396,11 +2403,17 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+ 
+         // copy the input tensors to the split backend
+         // the weights in host memory are copied last, so that the copy callback can read the other inputs of the split
++        const int64_t t_copy = split_timing ? ggml_time_us() : 0;
+         bool host_read_pending = false;
+         for (int input_id = 0; input_id < split->n_inputs; input_id++) {
+             struct ggml_tensor * input = split->inputs[input_id].tensor;
+             if (!ggml_backend_sched_is_host_weight(input) && ggml_backend_sched_split_input_requires_copy(sched, &split->inputs[input_id])) {
++                const int64_t t_one = split_timing ? ggml_time_us() : 0;
+                 host_read_pending |= ggml_backend_sched_copy_input(sched, split, input_id);
++                if (split_timing && ggml_time_us() - t_one > 2000) {
++                    fprintf(stderr, "[SPLIT_TIMING] copy %s %s %.1f MiB %.1f ms\n", input->name,
++                            ggml_backend_name(split_backend), ggml_nbytes(input)/1048576.0, (ggml_time_us() - t_one)/1e3);
++                }
+             }
+         }
+         // the host data of async copies can be overwritten by later splits or by the user after this function returns
+@@ -2413,15 +2426,35 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+         for (int input_id = 0; input_id < split->n_inputs; input_id++) {
+             struct ggml_tensor * input = split->inputs[input_id].tensor;
+             if (ggml_backend_sched_is_host_weight(input) && ggml_backend_sched_split_input_requires_copy(sched, &split->inputs[input_id])) {
++                const int64_t t_one = split_timing ? ggml_time_us() : 0;
+                 ggml_backend_sched_copy_input(sched, split, input_id);
++                if (split_timing && ggml_time_us() - t_one > 2000) {
++                    fprintf(stderr, "[SPLIT_TIMING] copyw %s %s %.1f MiB %.1f ms\n", input->name,
++                            ggml_backend_name(split_backend), ggml_nbytes(input)/1048576.0, (ggml_time_us() - t_one)/1e3);
++                }
+             }
+         }
++        if (split_timing) {
++            timing_copy += (ggml_time_us() - t_copy) / 1e6;
++        }
+ 
+         if (!sched->callback_eval) {
++            const int64_t t_start = split_timing ? ggml_time_us() : 0;
+             enum ggml_status ec = ggml_backend_graph_compute_async(split_backend, &split->graph);
+             if (ec != GGML_STATUS_SUCCESS) {
+                 return ec;
+             }
++            if (split_timing) {
++                ggml_backend_synchronize(split_backend);
++                const double dt = (ggml_time_us() - t_start) / 1e6;
++                const int n_nodes = split->graph.n_nodes;
++                for (int j = 0; j < n_nodes; j++) {
++                    const enum ggml_op op = split->graph.nodes[j]->op;
++                    timing_time[op]  += dt / n_nodes;
++                    timing_count[op] += 1;
++                }
++                timing_nodes += n_nodes;
++            }
+         } else {
+             // similar to ggml_backend_compare_graph_backend
+             for (int j0 = 0; j0 < split->graph.n_nodes; j0++) {
+@@ -2464,6 +2497,35 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+         prev_backend_id = split_backend_id;
+     }
+ 
++    // [GGML_SPLIT_TIMING] one dump per graph, the copies are the scheduler's input and MoE cache uploads
++    if (split_timing) {
++        double compute = 0;
++        for (int i = 0; i < GGML_OP_COUNT; i++) {
++            compute += timing_time[i];
++        }
++        const double total = compute + timing_copy;
++        fprintf(stderr, "[SPLIT_TIMING] nodes=%lld compute=%.1f ms copies=%.1f ms total=%.1f ms\n",
++                (long long) timing_nodes, compute*1e3, timing_copy*1e3, total*1e3);
++        for (int n = 0; n < 16; n++) {
++            int best = -1;
++            for (int i = 0; i < GGML_OP_COUNT; i++) {
++                if (timing_count[i] > 0 && (best < 0 || timing_time[i] > timing_time[best])) {
++                    best = i;
++                }
++            }
++            if (best < 0 || timing_time[best] <= 0) {
++                break;
++            }
++            fprintf(stderr, "[SPLIT_TIMING]   %-22s %9.1f ms %5.1f%% n=%lld\n", ggml_op_name((enum ggml_op) best),
++                    timing_time[best]*1e3, 100.0*timing_time[best]/total, (long long) timing_count[best]);
++            timing_time[best] = 0;
++        }
++        memset(timing_time,  0, sizeof(timing_time));
++        memset(timing_count, 0, sizeof(timing_count));
++        timing_nodes = 0;
++        timing_copy  = 0;
++    }
++
+     return GGML_STATUS_SUCCESS;
+ }
+ 
+diff --git a/ggml/src/ggml-cpu/CMakeLists.txt b/ggml/src/ggml-cpu/CMakeLists.txt
+index 5069c81..8e95d7d 100644
+--- a/ggml/src/ggml-cpu/CMakeLists.txt
++++ b/ggml/src/ggml-cpu/CMakeLists.txt
+@@ -56,6 +56,8 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
+         ggml-cpu/vec.cpp
+         ggml-cpu/ops.h
+         ggml-cpu/ops.cpp
++        ggml-cpu/vnni-moe.cpp
++        ggml-cpu/vnni-moe.h
+         )
+ 
+     target_compile_features(${GGML_CPU_NAME} PRIVATE c_std_11 cxx_std_17)
+@@ -285,6 +287,12 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
+             ggml-cpu/arch/x86/repack.cpp
+             )
+ 
++        if (GGML_AVX2)
++            # MIPMOE repacked IQ2_XXS GEMV, see ggml-cpu/vnni-moe.cpp
++            target_include_directories(${GGML_CPU_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/../../engine/kernels)
++            list(APPEND GGML_CPU_SOURCES ${CMAKE_SOURCE_DIR}/../../engine/kernels/repack_vnni.cpp)
++        endif()
++
+         if (MSVC)
+             # instruction set detection for MSVC only
+             if (GGML_NATIVE)
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index dc1a349..020801e 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -15,6 +15,7 @@
+ #include "ggml.h"
+ #include "common.h"
+ #include "tiled/tiled.h"
++#include "vnni-moe.h"
+ 
+ #if defined(_MSC_VER) || defined(__MINGW32__)
+ #include <malloc.h> // using malloc.h with MSC/MINGW
+@@ -1616,7 +1617,8 @@ static void ggml_compute_forward_mul_mat_id_one_chunk(
+     const struct mmid_row_mapping * matrix_rows,
+     const size_t row_size,
+     const bool src1_cont,
+-    const void * wdata) {
++    const void * wdata,
++    const bool vnni) {
+ 
+     GGML_TENSOR_BINARY_OP_LOCALS
+ 
+@@ -1657,11 +1659,17 @@ static void ggml_compute_forward_mul_mat_id_one_chunk(
+ 
+                 char * dst_col = (char *) dst->data + (i1*nb1 + i2*nb2);
+ 
+-                for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ++ir0) {
+-                    vec_dot(ne00, &tmp[ir0 - iir0], 0, src0_cur + ir0*nb01, 0, src1_col, 0, 1);
++                const int64_t nr0 = MIN(iir0 + blck_0, ir0_end) - iir0;
++
++                // the repacked GEMV covers all rows of this block, else the
++                // stock per-row vec_dot
++                if (!vnni || !ggml_vnni_moe_rows(src0, cur_a, iir0, iir0 + nr0, src1_col, tmp)) {
++                    for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ++ir0) {
++                        vec_dot(ne00, &tmp[ir0 - iir0], 0, src0_cur + ir0*nb01, 0, src1_col, 0, 1);
++                    }
+                 }
+ 
+-                from_float_dst(tmp, dst_col + iir0*nb0, MIN(iir0 + blck_0, ir0_end) - iir0);
++                from_float_dst(tmp, dst_col + iir0*nb0, nr0);
+             }
+         }
+     }
+@@ -1860,6 +1868,15 @@ static void ggml_compute_forward_mul_mat_id(
+ 
+     ggml_barrier(params->threadpool);
+ 
++    // repack the selected experts of the IQ2_XXS path, opt-in, one thread per expert
++    // so that the cold reads of the experts overlap
++    bool vnni_moe_on = false;
++    if (!params->use_ref && ggml_vnni_moe_enabled() && ggml_vnni_moe_eligible(src0)) {
++        ggml_vnni_moe_prepare(src0, matrix_row_counts, n_as, ith, nth);
++        ggml_barrier(params->threadpool);
++        vnni_moe_on = ggml_vnni_moe_all_ready(src0, matrix_row_counts, n_as);
++    }
++
+     for (int cur_a = 0; cur_a < n_as; ++cur_a) {
+         const int64_t cne1 = matrix_row_counts[cur_a];
+ 
+@@ -1868,7 +1885,7 @@ static void ggml_compute_forward_mul_mat_id(
+         }
+ 
+         // tiled takes over if profitable for this expert (see tiled.h)
+-        if (ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
++        if (!vnni_moe_on && ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
+             continue;
+         }
+ 
+@@ -1915,7 +1932,7 @@ static void ggml_compute_forward_mul_mat_id(
+             ggml_compute_forward_mul_mat_id_one_chunk(
+                 dst, src0, src1, ids, cur_a,
+                 ir0_start, ir0_end, ir1_start, ir1_end,
+-                src0_cur, matrix_rows, row_size, src1_cont, wdata
++                src0_cur, matrix_rows, row_size, src1_cont, wdata, vnni_moe_on
+             );
+ 
+             if (nth >= nchunk0 * nchunk1) {
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index eccb836..58bf4bc 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -1,5 +1,7 @@
+ #include "ops.h"
+ 
++#define GGML_COMMON_DECL_CPP
++#include "ggml-common.h"
+ #include "ggml-cpu.h"
+ #include "ggml-impl.h"
+ #include "binary-ops.h"
+@@ -12,6 +14,162 @@
+ #include <cfloat>
+ #include <cmath>
+ 
++// Host KV tier hook, registered by the KV cache that owns the tiered tensors.
++static ggml_kv_tier_row_fn g_kv_tier_row = nullptr;
++
++void ggml_backend_cpu_set_kv_tier_row_hook(ggml_kv_tier_row_fn row) {
++    g_kv_tier_row = row;
++}
++
++// dequantizes one K/V row; ggml's generic q4_0 loop is scalar, and the attention spends most of its time in it
++static void kv_row_to_f32(ggml_to_float_t to_float, ggml_type type, const void * src, float * dst, int64_t n) {
++#if defined(__AVX2__)
++    if (type == GGML_TYPE_Q4_0) {
++        const block_q4_0 * x = (const block_q4_0 *) src;
++        const __m128i mask = _mm_set1_epi8(0x0F);
++        const __m128i off  = _mm_set1_epi8(8);
++        for (int64_t i = 0; i < n/QK4_0; ++i, dst += QK4_0) {
++            const __m256  d  = _mm256_set1_ps(GGML_CPU_FP16_TO_FP32(x[i].d));
++            const __m128i qs = _mm_loadu_si128((const __m128i *) x[i].qs);
++            const __m128i lo = _mm_sub_epi8(_mm_and_si128(qs, mask), off);
++            const __m128i hi = _mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(qs, 4), mask), off);
++            _mm256_storeu_ps(dst,      _mm256_mul_ps(d, _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(lo))));
++            _mm256_storeu_ps(dst +  8, _mm256_mul_ps(d, _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)))));
++            _mm256_storeu_ps(dst + 16, _mm256_mul_ps(d, _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(hi))));
++            _mm256_storeu_ps(dst + 24, _mm256_mul_ps(d, _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)))));
++        }
++        return;
++    }
++#else
++    GGML_UNUSED(type);
++#endif
++    to_float(src, dst, n);
++}
++
++#if defined(__AVX2__)
++// dequantize_row_q3_K, same results
++static void q3_K_to_f32_avx2(const block_q3_K * x, float * y, int64_t n) {
++    const __m256i m3    = _mm256_set1_epi8(3);
++    const __m256i four  = _mm256_set1_epi8(4);
++    for (int64_t i = 0; i < n/QK_K; ++i) {
++        const float d = GGML_CPU_FP16_TO_FP32(x[i].d);
++
++        uint32_t aux[4];
++        memcpy(aux, x[i].scales, 12);
++        const uint32_t tmp = aux[2];
++        aux[2] = ((aux[0] >> 4) & 0x0f0f0f0f) | (((tmp >> 4) & 0x03030303) << 4);
++        aux[3] = ((aux[1] >> 4) & 0x0f0f0f0f) | (((tmp >> 6) & 0x03030303) << 4);
++        aux[0] = (aux[0] & 0x0f0f0f0f) | (((tmp >> 0) & 0x03030303) << 4);
++        aux[1] = (aux[1] & 0x0f0f0f0f) | (((tmp >> 2) & 0x03030303) << 4);
++        const int8_t * scales = (const int8_t *) aux;
++
++        const __m256i hm = _mm256_loadu_si256((const __m256i *) x[i].hmask);
++        for (int j = 0; j < 8; ++j) {
++            const __m256i q   = _mm256_loadu_si256((const __m256i *) (x[i].qs + 32*(j/4)));
++            const __m256i lo  = _mm256_and_si256(_mm256_srl_epi16(q, _mm_cvtsi32_si128(2*(j%4))), m3);
++            const __m256i bit = _mm256_set1_epi8((char) (1 << j));
++            const __m256i off = _mm256_andnot_si256(_mm256_cmpeq_epi8(_mm256_and_si256(hm, bit), bit), four);
++            const __m256i v   = _mm256_sub_epi8(lo, off);
++            const __m128i half[2] = { _mm256_castsi256_si128(v), _mm256_extracti128_si256(v, 1) };
++            for (int h = 0; h < 2; ++h, y += 16) {
++                const __m256 dl = _mm256_set1_ps(d*(scales[2*j + h] - 32));
++                _mm256_storeu_ps(y,     _mm256_mul_ps(dl, _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(half[h]))));
++                _mm256_storeu_ps(y + 8, _mm256_mul_ps(dl, _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(half[h], 8)))));
++            }
++        }
++    }
++}
++
++// quantize_row_q4_0_ref, same results
++static void f32_to_q4_0_avx2(const float * x, block_q4_0 * y, int64_t n) {
++    const __m256 sign = _mm256_set1_ps(-0.0f);
++    const __m256 half = _mm256_set1_ps(8.5f);
++    for (int64_t i = 0; i < n/QK4_0; ++i, x += QK4_0) {
++        __m256 v[4];
++        __m256 amax = _mm256_setzero_ps();
++        for (int j = 0; j < 4; ++j) {
++            v[j] = _mm256_loadu_ps(x + 8*j);
++            amax = _mm256_max_ps(amax, _mm256_andnot_ps(sign, v[j]));
++        }
++        amax = _mm256_max_ps(amax, _mm256_permute2f128_ps(amax, amax, 1));
++        amax = _mm256_max_ps(amax, _mm256_shuffle_ps(amax, amax, 0x4E));
++        amax = _mm256_max_ps(amax, _mm256_shuffle_ps(amax, amax, 0xB1));
++
++        // the first value with the largest magnitude gives the sign of the scale
++        float max = 0.0f;
++        for (int j = 0; j < 4 && _mm256_cvtss_f32(amax) > 0.0f; ++j) {
++            const int m = _mm256_movemask_ps(_mm256_cmp_ps(_mm256_andnot_ps(sign, v[j]), amax, _CMP_EQ_OQ));
++            if (m != 0) {
++                int b = 0;
++                while (!((m >> b) & 1)) {
++                    ++b;
++                }
++                max = x[8*j + b];
++                break;
++            }
++        }
++
++        const float d  = max / -8;
++        const float id = d ? 1.0f/d : 0.0f;
++        y[i].d = GGML_CPU_FP32_TO_FP16(d);
++
++        const __m256 vid = _mm256_set1_ps(id);
++        __m256i q[4];
++        for (int j = 0; j < 4; ++j) {
++            q[j] = _mm256_cvttps_epi32(_mm256_add_ps(_mm256_mul_ps(v[j], vid), half));
++        }
++        const __m128i fifteen = _mm_set1_epi8(15);
++        auto pack = [&](__m256i a, __m256i b) {
++            const __m128i a16 = _mm_packs_epi32(_mm256_castsi256_si128(a), _mm256_extracti128_si256(a, 1));
++            const __m128i b16 = _mm_packs_epi32(_mm256_castsi256_si128(b), _mm256_extracti128_si256(b, 1));
++            return _mm_min_epu8(_mm_packus_epi16(a16, b16), fifteen);
++        };
++        _mm_storeu_si128((__m128i *) y[i].qs, _mm_or_si128(pack(q[0], q[1]), _mm_slli_epi16(pack(q[2], q[3]), 4)));
++    }
++}
++#endif
++
++void ggml_cpu_kv_tier_unpack_row(const void * src, enum ggml_type type, void * dst, float * tmp, int64_t n) {
++#if defined(__AVX2__)
++    if (type == GGML_TYPE_Q4_0) {
++        q3_K_to_f32_avx2((const block_q3_K *) src, tmp, n);
++        f32_to_q4_0_avx2(tmp, (block_q4_0 *) dst, n);
++        return;
++    }
++#endif
++    ggml_get_type_traits(GGML_TYPE_Q3_K)->to_float(src, tmp, n);
++    if (type == GGML_TYPE_F32) {
++        memcpy(dst, tmp, n*sizeof(float));
++    } else {
++        ggml_get_type_traits_cpu(type)->from_float(tmp, dst, n);
++    }
++}
++
++// how many rows ahead a K/V row is fetched: the rows of a list are scattered over host memory,
++// and a cold row costs more time to load than to use
++static constexpr int64_t KV_PREFETCH_ROWS = 12;
++
++static void kv_row_prefetch(const void * p, size_t n) {
++#if defined(__AVX2__)
++    for (size_t i = 0; i < n + 63; i += 64) {
++        _mm_prefetch((const char *) p + i, _MM_HINT_T0);
++    }
++#else
++    GGML_UNUSED(p);
++    GGML_UNUSED(n);
++#endif
++}
++
++// the address of a K/V row, the tier decodes it when the block is compressed
++static const void * ggml_kv_tier_row_ptr(const ggml_tensor * t, int64_t r) {
++    if (g_kv_tier_row) {
++        if (void * p = g_kv_tier_row(t, r)) {
++            return p;
++        }
++    }
++    return (const char *) t->data + r*t->nb[1];
++}
++
+ // ggml_compute_forward_dup
+ 
+ static void ggml_compute_forward_dup_same_cont(
+@@ -5452,7 +5610,7 @@ static void ggml_compute_forward_get_rows_q(
+         GGML_ASSERT(i01 >= 0 && i01 < ne01);
+ 
+         dequantize_row_q(
+-                (const void *) ((char *) src0->data + i01*nb01 + i11*nb02 + i12*nb03),
++                (const void *) ((const char *) ggml_kv_tier_row_ptr(src0, i01) + i11*nb02 + i12*nb03),
+                      (float *) ((char *)  dst->data + i10*nb1  + i11*nb2  + i12*nb3), nc);
+     }
+ }
+@@ -5493,7 +5651,7 @@ static void ggml_compute_forward_get_rows_f16(
+         GGML_ASSERT(i01 >= 0 && i01 < ne01);
+ 
+         ggml_cpu_fp16_to_fp32(
+-            (const ggml_fp16_t*) ((char *) src0->data + i01*nb01 + i11*nb02 + i12*nb03),
++            (const ggml_fp16_t*) ((const char *) ggml_kv_tier_row_ptr(src0, i01) + i11*nb02 + i12*nb03),
+                        (float *) ((char *)  dst->data + i10*nb1  + i11*nb2  + i12*nb3), nc);
+     }
+ }
+@@ -5534,7 +5692,7 @@ static void ggml_compute_forward_get_rows_bf16(
+         GGML_ASSERT(i01 >= 0 && i01 < ne01);
+ 
+         ggml_cpu_bf16_to_fp32(
+-            (const ggml_bf16_t *) ((char *) src0->data + i01*nb01 + i11*nb02 + i12*nb03),
++            (const ggml_bf16_t *) ((const char *) ggml_kv_tier_row_ptr(src0, i01) + i11*nb02 + i12*nb03),
+                         (float *) ((char *)  dst->data + i10*nb1  + i11*nb2  + i12*nb3), nc);
+     }
+ }
+@@ -5576,7 +5734,7 @@ static void ggml_compute_forward_get_rows_f32(
+ 
+         ggml_vec_cpy_f32(nc,
+                 (float *) ((char *)  dst->data + i10*nb1  + i11*nb2  + i12*nb3),
+-                (float *) ((char *) src0->data + i01*nb01 + i11*nb02 + i12*nb03));
++                (float *) ((const char *) ggml_kv_tier_row_ptr(src0, i01) + i11*nb02 + i12*nb03));
+     }
+ }
+ 
+@@ -5704,11 +5862,11 @@ static void ggml_compute_forward_set_rows_impl(
+                 if constexpr (std::is_same_v<src_t, float>) {
+                     from_float(
+                             (const float *) ((char *) src0->data +  i*nb01 + i02*nb02 + i03*nb03),
+-                                            ((char *)  dst->data + i1*nb1  + i02*nb2  + i03*nb3), nc);
++                                            ((char *) ggml_kv_tier_row_ptr(dst, i1) + i02*nb2 + i03*nb3), nc);
+                 } else if constexpr (std::is_same_v<src_t, ggml_fp16_t>) {
+                     if (dst->type == GGML_TYPE_F16) {
+                         memcpy(
+-                                            ((char *)  dst->data + i1*nb1  + i02*nb2  + i03*nb3),
++                                            ((char *) ggml_kv_tier_row_ptr(dst, i1) + i02*nb2 + i03*nb3),
+                                             ((char *) src0->data +  i*nb01 + i02*nb02 + i03*nb03),
+                                             rs);
+                     } else {
+@@ -5717,12 +5875,12 @@ static void ggml_compute_forward_set_rows_impl(
+                                 (const ggml_fp16_t *) ((char *) src0->data + i*nb01 + i02*nb02 + i03*nb03),
+                                 wdata, nc);
+                         from_float(wdata,
+-                                ((char *) dst->data + i1*nb1 + i02*nb2 + i03*nb3), nc);
++                                ((char *) ggml_kv_tier_row_ptr(dst, i1) + i02*nb2 + i03*nb3), nc);
+                     }
+                 } else if constexpr (std::is_same_v<src_t, ggml_bf16_t>) {
+                     if (dst->type == GGML_TYPE_BF16) {
+                         memcpy(
+-                                            ((char *)  dst->data + i1*nb1  + i02*nb2  + i03*nb3),
++                                            ((char *) ggml_kv_tier_row_ptr(dst, i1) + i02*nb2 + i03*nb3),
+                                             ((char *) src0->data +  i*nb01 + i02*nb02 + i03*nb03),
+                                             rs);
+                     } else {
+@@ -5731,7 +5889,7 @@ static void ggml_compute_forward_set_rows_impl(
+                                 (const ggml_bf16_t *) ((char *) src0->data + i*nb01 + i02*nb02 + i03*nb03),
+                                 wdata, nc);
+                         from_float(wdata,
+-                                ((char *) dst->data + i1*nb1 + i02*nb2 + i03*nb3), nc);
++                                ((char *) ggml_kv_tier_row_ptr(dst, i1) + i02*nb2 + i03*nb3), nc);
+                     }
+                 } else {
+                     GGML_ABORT("src0->type = %d (%s) not supported", src0->type, ggml_type_name(src0->type));
+@@ -9081,9 +9239,15 @@ static void ggml_compute_forward_flash_attn_ext_f16_one_chunk(
+                 continue;
+             }
+ 
++            if (rows && ic + KV_PREFETCH_ROWS < ic_end && rows[ic + KV_PREFETCH_ROWS] >= 0) {
++                const int64_t ahead = rows[ic + KV_PREFETCH_ROWS];
++                kv_row_prefetch((const char *) ggml_kv_tier_row_ptr(k, ahead) + (ik2*nbk2 + ik3*nbk3), ggml_row_size(k->type, DK));
++                kv_row_prefetch((const char *) ggml_kv_tier_row_ptr(v, ahead) + (iv2*nbv2 + iv3*nbv3), ggml_row_size(v->type, DV));
++            }
++
+             float s; // KQ value
+ 
+-            const char * k_data = (const char *) k->data + (ik1*nbk1 + ik2*nbk2 + ik3*nbk3);
++            const char * k_data = (const char *) ggml_kv_tier_row_ptr(k, ik1) + (ik2*nbk2 + ik3*nbk3);
+             kq_vec_dot(DK, &s, 0, k_data, 0, Q_q, 0, 1);
+ 
+             s = s*scale; // scale KQ value
+@@ -9099,7 +9263,7 @@ static void ggml_compute_forward_flash_attn_ext_f16_one_chunk(
+             float ms = 1.0f; // upon new higher max val, scale VKQ and KQ sum with this value
+             float vs = 1.0f; // post-softmax KQ value, expf(s - M)
+ 
+-            const char * v_data = ((const char *) v->data + (ik1*nbv1 + iv2*nbv2 + iv3*nbv3));
++            const char * v_data = (const char *) ggml_kv_tier_row_ptr(v, ik1) + (iv2*nbv2 + iv3*nbv3);
+ 
+             if (s > M) {
+                 // s is new maximum, ms < 1.0f, vs == expf(s - s) == 1.0f
+@@ -9117,7 +9281,7 @@ static void ggml_compute_forward_flash_attn_ext_f16_one_chunk(
+             if (v->type == GGML_TYPE_F16) {
+                 ggml_vec_mad_f16_f32(DV, VKQ32, (const ggml_fp16_t *) v_data, vs);
+             } else if (v_to_float) {
+-                v_to_float(v_data, V32, DV);
++                kv_row_to_f32(v_to_float, v->type, v_data, V32, DV);
+                 ggml_vec_mad_f32(DV, VKQ32, V32, vs);
+             } else {
+                 // V is F32
+@@ -9324,8 +9488,31 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+         memset(K_f32, 0, DK * KV_TILE_SZ * sizeof(float));
+         memset(V32,   0, KV_TILE_SZ * DV * sizeof(float));
+ 
+-        for (int64_t ic = 0; ic < n_kv_cols; ic += KV_TILE_SZ) {
+-            const int kv_tile = (int)std::min((int64_t)KV_TILE_SZ, n_kv_cols - ic);
++        // a row list ends with padding, which is most of it for a short context
++        int64_t n_cols = n_kv_cols;
++        while (rows && n_cols > 0 && rows[n_cols - 1] < 0) {
++            n_cols--;
++        }
++
++        // A few queries: score K rows against a transposed Q, which fits one or two SIMD columns, and
++        // leave K as it is. Packing every K row costs more than the few products that use it.
++        static constexpr int Q_SMALL = 8;
++        const bool q_small = tile_rows <= Q_SMALL;
++        float * Q_t  = (float *) Q_q + Q_SMALL*DK;  // DK x Q_SMALL, inside the Q_TILE_SZ*DK buffer of Q_q
++        float * KQ_t = Q_t + Q_SMALL*DK;            // KV_TILE_SZ x Q_SMALL
++        static_assert(Q_TILE_SZ >= 3*Q_SMALL);
++        const bool use_q_small = q_small && (Q_TILE_SZ - 2*Q_SMALL)*DK >= KV_TILE_SZ*Q_SMALL;
++        if (use_q_small) {
++            memset(Q_t, 0, Q_SMALL*DK*sizeof(float));
++            for (int tq = 0; tq < tile_rows; tq++) {
++                for (int64_t dk = 0; dk < DK; dk++) {
++                    Q_t[dk*Q_SMALL + tq] = ((const float *) Q_q)[tq*DK + dk];
++                }
++            }
++        }
++
++        for (int64_t ic = 0; ic < n_cols; ic += KV_TILE_SZ) {
++            const int kv_tile = (int)std::min((int64_t)KV_TILE_SZ, n_cols - ic);
+ 
+             bool has_neg_inf = false;
+ 
+@@ -9364,8 +9551,20 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+             // Pack K tile transposed: K_f32[dk][kv] so KV_TILE is contiguous (SIMD dim)
+             // Zero-pad the last tile so the GEMM always operates on KV_TILE_SZ columns
+             for (int tk = 0; tk < kv_tile; tk++) {
+-                const char * k_data = (const char *)k->data + kv_row(ic + tk)*nbk1 + ik2*nbk2 + ik3*nbk3;
+-                if (k_type == GGML_TYPE_F16) {
++                if (rows) {
++                    kv_row_prefetch((const char *) ggml_kv_tier_row_ptr(v, kv_row(ic + tk)) + iv2*nbv2 + iv3*nbv3, ggml_row_size(v_type, DV));
++                    const int64_t ahead = std::min(ic + tk + KV_PREFETCH_ROWS, n_cols - 1);
++                    kv_row_prefetch((const char *) ggml_kv_tier_row_ptr(k, kv_row(ahead)) + ik2*nbk2 + ik3*nbk3, ggml_row_size(k_type, DK));
++                }
++
++                const char * k_data = (const char *) ggml_kv_tier_row_ptr(k, kv_row(ic + tk)) + ik2*nbk2 + ik3*nbk3;
++                if (use_q_small) {
++                    if (k_type == GGML_TYPE_F32) {
++                        memcpy(K_f32 + tk*DK, k_data, DK*sizeof(float));
++                    } else {
++                        kv_row_to_f32(k_to_float, k_type, k_data, K_f32 + tk*DK, DK);
++                    }
++                } else if (k_type == GGML_TYPE_F16) {
+                     const ggml_fp16_t * k_f16 = (const ggml_fp16_t *)k_data;
+                     for (int64_t dk = 0; dk < DK; dk++) {
+                         K_f32[dk * KV_TILE_SZ + tk] = GGML_CPU_FP16_TO_FP32(k_f16[dk]);
+@@ -9376,14 +9575,24 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+                         K_f32[dk * KV_TILE_SZ + tk] = k_f32_src[dk];
+                     }
+                 } else {
+-                    k_to_float(k_data, k_tmp, DK);
++                    kv_row_to_f32(k_to_float, k_type, k_data, k_tmp, DK);
+                     for (int64_t dk = 0; dk < DK; dk++) {
+                         K_f32[dk * KV_TILE_SZ + tk] = k_tmp[dk];
+                     }
+                 }
+             }
+             memset(KQ, 0, tile_rows * KV_TILE_SZ * sizeof(float));
+-            simd_gemm(KQ, (const float *)Q_q, K_f32, tile_rows, DK, KV_TILE_SZ);
++            if (use_q_small) {
++                memset(KQ_t, 0, kv_tile * Q_SMALL * sizeof(float));
++                simd_gemm(KQ_t, K_f32, Q_t, kv_tile, DK, Q_SMALL);
++                for (int tq = 0; tq < tile_rows; tq++) {
++                    for (int tk = 0; tk < kv_tile; tk++) {
++                        KQ[tq * KV_TILE_SZ + tk] = KQ_t[tk * Q_SMALL + tq];
++                    }
++                }
++            } else {
++                simd_gemm(KQ, (const float *)Q_q, K_f32, tile_rows, DK, KV_TILE_SZ);
++            }
+             ggml_vec_scale_f32(tile_rows * KV_TILE_SZ, KQ, scale);
+ 
+             if (logit_softcap != 0.0f) {
+@@ -9441,13 +9650,13 @@ static void ggml_compute_forward_flash_attn_ext_tiled(
+             // V accumulation: VKQ32 += softmax(KQ) * V
+             // Pack V tile to contiguous F32, zero-padded
+             for (int tk = 0; tk < kv_tile; tk++) {
+-                const char * v_data = (const char *)v->data + kv_row(ic + tk)*nbv1 + iv2*nbv2 + iv3*nbv3;
++                const char * v_data = (const char *) ggml_kv_tier_row_ptr(v, kv_row(ic + tk)) + iv2*nbv2 + iv3*nbv3;
+                 if (v_type == GGML_TYPE_F16) {
+                     ggml_cpu_fp16_to_fp32((const ggml_fp16_t *)v_data, V32 + tk * DV, DV);
+                 } else if (v_type == GGML_TYPE_F32) {
+                     memcpy(V32 + tk * DV, v_data, DV * sizeof(float));
+                 } else {
+-                    v_to_float(v_data, V32 + tk * DV, DV);
++                    kv_row_to_f32(v_to_float, v_type, v_data, V32 + tk * DV, DV);
+                 }
+             }
+             if (kv_tile < KV_TILE_SZ) {
+@@ -9512,7 +9721,7 @@ static void ggml_flash_attn_ext_reduce_partials(
+ 
+     const int64_t DK        = k->ne[0];
+     const int64_t DV        = v->ne[0];
+-    const int64_t nek1      = k->ne[1];
++    const int64_t nek1      = dst->src[5] ? dst->src[5]->ne[0] : k->ne[1]; // the KV columns the chunks cover
+     const int64_t n_q_heads = q->ne[2];
+ 
+     const int ith = params->ith;
+@@ -9620,27 +9829,27 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+     // When use_ref is set, force the vec-only reference implementation (no tiling, no KV-chunking)
+     const bool use_ref = params->use_ref;
+ 
+-    // with kv_rows the loops run over the mask columns, the split KV path does not support it
++    // with kv_rows the loops run over the mask columns
+     const ggml_tensor * kv_rows = dst->src[5];
+     const int64_t n_kv_cols = kv_rows ? kv_rows->ne[0] : nek1;
+ 
+     const bool kv_is_f32_or_f16 = (k->type == GGML_TYPE_F32 || k->type == GGML_TYPE_F16);
+-    const bool use_split_kv_path = !use_ref && !kv_rows && (neq1 == 1 && neq3 == 1) && kv_is_f32_or_f16 && (k->type == v->type) && q->type == GGML_TYPE_F32 && nek1 >= 512;
++    const bool use_split_kv_path = !use_ref && (neq1 == 1 && neq3 == 1) && (kv_is_f32_or_f16 || kv_rows) && (k->type == v->type) && q->type == GGML_TYPE_F32 && n_kv_cols >= 512;
+ 
+     if (use_split_kv_path) {
+-        const int64_t chunk_size = (nek1 + nth - 1) / nth;
++        const int64_t chunk_size = (n_kv_cols + nth - 1) / nth;
+ 
+         // Partials buffer layout: [q_head][kv_chunk][M, S, VKQ]
+         const int64_t partial_size  = 2 + DV;
+         float *       partials_base = (float *) params->wdata + nth * (DK + 2*DV + CACHE_LINE_SIZE_F32);
+ 
+         const int64_t ic_start = ith * chunk_size;
+-        const int64_t ic_end   = std::min(ic_start + chunk_size, nek1);
++        const int64_t ic_end   = std::min(ic_start + chunk_size, n_kv_cols);
+ 
+         const int64_t partial_stride = nth * partial_size;
+         float *       chunk_partials = partials_base + ith * partial_size;
+ 
+-        if (ic_start < nek1) {
++        if (ic_start < n_kv_cols) {
+             for (int64_t q_head = 0; q_head < neq2; q_head++) {
+                 ggml_compute_forward_flash_attn_ext_f16_one_chunk(
+                     params, dst, q_head, q_head + 1, ic_start, ic_end,
+@@ -9690,7 +9899,7 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+                                (q->type == GGML_TYPE_F32 &&
+                                 k_can_to_float &&
+                                 v_can_to_float &&
+-                                neq1 >= Q_TILE_SZ);
++                                (neq1 >= Q_TILE_SZ || (kv_rows && neq1 > 1)));
+ #if defined(GGML_SIMD) && !defined(__x86_64__) && !defined(_M_X64)
+ #if defined(__ARM_FEATURE_SVE)
+         const int64_t f32_epr = svcntw();
+@@ -13000,17 +13209,18 @@ void ggml_compute_forward_lightning_indexer(
+     const int ir1 = MIN(ir0 + dr, nr);
+ 
+     for (int s = 0; s < n_stream; ++s) {
+-        for (int t = 0; t < n_tokens; ++t) {
+-            const float       *   w_row =       (float *) ((char *)   w->data + t*nbw1 +        s*nbw3);
+-            const ggml_fp16_t *   m_row = (ggml_fp16_t *) ((char *)   m->data + t*nbm1 + (s%nem3)*nbm3);
+-            float             * dst_row =       (float *) ((char *) dst->data + t*nb1  +        s*nb3 );
+-            for (int ik = ir0; ik < ir1; ++ik) {
+-                char * k_row = (char *) k->data + ik*nbk2 + s*nbk3;
+-                if (k_to_float) {
+-                    k_to_float(k_row, k_row_f32, n_embd);
+-                } else {
+-                    k_row_f32 = (float *) k_row;
+-                }
++        // the keys in the outer loop: each one is decoded once for all the tokens
++        for (int ik = ir0; ik < ir1; ++ik) {
++            char * k_row = (char *) k->data + ik*nbk2 + s*nbk3;
++            if (k_to_float) {
++                kv_row_to_f32(k_to_float, k->type, k_row, k_row_f32, n_embd);
++            } else {
++                k_row_f32 = (float *) k_row;
++            }
++            for (int t = 0; t < n_tokens; ++t) {
++                const float       *   w_row =       (float *) ((char *)   w->data + t*nbw1 +        s*nbw3);
++                const ggml_fp16_t *   m_row = (ggml_fp16_t *) ((char *)   m->data + t*nbm1 + (s%nem3)*nbm3);
++                float             * dst_row =       (float *) ((char *) dst->data + t*nb1  +        s*nb3 );
+                 float score = 0.0f;
+                 for (int h = 0; h < n_head; ++h) {
+                     // dot product of q and k for head h
+diff --git a/ggml/src/ggml-cpu/vnni-moe.cpp b/ggml/src/ggml-cpu/vnni-moe.cpp
+new file mode 100644
+index 0000000..3376109
+--- /dev/null
++++ b/ggml/src/ggml-cpu/vnni-moe.cpp
+@@ -0,0 +1,351 @@
++// IQ2_XXS MUL_MAT_ID dispatch to the repacked AVX2 GEMV of repack_vnni.cpp.
++//
++// The repacked experts are kept in a bounded LRU cache, keyed by tensor
++// pointer and expert index, lazily filled on first use. Every repack is
++// checked against the stock ggml vec_dot on sample rows before it is kept;
++// the original tensor bytes are never modified. A failed repack or a missing
++// cache entry falls back to the stock path for that block, and the whole op
++// only takes the repacked path if all of its selected experts are ready.
++
++#include "vnni-moe.h"
++
++#define GGML_COMMON_IMPL_CPP
++#define GGML_COMMON_DECL_CPP
++#include "ggml-common.h"
++
++#include "ggml.h"
++#include "ggml-backend-impl.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <memory>
++#include <mutex>
++#include <unordered_map>
++#include <vector>
++
++#if defined(__AVX2__)
++#include "repack_vnni.h"
++#endif
++
++// C linkage kernels of ggml-cpu (quants.c)
++extern "C" {
++void ggml_vec_dot_iq2_xxs_q8_K(int n, float * s, size_t bs, const void * vx, size_t bx, const void * vy, size_t by, int nrc);
++void quantize_row_q8_K(const float * x, void * y, int64_t k);
++}
++
++#if defined(__AVX2__)
++
++namespace {
++
++using mipmoe::VnniMatrix;
++
++struct entry {
++    VnniMatrix mat;
++    uint64_t last_use = 0;
++    int pins = 0;
++};
++
++struct tensor_cache {
++    const void * data = nullptr;
++    std::vector<std::unique_ptr<entry>> experts;
++    std::vector<uint8_t> status; // 0 untried, 1 ok, 2 failed
++    bool logged = false;
++};
++
++std::mutex g_mu;
++std::unordered_map<const ggml_tensor *, tensor_cache> g_cache;
++size_t g_bytes = 0;
++uint64_t g_clock = 0;
++
++// MIPMOE_VNNI_MOE_STATS=1 prints the cache counters at exit
++struct stats {
++    uint64_t hits = 0;
++    uint64_t misses = 0;
++    uint64_t evictions = 0;
++    uint64_t repack_ns = 0;
++    uint64_t gemv_calls = 0;
++};
++
++stats g_stats;
++
++struct stats_dump {
++    ~stats_dump() {
++        if (std::getenv("MIPMOE_VNNI_MOE_STATS") == nullptr) {
++            return;
++        }
++        std::fprintf(stderr,
++                     "vnni-moe stats: hits=%llu misses=%llu evictions=%llu gemv_calls=%llu repack_ms_total=%.1f repack_ms_avg=%.3f cache_mib=%.1f\n",
++                     (unsigned long long) g_stats.hits, (unsigned long long) g_stats.misses,
++                     (unsigned long long) g_stats.evictions, (unsigned long long) g_stats.gemv_calls,
++                     g_stats.repack_ns / 1e6, g_stats.misses > 0 ? g_stats.repack_ns / 1e6 / (double) g_stats.misses : 0.0,
++                     g_bytes / 1024.0 / 1024.0);
++    }
++} g_stats_dump;
++
++bool env_flag(const char * name) {
++    const char * s = std::getenv(name);
++    return s != nullptr && std::atoi(s) != 0;
++}
++
++size_t repack_budget() {
++    static size_t budget = SIZE_MAX;
++    if (budget == SIZE_MAX) {
++        const char * s = std::getenv("MIPMOE_VNNI_MOE_MIB");
++        const long mib = s != nullptr ? std::strtol(s, nullptr, 10) : 1024;
++        budget = mib > 0 ? (size_t) mib * 1024 * 1024 : 0;
++    }
++    return budget;
++}
++
++// Q8_K row to the kernel's activation form: int8 values, one scale per 32.
++// The Q8_K block scale is constant over its 256 values, so this is exact.
++void q8k_to_x(const block_q8_K * y, int64_t n, int8_t * xq, float * xs) {
++    for (int64_t b = 0; b < n / 256; ++b) {
++        std::memcpy(xq + b * 256, y[b].qs, 256);
++        for (int g = 0; g < 8; ++g) {
++            xs[b * 8 + g] = y[b].d;
++        }
++    }
++}
++
++// g_mu held; creates or resets the cache of src0
++tensor_cache & cache_of(const ggml_tensor * src0) {
++    tensor_cache & tc = g_cache[src0];
++    if (tc.data != src0->data) {
++        for (auto & en : tc.experts) {
++            if (en) {
++                g_bytes -= en->mat.data.size();
++            }
++        }
++        tc.experts.clear();
++        tc.experts.resize((size_t) src0->ne[2]);
++        tc.status.assign((size_t) src0->ne[2], 0);
++        tc.data = src0->data;
++        tc.logged = false;
++    }
++    return tc;
++}
++
++// g_mu held; drops unpinned entries until need more bytes fit
++void evict(size_t need) {
++    const size_t budget = repack_budget();
++    while (g_bytes + need > budget) {
++        entry * victim = nullptr;
++        tensor_cache * vt = nullptr;
++        size_t ve = 0;
++        for (auto & kv : g_cache) {
++            tensor_cache & tc = kv.second;
++            for (size_t e = 0; e < tc.experts.size(); ++e) {
++                entry * en = tc.experts[e].get();
++                if (en != nullptr && en->pins == 0 && (victim == nullptr || en->last_use < victim->last_use)) {
++                    victim = en;
++                    vt = &tc;
++                    ve = e;
++                }
++            }
++        }
++        if (victim == nullptr) {
++            return; // everything pinned
++        }
++        g_bytes -= victim->mat.data.size();
++        vt->experts[ve].reset();
++        g_stats.evictions++;
++    }
++}
++
++// Repacked rows against the stock vec_dot on sample rows of the expert.
++bool verify(const VnniMatrix & w, const char * expert_base, int64_t nb01, int64_t ne00, int64_t ne01) {
++    std::vector<float> xf((size_t) ne00);
++    for (int64_t i = 0; i < ne00; ++i) {
++        xf[(size_t) i] = (float) ((int) (i * 2654435761u % 1000)) / 1000.0f - 0.5f;
++    }
++    std::vector<block_q8_K> act((size_t) (ne00 / 256));
++    quantize_row_q8_K(xf.data(), act.data(), ne00);
++
++    std::vector<int8_t> xq((size_t) ne00);
++    std::vector<float> xs((size_t) (ne00 / 32));
++    q8k_to_x(act.data(), ne00, xq.data(), xs.data());
++
++    for (int t = 0; t < 8; ++t) {
++        const int r = (int) ((int64_t) t * (ne01 - 1) / 7);
++        float a = 0.0f;
++        mipmoe::vnni_gemv_rows(w, r, r + 1, xq.data(), xs.data(), &a, 1);
++        float b = 0.0f;
++        ggml_vec_dot_iq2_xxs_q8_K((int) ne00, &b, 0, expert_base + (size_t) r * nb01, 0, act.data(), 0, 1);
++        if (!(std::fabs(a - b) <= 1e-3f * std::max(1.0f, std::fabs(b)))) {
++            return false;
++        }
++    }
++    return true;
++}
++
++// returns a pinned entry, or nullptr if the expert cannot be repacked
++entry * acquire(const ggml_tensor * src0, int64_t e) {
++    {
++        std::lock_guard<std::mutex> lk(g_mu);
++        tensor_cache & tc = cache_of(src0);
++        if (tc.status[(size_t) e] == 2) {
++            return nullptr;
++        }
++        entry * en = tc.experts[(size_t) e].get();
++        if (en != nullptr) {
++            en->pins++;
++            en->last_use = ++g_clock;
++            g_stats.hits++;
++            return en;
++        }
++    }
++
++    // repack outside the lock; a duplicate is dropped at insert
++    const int64_t ne00 = src0->ne[0];
++    const int64_t ne01 = src0->ne[1];
++    const char * base = (const char *) src0->data + (size_t) e * src0->nb[2];
++    VnniMatrix mat;
++    const auto t0 = std::chrono::steady_clock::now();
++    const bool ok = mipmoe::vnni_repack(mat, base, (int) ne01, (int) ne00) &&
++                    verify(mat, base, src0->nb[1], ne00, ne01);
++    const uint64_t ns = (uint64_t) std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
++
++    std::lock_guard<std::mutex> lk(g_mu);
++    g_stats.misses++;
++    g_stats.repack_ns += ns;
++    tensor_cache & tc = cache_of(src0);
++    if (!ok) {
++        tc.status[(size_t) e] = 2;
++        std::fprintf(stderr, "vnni-moe: repack failed for %s expert %lld, stock path\n", src0->name, (long long) e);
++        return nullptr;
++    }
++    entry * en = tc.experts[(size_t) e].get();
++    if (en == nullptr) {
++        const size_t bytes = mat.data.size();
++        if (bytes > repack_budget()) {
++            tc.status[(size_t) e] = 2;
++            std::fprintf(stderr, "vnni-moe: expert of %s does not fit the %zu MiB cache, stock path\n",
++                         src0->name, repack_budget() / 1024 / 1024);
++            return nullptr;
++        }
++        evict(bytes);
++        if (g_bytes + bytes > repack_budget()) {
++            return nullptr; // all slots pinned, retry later
++        }
++        auto slot = std::make_unique<entry>();
++        slot->mat = std::move(mat);
++        en = slot.get();
++        tc.experts[(size_t) e] = std::move(slot);
++        g_bytes += bytes;
++        if (!tc.logged) {
++            tc.logged = true;
++            std::fprintf(stderr, "vnni-moe: repacked %s experts [%lld x %lld], cache %zu MiB\n",
++                         src0->name, (long long) ne01, (long long) ne00, repack_budget() / 1024 / 1024);
++        }
++    }
++    en->pins++;
++    en->last_use = ++g_clock;
++    tc.status[(size_t) e] = 1;
++    return en;
++}
++
++void release(entry * en) {
++    std::lock_guard<std::mutex> lk(g_mu);
++    en->pins--;
++}
++
++}  // namespace
++
++bool ggml_vnni_moe_enabled(void) {
++    static const bool on = env_flag("MIPMOE_VNNI_MOE");
++    return on;
++}
++
++bool ggml_vnni_moe_eligible(const ggml_tensor * src0) {
++    if (src0 == nullptr || src0->type != GGML_TYPE_IQ2_XXS) {
++        return false;
++    }
++    if (src0->ne[0] < 256 || src0->ne[0] % 256 != 0 || src0->ne[1] <= 0 || src0->ne[2] <= 0) {
++        return false;
++    }
++    if (src0->data == nullptr || src0->buffer == nullptr) {
++        return false;
++    }
++    // Only host weights: the bytes must be the plain IQ2_XXS layout and must
++    // not move (cache banks of the MoE cache are views into device memory).
++    if (ggml_backend_buffer_get_usage(src0->buffer) != GGML_BACKEND_BUFFER_USAGE_WEIGHTS ||
++        !ggml_backend_buffer_is_host(src0->buffer)) {
++        return false;
++    }
++    return src0->nb[1] == ggml_row_size(src0->type, src0->ne[0]);
++}
++
++void ggml_vnni_moe_prepare(const ggml_tensor * src0, const int64_t * counts, int64_t n_as, int ith, int nth) {
++    for (int64_t e = ith; e < n_as && e < src0->ne[2]; e += nth) {
++        if (counts[e] == 0) {
++            continue;
++        }
++        entry * en = acquire(src0, e);
++        if (en != nullptr) {
++            release(en);
++        }
++    }
++}
++
++bool ggml_vnni_moe_all_ready(const ggml_tensor * src0, const int64_t * counts, int64_t n_as) {
++    std::lock_guard<std::mutex> lk(g_mu);
++    tensor_cache & tc = cache_of(src0);
++    for (int64_t e = 0; e < n_as && e < src0->ne[2]; ++e) {
++        if (counts[e] != 0 && tc.status[(size_t) e] != 1) {
++            return false;
++        }
++    }
++    return true;
++}
++
++bool ggml_vnni_moe_rows(const ggml_tensor * src0, int64_t e, int64_t r0, int64_t r1, const void * q8k, float * y) {
++    entry * en = acquire(src0, e);
++    if (en == nullptr) {
++        return false;
++    }
++    thread_local std::vector<int8_t> xq;
++    thread_local std::vector<float> xs;
++    const int64_t n = src0->ne[0];
++    xq.resize((size_t) n);
++    xs.resize((size_t) (n / 32));
++    q8k_to_x((const block_q8_K *) q8k, n, xq.data(), xs.data());
++    mipmoe::vnni_gemv_rows(en->mat, (int) r0, (int) r1, xq.data(), xs.data(), y, 1);
++    g_stats.gemv_calls++;
++    release(en);
++    return true;
++}
++
++#else  // !__AVX2__
++
++bool ggml_vnni_moe_enabled(void) {
++    return false;
++}
++
++bool ggml_vnni_moe_eligible(const ggml_tensor * src0) {
++    (void) src0;
++    return false;
++}
++
++bool ggml_vnni_moe_prepare(const ggml_tensor * src0, const int64_t * counts, int64_t n_as) {
++    (void) src0;
++    (void) counts;
++    (void) n_as;
++    return false;
++}
++
++bool ggml_vnni_moe_rows(const ggml_tensor * src0, int64_t e, int64_t r0, int64_t r1, const void * q8k, float * y) {
++    (void) src0;
++    (void) e;
++    (void) r0;
++    (void) r1;
++    (void) q8k;
++    (void) y;
++    return false;
++}
++
++#endif  // __AVX2__
+diff --git a/ggml/src/ggml-cpu/vnni-moe.h b/ggml/src/ggml-cpu/vnni-moe.h
+new file mode 100644
+index 0000000..3cdb93d
+--- /dev/null
++++ b/ggml/src/ggml-cpu/vnni-moe.h
+@@ -0,0 +1,33 @@
++#pragma once
++
++// IQ2_XXS MUL_MAT_ID dispatch to the repacked AVX2 GEMV (repack_vnni.cpp).
++// MIPMOE_VNNI_MOE=1 enables it; the repacked experts live in a bounded LRU
++// cache (MIPMOE_VNNI_MOE_MIB, default 1024). Any failure keeps the stock path.
++
++#include <stdbool.h>
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++struct ggml_tensor;
++
++// true if MIPMOE_VNNI_MOE is set and this build has the AVX2 kernel
++bool ggml_vnni_moe_enabled(void);
++
++// src0 can be repacked: IQ2_XXS host weights with a K multiple of 256
++bool ggml_vnni_moe_eligible(const struct ggml_tensor * src0);
++
++// repack the selected experts (counts[e] > 0), thread ith of nth does its share
++void ggml_vnni_moe_prepare(const struct ggml_tensor * src0, const int64_t * counts, int64_t n_as, int ith, int nth);
++
++// true if all the selected experts are repacked
++bool ggml_vnni_moe_all_ready(const struct ggml_tensor * src0, const int64_t * counts, int64_t n_as);
++
++// rows [r0, r1) of expert e dotted with one q8_K row, y[0..r1-r0)
++bool ggml_vnni_moe_rows(const struct ggml_tensor * src0, int64_t e, int64_t r0, int64_t r1, const void * q8k, float * y);
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/ggml/src/ggml-cuda/convert.cu b/ggml/src/ggml-cuda/convert.cu
+index f486d27..5885a96 100644
+--- a/ggml/src/ggml-cuda/convert.cu
++++ b/ggml/src/ggml-cuda/convert.cu
+@@ -331,6 +331,52 @@ static void dequantize_row_q4_0_cuda(const void * vx, dst_t * y, const int64_t k
+     dequantize_block_q4_0<<<nb, 32, 0, stream>>>(vx, y, nb32);
+ }
+ 
++// has_rows: rows of k elements, block (x, y) converts part y of row rows[x] (row 0 for x == n_rows, nothing for negative entries)
++static __global__ void dequantize_block_q4_0_f16_rows(const void * __restrict__ vx, half * __restrict__ y, const int64_t k,
++        const int32_t * __restrict__ rows, const int64_t n_rows) {
++    const int64_t i01 = blockIdx.x < n_rows ? rows[blockIdx.x] : 0;
++    if (i01 < 0) {
++        return;
++    }
++
++    const int64_t ipart = blockIdx.y;
++    const int64_t tid   = threadIdx.x;
++    const int64_t il    = tid / 8;
++    const int64_t ir    = tid % 8;
++    const int64_t nb32  = k / QK4_0;
++    const int64_t ib    = 8 * ipart + ir;
++    if (ib >= nb32) {
++        return;
++    }
++
++    const block_q4_0 * x = (const block_q4_0 *) ((const char *) vx + i01 * nb32 * sizeof(block_q4_0)) + ib;
++    half * y_row = y + i01 * k + 256 * ipart + 32 * ir + 4 * il;
++
++    const float d  = __half2float(x->d);
++    const float dm = -8 * d;
++
++    const uint8_t * q = x->qs + 4 * il;
++
++    for (int l = 0; l < 4; ++l) {
++        y_row[l +  0] = ggml_cuda_cast<half>(d * (q[l] & 0xF) + dm);
++        y_row[l + 16] = ggml_cuda_cast<half>(d * (q[l] >>  4) + dm);
++    }
++}
++
++// for ne01 contiguous rows of ne00 elements, converts only the rows in rows[0..n_rows) and row 0
++static void dequantize_block_q4_0_f16_rows_cuda(const void * vx, half * y, const int64_t ne00, const int64_t ne01,
++        const int32_t * rows, const int64_t n_rows, cudaStream_t stream) {
++    const int64_t nparts     = (ne00 + 255) / 256;
++    const int64_t nparts_all = (ne00*ne01 + 255) / 256;
++    // convert all of the data if that needs fewer blocks (not elements), so this never launches more blocks than the full conversion
++    if ((n_rows + 1)*nparts >= nparts_all || nparts > 65535) {
++        dequantize_row_q4_0_cuda<half>(vx, y, ne00*ne01, stream);
++        return;
++    }
++    const dim3 num_blocks(n_rows + 1, nparts, 1);
++    dequantize_block_q4_0_f16_rows<<<num_blocks, 32, 0, stream>>>(vx, y, ne00, rows, n_rows);
++}
++
+ template<typename dst_t>
+ static void dequantize_row_q4_1_cuda(const void * vx, dst_t * y, const int64_t k, cudaStream_t stream) {
+     const int nb32 = k / 32;
+@@ -723,10 +769,17 @@ to_fp32_cuda_t ggml_get_to_fp32_cuda(ggml_type type) {
+ }
+ 
+ to_fp16_rows_cuda_t ggml_get_to_fp16_rows_cuda(ggml_type type) {
+-    if (type == GGML_TYPE_Q8_0 && fp16_available(ggml_cuda_info().devices[ggml_cuda_get_device()].cc)) {
+-        return dequantize_block_q8_0_f16_rows_cuda;
++    if (!fp16_available(ggml_cuda_info().devices[ggml_cuda_get_device()].cc)) {
++        return nullptr;
++    }
++    switch (type) {
++        case GGML_TYPE_Q4_0:
++            return dequantize_block_q4_0_f16_rows_cuda;
++        case GGML_TYPE_Q8_0:
++            return dequantize_block_q8_0_f16_rows_cuda;
++        default:
++            return nullptr;
+     }
+-    return nullptr;
+ }
+ 
+ to_fp16_nc_cuda_t ggml_get_to_fp16_nc_cuda(ggml_type type) {
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index e57a2c3..05533a8 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -108,6 +108,10 @@ void ggml_cuda_error(const char * stmt, const char * func, const char * file, in
+     int id = -1; // in case cudaGetDevice fails
+     (void)cudaGetDevice(&id);
+ 
++    fprintf(stderr, "GGML_CUDA_ERR_DETAIL: msg=[%s] device=%d func=%s file=%s line=%d stmt=[%s]\n",
++            msg, id, func, file, line, stmt);
++    fflush(stderr);
++
+     GGML_LOG_ERROR(GGML_CUDA_NAME " error: %s\n", msg);
+     GGML_LOG_ERROR("  current device: %d, in function %s at %s:%d\n", id, func, file, line);
+     GGML_LOG_ERROR("  %s\n", stmt);
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 426c487..ea25f32 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -27,6 +27,8 @@ set(LLAMA_CORE_SOURCES
+     llama-kv-cache-dsa-iswa.cpp
+     llama-kv-cache-msa.cpp
+     llama-kv-cache-dsv4.cpp
++    llama-kv-tier.cpp
++    llama-lm-shortlist.cpp
+     llama-memory.cpp
+     llama-moe-cache.cpp
+     llama-memory-hybrid.cpp
+@@ -69,6 +71,9 @@ target_include_directories(llama PRIVATE . ${CMAKE_CURRENT_BINARY_DIR})
+ target_include_directories(llama PUBLIC ../include)
+ target_compile_features   (llama PRIVATE cxx_std_17) # don't bump
+ 
++# the host KV tier uses ggml internals
++target_include_directories(llama PRIVATE ${CMAKE_SOURCE_DIR}/ggml/src)
++
+ find_package(Threads REQUIRED)
+ target_link_libraries(llama PUBLIC ggml PRIVATE Threads::Threads)
+ 
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 454d4fe..f834477 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -6,6 +6,7 @@
+ #include "llama-impl.h"
+ #include "llama-batch.h"
+ #include "llama-io.h"
++#include "llama-kv-tier.h"
+ #include "llama-memory.h"
+ #include "llama-mmap.h"
+ #include "llama-model.h"
+@@ -494,6 +495,14 @@ llama_context::llama_context(
+         }
+     }
+ 
++    // exact-fallback LM shortlist, opt-in: reads the output head row norms once
++    // (a no_alloc context has no weight data yet, e.g. the memory-fit probe)
++    if (mipmoe_lm_shortlist::env_enabled() && !hparams.vocab_only &&
++            model.output != nullptr && model.output->data != nullptr) {
++        lm_shortlist = std::make_unique<mipmoe_lm_shortlist>(model.output);
++        cparams.lm_shortlist = lm_shortlist.get();
++    }
++
+     if (!hparams.vocab_only) {
+         // GPU backends
+         for (const auto & dev : model.devices) {
+@@ -644,7 +653,7 @@ llama_context::llama_context(
+         }
+ 
+         if (cparams.moe_cache_size > 0) {
+-            moe_cache = std::make_unique<llama_moe_cache>(model, model.no_alloc(), backend_ptrs, backend_buft, cparams.moe_cache_size, cparams.moe_cache_cpu_share);
++            moe_cache = std::make_unique<llama_moe_cache>(model, model.no_alloc(), backend_ptrs, backend_buft, cparams.moe_cache_size, cparams.moe_cache_cpu_share, cparams.n_seq_max);
+         } else if (llama_moe_cache::required(model)) {
+             throw std::runtime_error("the experts that are not in host memory need a MoE cache (moe_cache_size > 0)");
+         }
+@@ -742,6 +751,12 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+             // but is still wrong for cases like --no-kv-offload.
+             ggml_backend_dev_t device_layer = model.dev_layer(node.il);
+ 
++            // the host KV tier decodes K/V rows in the CPU kernels, so its attention is on the CPU
++            if (llama_kv_tier_enabled() && backend_cpu &&
++                    (probe.op == LLM_FUSED_OP_FLASH_ATTN_KV_ROWS || probe.op == LLM_FUSED_OP_FLASH_ATTN)) {
++                device_layer = ggml_backend_get_device(backend_cpu);
++            }
++
+             if (device_fused != device_layer) {
+                 LLAMA_LOG_WARN("%s: layer %d is assigned to device %s but %s "
+                         "is assigned to device %s (usually due to missing support)\n",
+@@ -2104,12 +2119,57 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+     }
+ 
+     auto * res = get_gf_res_prev();
+-    auto * gf  = res->get_gf();
+ 
+     // the new graph parameters
+     // in order to correctly reuse a graph, it's full topology has to be uniquely determined by these parameters
+     const auto gparams = graph_params(res, ubatch, mctx, gtype);
+ 
++    const ggml_status status = compute_graph(res, gparams, ubatch);
++    if (status != GGML_STATUS_SUCCESS) {
++        ret = status;
++        return nullptr;
++    }
++
++    // Exact-fallback LM shortlist: the graph emits the shortlisted logits and the
++    // Cauchy-Schwarz bound of the other rows. A negative gap means the bound cannot
++    // prove the full-vocab argmax, so compute the plain head for this ubatch.
++    if (lm_shortlist && res->t_lm_gap != nullptr && res->t_lm_gap->ne[1] > 0) {
++        const int64_t n_rows = res->t_lm_gap->ne[1];
++
++        std::vector<float> gap(n_rows);
++
++        GGML_ASSERT(res->t_lm_gap->buffer != nullptr);
++
++        ggml_backend_tensor_get(res->t_lm_gap, gap.data(), 0, n_rows*sizeof(float));
++
++        const float min_gap = *std::min_element(gap.begin(), gap.end());
++
++        lm_shortlist->note_gap(min_gap, n_rows);
++
++        // the bound is exact in real arithmetic, the matmul is not: require a margin
++        constexpr float margin = 1e-2f;
++
++        if (min_gap >= margin) {
++            lm_shortlist->note_use(n_rows);
++        } else {
++            lm_shortlist->note_fallback(n_rows);
++
++            if (!lm_shortlist_fallback(res)) {
++                ret = GGML_STATUS_FAILED;
++                return nullptr;
++            }
++        }
++    }
++
++    ret = GGML_STATUS_SUCCESS;
++
++    return res;
++}
++
++// builds (or reuses) and computes the graph of a graph result
++ggml_status llama_context::compute_graph(llm_graph_result * res, const llm_graph_params & gparams, const llama_ubatch & ubatch) {
++    auto * gf = res->get_gf();
++
+     // the graph is no longer allocated if a context that shares the compute buffers reallocated them
+     if (!graph_reuse_disable && gf_res_prev_active == res && res->can_reuse(gparams) && ggml_backend_sched_can_reuse(sched.get())) {
+         //LLAMA_LOG_DEBUG("%s: reusing previous graph\n", __func__);
+@@ -2135,8 +2195,7 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+ 
+         if (!gf) {
+             LLAMA_LOG_ERROR("%s: failed to initialize graph\n", __func__);
+-            ret = GGML_STATUS_FAILED;
+-            return nullptr;
++            return GGML_STATUS_FAILED;
+         }
+ 
+         if (!ggml_backend_sched_alloc_graph(sched.get(), gf)) {
+@@ -2145,8 +2204,7 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+             if (moe_cache) {
+                 moe_cache->borrow_invalidate();
+             }
+-            ret = GGML_STATUS_ALLOC_FAILED;
+-            return nullptr;
++            return GGML_STATUS_ALLOC_FAILED;
+         }
+ 
+         gf_res_prev_active = res;
+@@ -2159,19 +2217,111 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         // FIXME this call causes a crash if any model inputs were not used in the graph and were therefore not allocated
+         res->set_inputs(&ubatch);
+ 
+-        //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
++        //LLAMA_LOG_INFO("%s: graph set inputs time: %.3f ms\n", __func__, (ggml_time_us() - t_start_us)/1000.0);
+     }
+ 
+-    const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
++    const ggml_status status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
+     if (status != GGML_STATUS_SUCCESS) {
+         LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);
+-        ret = status;
+-        return nullptr;
+     }
+ 
+-    ret = GGML_STATUS_SUCCESS;
++    return status;
++}
+ 
+-    return res;
++// computes the plain full-vocab head for an ubatch whose shortlist bound failed and
++// writes it to the host logits buffer
++bool llama_context::lm_shortlist_fallback(llm_graph_result * res) {
++    ggml_tensor * t_h      = res->get_embd();
++    ggml_tensor * t_logits = res->get_logits();
++
++    if (t_h == nullptr || t_logits == nullptr || logits.data == nullptr) {
++        LLAMA_LOG_ERROR("%s: missing h or logits\n", __func__);
++        return false;
++    }
++
++    const int64_t n_embd  = t_h->ne[0];
++    const int64_t n_rows  = t_h->ne[1];
++    const int64_t n_vocab = t_logits->ne[0];
++
++    GGML_ASSERT(t_logits->ne[1] == n_rows);
++    GGML_ASSERT((logits_row_offset + n_rows)*n_vocab <= (int64_t) logits.size);
++
++    // read h before the scheduler memory is reused by the head graph
++    std::vector<float> h_host(n_embd*n_rows);
++    ggml_backend_tensor_get(t_h, h_host.data(), 0, h_host.size()*sizeof(float));
++
++    if (getenv("MIPMOE_LM_SHORTLIST_DEBUG")) {
++        double acc = 0.0;
++        int64_t n_nan = 0;
++        for (const float v : h_host) {
++            acc += (double) v*v;
++            n_nan += std::isnan(v);
++        }
++        fprintf(stderr, "lm_shortlist fallback: h [%d, %d] norm %.3f nan %lld\n",
++                (int) n_embd, (int) n_rows, std::sqrt(acc), (long long) n_nan);
++        fflush(stderr);
++    }
++
++    // one plain matmul of the head
++    ggml_init_params ip = {
++        /*.mem_size   =*/ ggml_tensor_overhead()*8 + ggml_graph_overhead(),
++        /*.mem_buffer =*/ nullptr,
++        /*.no_alloc   =*/ true,
++    };
++    ggml_context_ptr ctx(ggml_init(ip));
++
++    ggml_cgraph * gf = ggml_new_graph(ctx.get());
++
++    ggml_tensor * h_in = ggml_new_tensor_2d(ctx.get(), GGML_TYPE_F32, n_embd, n_rows);
++    ggml_set_input(h_in);
++    ggml_set_name(h_in, "lm_head_h");
++
++    ggml_tensor * l = ggml_mul_mat(ctx.get(), model.output, h_in);
++    ggml_set_output(l);
++    ggml_set_name(l, "lm_head_out");
++
++    ggml_build_forward_expand(gf, l);
++
++    ggml_backend_sched_reset(sched.get());
++    ggml_backend_sched_set_tensor_backend(sched.get(), h_in, backend_cpu);
++
++    if (!ggml_backend_sched_alloc_graph(sched.get(), gf)) {
++        LLAMA_LOG_ERROR("%s: failed to allocate the head graph\n", __func__);
++        return false;
++    }
++
++    ggml_backend_tensor_set(h_in, h_host.data(), 0, h_host.size()*sizeof(float));
++
++    if (ggml_backend_sched_graph_compute(sched.get(), gf) != GGML_STATUS_SUCCESS) {
++        LLAMA_LOG_ERROR("%s: failed to compute the head graph\n", __func__);
++        return false;
++    }
++
++    std::vector<float> logits_host(n_vocab*n_rows);
++    ggml_backend_tensor_get(l, logits_host.data(), 0, logits_host.size()*sizeof(float));
++
++    if (getenv("MIPMOE_LM_SHORTLIST_DEBUG")) {
++        const float * row = logits_host.data();
++        int64_t amax = 0;
++        for (int64_t v = 1; v < n_vocab; ++v) {
++            amax = row[v] > row[amax] ? v : amax;
++        }
++        fprintf(stderr, "lm_shortlist fallback: logits [%d, %d] top id %lld value %.4f first %.4f\n",
++                (int) n_vocab, (int) n_rows, (long long) amax, (double) row[amax], (double) row[0]);
++        fflush(stderr);
++    }
++
++    memcpy(logits.data + logits_row_offset*n_vocab, logits_host.data(), logits_host.size()*sizeof(float));
++
++    // the caller must not overwrite the exact rows with the conservative ones
++    res->t_logits = nullptr;
++
++    // the scheduler no longer holds the main graph
++    gf_res_prev_active = nullptr;
++
++    LLAMA_LOG_DEBUG("%s: recomputed the plain head for %d rows\n", __func__, (int) n_rows);
++
++    return true;
+ }
+ 
+ int llama_context::encode(const llama_batch_ext & batch_inp) {
+@@ -2686,6 +2836,9 @@ int llama_context::decode(const llama_batch_ext & batch_inp) {
+ 
+         ggml_status status;
+ 
++        // the LM shortlist fallback writes its logits at this row offset
++        logits_row_offset = n_outputs_prev;
++
+         const auto * res = process_ubatch(ubatch, ctx_type_to_graph_type(cparams.ctx_type), mctx.get(), status);
+ 
+         if (!res) {
+diff --git a/src/llama-context.h b/src/llama-context.h
+index 6d96a34..fa4eece 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -6,6 +6,7 @@
+ #include "llama-graph.h"
+ #include "llama-adapter.h"
+ #include "llama-impl.h"
++#include "llama-lm-shortlist.h"
+ #include "llama-memory.h"
+ #include "llama-moe-cache.h"
+ 
+@@ -164,6 +165,16 @@ struct llama_context {
+             llama_memory_context_i * mctx,
+                        ggml_status & ret);
+ 
++    // builds (or reuses) and computes the graph of a graph result
++    ggml_status compute_graph(
++            llm_graph_result * res,
++       const llm_graph_params & gparams,
++       const llama_ubatch & ubatch);
++
++    // computes the plain full-vocab head for an ubatch whose shortlist bound failed
++    // and writes it to the host logits buffer
++    bool lm_shortlist_fallback(llm_graph_result * res);
++
+     int encode(const llama_batch_ext & batch_inp);
+     int decode(const llama_batch_ext & batch_inp);
+ 
+@@ -369,6 +380,12 @@ private:
+     llama_memory_ptr memory;
+     llama_moe_cache_ptr moe_cache;
+ 
++    // exact-fallback LM shortlist, nullptr when disabled (MIPMOE_LM_SHORTLIST)
++    std::unique_ptr<mipmoe_lm_shortlist> lm_shortlist;
++
++    // row offset of the logits of the current ubatch in the logits buffer
++    int64_t logits_row_offset = 0;
++
+     // decode output (2-dimensional array: [n_outputs][n_vocab])
+     buffer_view<float> logits = {nullptr, 0};
+ 
+diff --git a/src/llama-cparams.h b/src/llama-cparams.h
+index c52bb44..d9e96e9 100644
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -7,6 +7,8 @@
+ 
+ #define LLAMA_MAX_SEQ 256
+ 
++class mipmoe_lm_shortlist;
++
+ struct llama_cparams {
+     uint32_t n_ctx;           // context size used during inference
+     uint32_t n_ctx_seq;       // context for a single sequence
+@@ -77,4 +79,7 @@ struct llama_cparams {
+ 
+     // context whose h_nextn device buffer holds the state rows of a batch, see llama_set_ctx_state_src()
+     llama_context * ctx_state_src;
++
++    // exact-fallback LM shortlist of the context, nullptr when disabled (MIPMOE_LM_SHORTLIST)
++    mipmoe_lm_shortlist * lm_shortlist = nullptr;
+ };
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 167a136..c9d586a 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -1,6 +1,8 @@
+ #include "llama-graph.h"
+ 
+ #include "llama-impl.h"
++#include "llama-kv-tier.h"
++#include "llama-lm-shortlist.h"
+ #include "llama-model.h"
+ #include "llama-moe-cache.h"
+ #include "llama-batch.h"
+@@ -21,6 +23,7 @@
+ #include <cmath>
+ #include <algorithm>
+ #include <array>
++#include <cstdlib>
+ #include <cstring>
+ #include <numeric>
+ #include <random>
+@@ -400,6 +403,35 @@ bool llm_graph_input_out_ids::can_reuse(const llm_graph_params & params) {
+     return res;
+ }
+ 
++llm_graph_input_lm_shortlist::llm_graph_input_lm_shortlist(
++        mipmoe_lm_shortlist * sl, ggml_context * ctx, int64_t n_ids) :
++    sl(sl),
++    n_ids(n_ids) {
++    ids = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, n_ids);
++    ggml_set_input(ids);
++    ggml_set_name(ids, "lm_shortlist_ids");
++
++    max_norm = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, 1);
++    ggml_set_input(max_norm);
++    ggml_set_name(max_norm, "lm_shortlist_max_norm");
++}
++
++void llm_graph_input_lm_shortlist::set_input(const llama_ubatch * ubatch) {
++    sl->build_for_batch(*ubatch);
++
++    GGML_ASSERT((int64_t) sl->core().n_ids() == n_ids);
++
++    ggml_backend_tensor_set(ids, sl->core().ids(), 0, n_ids*sizeof(int32_t));
++
++    const float max_norm_unsel = sl->core().max_norm_unselected();
++    ggml_backend_tensor_set(max_norm, &max_norm_unsel, 0, sizeof(float));
++}
++
++bool llm_graph_input_lm_shortlist::can_reuse(const llm_graph_params & params) {
++    // the shortlist size is fixed by the head and the env
++    return sl->n_ids_max() == n_ids;
++}
++
+ void llm_graph_input_moe_ids::set_input(const llama_ubatch * ubatch) {
+     GGML_ASSERT(ggml_backend_buffer_is_host(ids->buffer));
+ 
+@@ -1635,6 +1667,7 @@ void llm_graph_result::reset() {
+     t_embd_pooled = nullptr;
+     t_embd_span   = nullptr;
+     t_h_nextn     = nullptr;
++    t_lm_gap      = nullptr;
+ 
+     t_layer_inp.resize(LLAMA_MAX_LAYERS + 1);
+     std::fill(t_layer_inp.begin(), t_layer_inp.end(), nullptr);
+@@ -1953,6 +1986,62 @@ ggml_tensor * llm_graph_context::build_lora_mm(
+     return res;
+ }
+ 
++ggml_tensor * llm_graph_context::build_lm_shortlist(
++          ggml_tensor * w,
++          ggml_tensor * cur) const {
++    mipmoe_lm_shortlist * sl = cparams.lm_shortlist;
++
++    // per-row weight scales and lora deltas are not shortlisted: they need the full head
++    if (sl == nullptr || !sl->want_shortlist() || get_weight_scale(w) != nullptr || get_input_scale(w) != nullptr) {
++        return build_lora_mm(w, cur);
++    }
++    for (const auto & lora : *loras) {
++        if (lora.first->get_weight(w) != nullptr) {
++            return build_lora_mm(w, cur);
++        }
++    }
++
++    const int64_t n_vocab = w->ne[1];
++    const int64_t n_ids   = sl->n_ids_max();
++
++    auto inp = std::make_unique<llm_graph_input_lm_shortlist>(sl, ctx0, n_ids);
++    ggml_tensor * ids      = inp->ids;
++    ggml_tensor * max_norm = inp->max_norm;
++    res->add_input(std::move(inp));
++
++    // same activation-side transform as the full head
++    ggml_tensor * cur_mm = build_hadamard_input(w, cur);
++
++    // the shortlisted rows only
++    ggml_tensor * w_sub = ggml_get_rows(ctx0, w, ids);       // [n_embd, n_ids]
++    ggml_tensor * sub   = ggml_mul_mat(ctx0, w_sub, cur_mm); // [n_ids, n_outputs]
++    ggml_set_name(sub, "lm_shortlist_logits");
++    prec_policy.apply(sub, w);
++
++    // Cauchy-Schwarz bound for the rows left out: |<h, w_r>| <= ||h|| * ||w_r||
++    ggml_tensor * h_norm = ggml_sqrt(ctx0, ggml_sum_rows(ctx0, ggml_sqr(ctx0, cur_mm)));
++    ggml_tensor * bound  = ggml_mul(ctx0, h_norm, max_norm); // [1, n_outputs]
++    ggml_tensor * best   = ggml_pool_1d(ctx0, sub, GGML_OP_POOL_MAX, n_ids, n_ids, 0);
++
++    ggml_tensor * gap = ggml_sub(ctx0, best, bound);
++    ggml_set_name(gap, "lm_shortlist_gap");
++    ggml_set_output(gap);
++    ggml_build_forward_expand(gf, gap);
++    res->t_lm_gap = gap;
++
++    // scatter the shortlisted logits, every other row carries the bound
++    // layout: set_rows writes columns, so work on [n_outputs, n_vocab]
++    ggml_tensor * sub_t     = ggml_cont(ctx0, ggml_transpose(ctx0, sub));     // [n_outputs, n_ids]
++    ggml_tensor * bound_col = ggml_cont(ctx0, ggml_transpose(ctx0, bound));   // [n_outputs, 1]
++    ggml_tensor * fill      = ggml_repeat_4d(ctx0, bound_col, bound_col->ne[0], n_vocab, 1, 1); // [n_outputs, n_vocab]
++    ggml_tensor * full      = ggml_set_rows(ctx0, fill, sub_t, ids);          // [n_outputs, n_vocab]
++
++    ggml_tensor * res_t = ggml_cont(ctx0, ggml_transpose(ctx0, full));        // [n_vocab, n_outputs]
++    ggml_set_name(res_t, "lm_shortlist_out");
++
++    return res_t;
++}
++
+ llm_graph_amax_src1 llm_graph_context::build_amax_src1_f16(
+           ggml_tensor * cur) const {
+     llm_graph_amax_src1 result = {
+@@ -2577,8 +2666,99 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+         cb(weights, "ffn_moe_weights_softmax", il);
+     }
+ 
++    // CASE expert skipping: keep the K most salient of the selected experts and renormalize below
++    // off by default: K = n_expert_used keeps every expert and adds no node
++    int64_t n_used = n_expert_used;
++    if (moe_cache != nullptr && moe_cache->skip_k() < n_expert_used && n_tokens > 0 &&
++            n_expert == hparams.n_expert && selected_experts_in == nullptr && exp_probs_b == nullptr &&
++            gating_op != LLAMA_EXPERT_GATING_FUNC_TYPE_SOFTMAX_WEIGHT) {
++        const int32_t skip_k = moe_cache->skip_k();
++        const llama_moe_cache_skip skip = moe_cache->skip_sketch(il);
++        if (skip.sel != nullptr) {
++            n_used = skip_k;
++
++            // the expert input on the sketched dims
++            ggml_tensor * x_sk = ggml_mul_mat(ctx0, skip.sel, cur); // [64, n_tokens]
++
++            // gate and up activations of all experts on the sketch: [n_expert, n_tokens]
++            ggml_tensor * probs2 = ggml_reshape_2d(ctx0, probs, n_expert, n_tokens);
++            ggml_tensor * h_gate = ggml_mul_mat(ctx0, skip.gate, x_sk);
++            ggml_tensor * h_up   = ggml_mul_mat(ctx0, skip.up,   x_sk);
++            ggml_tensor * sal = ggml_mul(ctx0, ggml_abs(ctx0, ggml_mul(ctx0, ggml_silu(ctx0, h_gate), h_up)), probs2);
++
++            // only the experts that the router selected: the mask of probs >= the smallest selected prob
++            ggml_tensor * probs3 = ggml_reshape_3d(ctx0, probs2, 1, n_expert, n_tokens);
++            ggml_tensor * p_sel  = ggml_get_rows(ctx0, probs3, selected_experts); // [1, n_expert_used, n_tokens]
++            ggml_tensor * p_min  = ggml_view_2d(ctx0, p_sel, 1, n_tokens, p_sel->nb[2], (n_expert_used - 1)*p_sel->nb[1]);
++            ggml_tensor * mask = ggml_step(ctx0, ggml_scale_bias(ctx0, ggml_sub(ctx0, probs2, p_min), 1.0f, 1e-12f)); // [n_expert, n_tokens]
++            sal = ggml_mul(ctx0, sal, mask);
++            cb(sal, "ffn_moe_skip_sal", il);
++
++            // PSR: the experts in the cache get a bonus of lambda times the mean saliency
++            if (moe_cache->skip_lambda() > 0.0f) {
++                ggml_tensor * prior = moe_cache->build_skip_prior(*this, il);
++                if (prior != nullptr) {
++                    ggml_tensor * mean = ggml_sum_rows(ctx0, sal); // [1, n_tokens]
++                    mean = ggml_scale(ctx0, mean, moe_cache->skip_lambda()/(float) n_expert_used);
++                    // outer product: [1, n_expert] x [1, n_tokens]
++                    sal = ggml_add(ctx0, sal, ggml_mul(ctx0, mask, ggml_mul_mat(ctx0, prior, mean)));
++                    cb(sal, "ffn_moe_skip_prior", il);
++                }
++            }
++
++            ggml_tensor * top = ggml_argsort_top_k(ctx0, sal, skip_k); // [K, n_tokens]
++            cb(top, "ffn_moe_skip_topk", il);
++
++            selected_experts = top;
++            cb(selected_experts, "ffn_moe_skip_ids", il);
++
++            weights = ggml_get_rows(ctx0, probs3, top); // [1, K, n_tokens]
++            cb(weights, "ffn_moe_skip_weights", il);
++        }
++    }
++
++    // union cap of the selected experts across the tokens of a short batch
++    // env-gated: MIPMOE_MOESPEC_B, 0 = off; only for verification-sized batches, a cap over a
++    // long prefill batch would starve most tokens
++    static const int64_t moespec_b = []() -> int64_t {
++        const char * env = getenv("MIPMOE_MOESPEC_B");
++        return env == nullptr ? 0 : atoll(env);
++    }();
++    if (moespec_b > 0 && moespec_b < n_expert && n_tokens > 1 && n_tokens <= 8 &&
++            n_used == n_expert_used && norm_w && selected_experts_in == nullptr && !cparams.moe_random_routing &&
++            n_expert == hparams.n_expert &&
++            gating_op != LLAMA_EXPERT_GATING_FUNC_TYPE_SOFTMAX_WEIGHT) {
++        const int64_t n_keep = std::min(n_expert_used, moespec_b);
++
++        // [1, n_expert, n_tokens]: per expert the router weight of each token, 0 if not selected
++        ggml_tensor * scatter = ggml_fill(ctx0, ggml_new_tensor_3d(ctx0, GGML_TYPE_F32, 1, n_expert, n_tokens), 0.0f);
++        scatter = ggml_set_rows(ctx0, scatter, weights, selected_experts);
++        cb(scatter, "ffn_moe_spec_scatter", il);
++
++        // the experts the tokens select with the largest total weight: [1, n_expert, n_tokens]^T x ones
++        ggml_tensor * scatter_t = ggml_transpose(ctx0, ggml_reshape_2d(ctx0, scatter, n_expert, n_tokens)); // [n_tokens, n_expert]
++        ggml_tensor * ones = ggml_fill(ctx0, ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, n_tokens, 1), 1.0f);
++        ggml_tensor * union_w = ggml_mul_mat(ctx0, ggml_cont(ctx0, scatter_t), ones); // [n_expert, 1]
++        ggml_tensor * kept = ggml_argsort_top_k(ctx0, union_w, moespec_b); // [moespec_b, 1]
++        cb(kept, "ffn_moe_spec_kept", il);
++
++        ggml_tensor * kept_mask = ggml_fill(ctx0, ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, 1, n_expert), 0.0f);
++        kept_mask = ggml_set_rows(ctx0, kept_mask,
++                ggml_fill(ctx0, ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, 1, moespec_b), 1.0f), kept); // [1, n_expert]
++
++        // rank = kept_mask * (scatter + eps): kept selections first, then the kept pads
++        ggml_tensor * rank = ggml_mul(ctx0, ggml_scale_bias(ctx0, scatter, 1.0f, 1e-20f), kept_mask);
++        ggml_tensor * top = ggml_argsort_top_k(ctx0, ggml_reshape_2d(ctx0, rank, n_expert, n_tokens), n_keep); // [n_keep, n_tokens]
++        cb(top, "ffn_moe_spec_topk", il);
++
++        selected_experts = top;
++        weights = ggml_get_rows(ctx0, scatter, top); // the pads get weight 0, renormalized below
++        n_used = n_keep;
++    }
++    const bool skip_on = n_used < n_expert_used;
++
+     if (norm_w) {
+-        weights = ggml_reshape_2d(ctx0, weights, n_expert_used, n_tokens);
++        weights = ggml_reshape_2d(ctx0, weights, n_used, n_tokens);
+ 
+         ggml_tensor * weights_sum = ggml_sum_rows(ctx0, weights); // [1, n_tokens]
+         cb(weights_sum, "ffn_moe_weights_sum", il);
+@@ -2594,10 +2774,10 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+         }
+         cb(weights_sum, "ffn_moe_weights_sum_clamped", il);
+ 
+-        weights = ggml_div(ctx0, weights, weights_sum); // [n_expert_used, n_tokens]
++        weights = ggml_div(ctx0, weights, weights_sum); // [n_used, n_tokens]
+         cb(weights, "ffn_moe_weights_norm", il);
+ 
+-        weights = ggml_reshape_3d(ctx0, weights, 1, n_expert_used, n_tokens);
++        weights = ggml_reshape_3d(ctx0, weights, 1, n_used, n_tokens);
+     }
+     if (w_scale != 0.0f && w_scale != 1.0f) {
+         weights = ggml_scale(ctx0, weights, w_scale);
+@@ -2608,7 +2788,7 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+     ggml_build_forward_expand(gf, weights);
+ 
+     // benchmark only: the expert GEMMs use random ids, the router above is not changed
+-    if (cparams.moe_random_routing && n_expert == hparams.n_expert && n_expert_used <= hparams.n_expert_used_max() && n_tokens <= ubatch.n_tokens) {
++    if (cparams.moe_random_routing && !skip_on && n_expert == hparams.n_expert && n_expert_used <= hparams.n_expert_used_max() && n_tokens <= ubatch.n_tokens) {
+         // fused top-k kernels write the router ids together with the weights, so keep the ids alive until here
+         // the empty get_rows is skipped by the backends, it only adds this dependency
+         ggml_build_forward_expand(gf, ggml_get_rows(ctx0, weights, ggml_view_2d(ctx0, selected_experts, 0, n_tokens, selected_experts->nb[1], 0)));
+@@ -2631,8 +2811,8 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+     cur = ggml_reshape_3d(ctx0, cur, n_embd, 1, n_tokens);
+ 
+     if (weight_before_ffn) {
+-        // repeat cur to [n_embd, n_expert_used, n_tokens]
+-        ggml_tensor * repeated = ggml_repeat_4d(ctx0, cur, n_embd, n_expert_used, n_tokens, 1);
++        // repeat cur to [n_embd, n_used, n_tokens]
++        ggml_tensor * repeated = ggml_repeat_4d(ctx0, cur, n_embd, n_used, n_tokens, 1);
+         cur = ggml_mul(ctx0, repeated, weights);
+         cb(cur, "ffn_moe_weighted", il);
+     }
+@@ -2809,9 +2989,9 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+     } else if (post_exp_norm) {
+         GGML_ASSERT(post_exp_norm->ne[1] == n_expert);
+         ggml_tensor * ids = ggml_is_contiguous(selected_experts) ? selected_experts : ggml_cont(ctx0, selected_experts);
+-        ids = ggml_reshape_1d(ctx0, ids, n_expert_used * n_tokens);
+-        ggml_tensor * norm_w = ggml_get_rows(ctx0, post_exp_norm, ids); // [n_embd, n_expert_used * n_tokens]
+-        norm_w = ggml_reshape_3d(ctx0, norm_w, experts->ne[0], n_expert_used, n_tokens);
++        ids = ggml_reshape_1d(ctx0, ids, n_used * n_tokens);
++        ggml_tensor * norm_w = ggml_get_rows(ctx0, post_exp_norm, ids); // [n_embd, n_used * n_tokens]
++        norm_w = ggml_reshape_3d(ctx0, norm_w, experts->ne[0], n_used, n_tokens);
+         experts = ggml_rms_norm(ctx0, experts, post_exp_norm_eps);
+         experts = ggml_mul(ctx0, experts, norm_w);
+         cb(experts, "ffn_moe_post_exp_norm", il);
+@@ -2832,8 +3012,9 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+     // Use per-layer n_expert_used to bound the graph even during warmup (avoids
+     // the large-add-nodes issue for uniform arches; for Puzzle the per-layer
+     // value is correct). ref: https://github.com/ggml-org/llama.cpp/pull/14753
+-    const uint32_t n_expert_used_il = hparams.n_expert_used(il);
+-    for (uint32_t i = 0; i < n_expert_used_il; ++i) {
++    // with CASE skipping the experts have one row per kept expert
++    const uint32_t n_agg = skip_on ? (uint32_t) n_used : hparams.n_expert_used(il);
++    for (uint32_t i = 0; i < n_agg; ++i) {
+         cur_experts[i] = ggml_view_2d(ctx0, experts, n_embd, n_tokens, experts->nb[2], i*experts->nb[1]);
+ 
+         ggml_build_forward_expand(gf, cur_experts[i]);
+@@ -2842,13 +3023,13 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
+     // aggregate experts
+     ggml_tensor * moe_out = cur_experts[0];
+ 
+-    for (uint32_t i = 1; i < n_expert_used_il; ++i) {
++    for (uint32_t i = 1; i < n_agg; ++i) {
+         moe_out = ggml_add(ctx0, moe_out, cur_experts[i]);
+ 
+         ggml_build_forward_expand(gf, moe_out);
+     }
+ 
+-    if (n_expert_used_il == 1) {
++    if (n_agg == 1) {
+         // avoid returning a non-contiguous tensor
+         moe_out = ggml_cont(ctx0, moe_out);
+     }
+@@ -3322,6 +3503,11 @@ ggml_tensor * llm_graph_context::build_attn_mha(
+         ggml_flash_attn_ext_set_n_kv_max(cur, static_cast<int32_t>(n_kv_max));
+         ggml_prec_set_acc(cur, GGML_PREC_F32);
+ 
++        // the host KV tier decodes K/V rows in the CPU kernels: keep the attention on the CPU
++        if (llama_kv_tier_enabled()) {
++            ggml_backend_sched_set_tensor_backend(sched, cur, backend_cpu);
++        }
++
+         if (v_mla) {
+ #if 0
+             // v_mla can be applied as a matrix-vector multiplication with broadcasting across dimension 3 == n_tokens.
+diff --git a/src/llama-graph.h b/src/llama-graph.h
+index c4cf62d..2ba382a 100644
+--- a/src/llama-graph.h
++++ b/src/llama-graph.h
+@@ -24,6 +24,7 @@ struct llama_prec_policy;
+ struct llama_hadamard;
+ 
+ class llama_moe_cache;
++class mipmoe_lm_shortlist;
+ struct llama_weight_scales;
+ 
+ struct llama_memory_context_i;
+@@ -269,6 +270,23 @@ public:
+     const uint32_t n_outputs;
+ };
+ 
++// shortlist ids and norm bound of the exact-fallback LM head (MIPMOE_LM_SHORTLIST)
++class llm_graph_input_lm_shortlist : public llm_graph_input_i {
++public:
++    llm_graph_input_lm_shortlist(mipmoe_lm_shortlist * sl, ggml_context * ctx, int64_t n_ids);
++    virtual ~llm_graph_input_lm_shortlist() = default;
++
++    void set_input(const llama_ubatch * ubatch) override;
++
++    bool can_reuse(const llm_graph_params & params) override;
++
++    ggml_tensor * ids      = nullptr; // I32 [n_ids]
++    ggml_tensor * max_norm = nullptr; // F32 [1], max row norm outside the shortlist
++
++    mipmoe_lm_shortlist * sl;
++    const int64_t n_ids;
++};
++
+ // random expert ids for the MoE GEMMs, for benchmarks only (env: LLAMA_MOE_RANDOM_ROUTING)
+ class llm_graph_input_moe_ids : public llm_graph_input_i {
+ public:
+@@ -1075,6 +1093,10 @@ public:
+     ggml_tensor * t_embd_span   = nullptr; // [n_embd_out or 1, n_pooled], one row per span
+     ggml_tensor * t_h_nextn     = nullptr; // [n_embd, n_outputs] hidden state before final output norm
+ 
++    // LM shortlist check, [1, n_outputs]: best shortlisted logit minus the
++    // Cauchy-Schwarz bound of the unselected rows, >= 0 means the argmax is exact
++    ggml_tensor * t_lm_gap      = nullptr;
++
+     std::vector<ggml_tensor *> t_layer_inp;
+ 
+     std::vector<ggml_tensor *> t_sampled;
+@@ -1235,6 +1257,12 @@ struct llm_graph_context {
+               ggml_tensor * w,
+               ggml_tensor * cur) const;
+ 
++    // exact-fallback LM head: multiplies only the shortlisted rows and fills the
++    // unselected ones with the Cauchy-Schwarz bound of their logits, sets t_lm_gap
++    ggml_tensor * build_lm_shortlist(
++              ggml_tensor * w,
++              ggml_tensor * cur) const;
++
+     // do mat_mul_id, while optionally apply lora and the weight scale
+     // if slots is set, the experts are selected by slots instead of ids, from the MoE cache of layer il if cached (see llama_moe_cache::build_lookup)
+     ggml_tensor * build_lora_mm_id(
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index 129bb6d..0631f21 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -162,6 +162,27 @@ llama_kv_cache::llama_kv_cache(
+ 
+     const bool is_mla = hparams.is_mla();
+ 
++    // host KV tier: opt-in, for the attention cache and the QSA indexer cache of Qwen4exp
++    const char * env_tier   = getenv("MIPMOE_KV_TIER");
++    const char * env_active = getenv("MIPMOE_KV_ACTIVE_MIB");
++    const char * env_verify = getenv("MIPMOE_KV_TIER_VERIFY");
++
++    const std::size_t tier_active_mib = env_active ? (std::size_t) std::max(atoi(env_active), 1) : 256;
++
++    // the indexer cache is K-only and shaped as an MLA cache, the attention cache is a plain K/V one
++    const bool tier_wanted  = env_tier && atoi(env_tier) != 0 && model.arch == LLM_ARCH_QWEN4EXP;
++    const bool tier_enabled = tier_wanted && !v_trans && n_stream == 1 && (is_indexer || !is_mla);
++
++    // one sequence: the pooled keys are stored by block number, and the model was loaded without a slot for them in the K rows
++    if (tier_wanted && is_indexer && !(tier_enabled && n_seq_max == 1)) {
++        throw std::runtime_error("the host KV tier (MIPMOE_KV_TIER) needs flash attention and a single sequence (-np 1)");
++    }
++
++    if (env_tier && atoi(env_tier) != 0) {
++        LLAMA_LOG_WARN("%s: host KV tier check: arch=%d no_alloc=%d is_indexer=%d v_trans=%d n_stream=%u is_mla=%d offload=%d -> %d\n",
++                __func__, (int) model.arch, (int) no_alloc, (int) is_indexer, (int) v_trans, n_stream, (int) is_mla, (int) offload, (int) tier_enabled);
++    }
++
+     for (uint32_t il = 0; il < n_layer; il++) {
+         if (!hparams.has_kv(il)) {
+             LLAMA_LOG_DEBUG("%s: layer %3d: does not have KV cache\n", __func__, il);
+@@ -220,6 +241,15 @@ llama_kv_cache::llama_kv_cache(
+             dev_name = ggml_backend_dev_name(dev);
+         }
+ 
++        // the tier manages host KV only, in rows of whole 256-value quantization blocks; the indexer rows stay raw
++        const bool tier_layer = tier_enabled &&
++            (is_indexer || (n_embd_k_gqa % 256 == 0 && n_embd_v_gqa % 256 == 0));
++
++        if (tier_layer) {
++            buft     = llama_kv_tier_buffer_type();
++            dev_name = "CPU (host KV tier)";
++        }
++
+         LLAMA_LOG_DEBUG("%s: layer %3d: dev = %s\n", __func__, il, dev_name);
+ 
+         ggml_context * ctx = ctx_for_buft(buft);
+@@ -247,6 +277,13 @@ llama_kv_cache::llama_kv_cache(
+         map_layer_ids[il] = layers.size();
+ 
+         layers.push_back({ il, k, v, model.layers[il].k_cache_s, model.layers[il].v_cache_s, k_stream, v_stream, });
++
++        if (tier_layer && is_indexer) {
++            // the scoring reads every pooled key at every step: they are few, so they stay on the device
++            ggml_context * ctx_dev = ctx_for_buft(offload ? ggml_backend_dev_buffer_type(model.dev_layer(il)) : ggml_backend_cpu_buffer_type());
++            layers.back().k_pooled = ggml_new_tensor_2d(ctx_dev, GGML_TYPE_F16, hparams.indexer_head_size, kv_size/hparams.indexer_kpool + KPOOL_PAD_ROWS);
++            ggml_format_name(layers.back().k_pooled, "cache_%sk_pooled_l%d", name_tag, il);
++        }
+     }
+ 
+     if (reuse) {
+@@ -290,6 +327,33 @@ llama_kv_cache::llama_kv_cache(
+                 ggml_type_name(type_v), (float)memory_size_v / (1024.0f * 1024.0f));
+     }
+ 
++    // the tier wraps the tensors once they have their real buffer and data pointer
++    if (tier_enabled && !no_alloc) { // without memory there is only a size to report
++        std::vector<ggml_tensor *> tiered;
++        for (const auto & layer : layers) {
++            for (ggml_tensor * t : { layer.k, layer.v }) {
++                if (!t || ggml_backend_buffer_get_type(t->buffer) != llama_kv_tier_buffer_type()) {
++                    continue;
++                }
++                if (std::find(tiered.begin(), tiered.end(), t) == tiered.end()) {
++                    tiered.push_back(t);
++                }
++            }
++        }
++
++        if (!tiered.empty()) {
++            const bool tier_verify = env_verify && atoi(env_verify) != 0;
++            const std::size_t budget = is_indexer ? SIZE_MAX : tier_active_mib*1024*1024/tiered.size();
++
++            for (ggml_tensor * t : tiered) {
++                tiers.push_back(llama_kv_tier_create(t, budget, tier_verify));
++            }
++
++            LLAMA_LOG_INFO("%s: host KV tier: %zu tensors, %s, verify = %d\n", __func__, tiered.size(),
++                    is_indexer ? "never compressed" : format("%.1f MiB active window each", budget/1024.0/1024.0).c_str(), (int) tier_verify);
++        }
++    }
++
+     // TODO: refactor [TAG_KV_CACHE_SHARE_CELLS]
+     if (other) {
+         n_embd_head_k_all = other->n_embd_head_k_all;
+@@ -858,6 +922,10 @@ bool llama_kv_cache::update(llama_context * lctx, bool do_shift, const stream_co
+ 
+     auto * sched = lctx->get_sched();
+ 
++    if (!sc_info.empty() && !tiers.empty()) {
++        materialize_tiers();
++    }
++
+     if (!sc_info.empty()) {
+         assert(n_stream > 1 && "stream copy should never happen with a single stream");
+ 
+@@ -902,6 +970,11 @@ bool llama_kv_cache::update(llama_context * lctx, bool do_shift, const stream_co
+                 })) {
+             ggml_backend_sched_reset(sched);
+ 
++            if (!tiers.empty()) {
++                // the shift graph reads and writes whole rows through the rope kernel
++                materialize_tiers();
++            }
++
+             auto * res = lctx->get_gf_res_reserve();
+ 
+             res->reset();
+@@ -1295,12 +1368,46 @@ std::vector<uint32_t> llama_kv_cache::get_layer_ids() const {
+     return res;
+ }
+ 
++ggml_tensor * llama_kv_cache::get_k_pooled(int32_t il) const {
++    return layers[map_layer_ids.at(il)].k_pooled;
++}
++
+ ggml_tensor * llama_kv_cache::get_k_storage(int32_t il) const {
+     const int32_t ikv = map_layer_ids.at(il);
+ 
+     return layers[ikv].k;
+ }
+ 
++void llama_kv_cache::materialize_tiers() const {
++    for (const auto & tier : tiers) {
++        tier->materialize_all();
++    }
++}
++
++void llama_kv_cache::prepare_tier_writes(const slot_info & sinfo, const int64_t * extra_rows, std::size_t n_extra) const {
++    if (tiers.empty()) {
++        return;
++    }
++
++    std::vector<int64_t> rows;
++    rows.reserve(sinfo.size()*sinfo.n_stream() + n_extra);
++
++    for (uint32_t s = 0; s < sinfo.n_stream(); ++s) {
++        const int64_t offs = sinfo.strm[s]*get_size();
++        for (uint32_t i = 0; i < sinfo.size(); ++i) {
++            rows.push_back(offs + sinfo.idxs[s][i]);
++        }
++    }
++
++    if (n_extra > 0) {
++        rows.insert(rows.end(), extra_rows, extra_rows + n_extra);
++    }
++
++    for (const auto & tier : tiers) {
++        tier->prepare_write(rows.data(), rows.size());
++    }
++}
++
+ const llama_kv_cells & llama_kv_cache::get_cells(llama_seq_id seq_id) const {
+     GGML_ASSERT(seq_id >= 0 && (size_t) seq_id < seq_to_stream.size());
+ 
+@@ -1629,7 +1736,8 @@ std::vector<ggml_tensor *> llama_kv_cache::get_v_rot() const {
+     return res;
+ }
+ 
+-void llama_kv_cache::set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const slot_info & sinfo) const {
++void llama_kv_cache::set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const slot_info & sinfo,
++        const int64_t * extra_rows, std::size_t n_extra) const {
+     const uint32_t n_tokens = ubatch->n_tokens;
+     GGML_ASSERT(n_tokens == (int64_t) sinfo.size()*sinfo.n_stream());
+ 
+@@ -1643,6 +1751,8 @@ void llama_kv_cache::set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ub
+             data[s*sinfo.size() + i] = offs + sinfo.idxs[s][i];
+         }
+     }
++
++    prepare_tier_writes(sinfo, extra_rows, n_extra);
+ }
+ 
+ void llama_kv_cache::set_input_v_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const slot_info & sinfo) const {
+@@ -3243,6 +3353,8 @@ ggml_tensor * llama_kv_cache_context::get_v_scale(int32_t il) const {
+     return kv->get_v_scale(il);
+ }
+ 
++
++
+ ggml_tensor * llama_kv_cache_context::cpy_k(ggml_context * ctx, ggml_tensor * k_cur, ggml_tensor * k_idxs, int32_t il) const {
+     return kv->cpy_k(ctx, k_cur, k_idxs, il, sinfos[i_cur]);
+ }
+@@ -3271,8 +3383,8 @@ void llama_kv_cache_context::set_input_k_shift(ggml_tensor * dst) const {
+     kv->set_input_k_shift(dst);
+ }
+ 
+-void llama_kv_cache_context::set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch) const {
+-    kv->set_input_k_idxs(dst, ubatch, sinfos[i_cur]);
++void llama_kv_cache_context::set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const int64_t * extra_rows, std::size_t n_extra) const {
++    kv->set_input_k_idxs(dst, ubatch, sinfos[i_cur], extra_rows, n_extra);
+ }
+ 
+ void llama_kv_cache_context::set_input_v_idxs(ggml_tensor * dst, const llama_ubatch * ubatch) const {
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index bf14ad6..0db3df5 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -3,6 +3,7 @@
+ #include "llama-batch.h"
+ #include "llama-graph.h"
+ #include "llama-kv-cells.h"
++#include "llama-kv-tier.h"
+ #include "llama-memory.h"
+ 
+ #include <unordered_map>
+@@ -17,6 +18,9 @@ struct llama_context;
+ // llama_kv_cache
+ //
+ 
++// rows of llama_kv_cache::get_k_pooled for the padding entries, more than a ubatch can have
++static constexpr uint32_t KPOOL_PAD_ROWS = 4096;
++
+ class llama_kv_cache : public llama_memory_i {
+ public:
+     struct stream_copy_info {
+@@ -169,6 +173,18 @@ public:
+     std::vector<uint32_t> get_layer_ids() const;
+     ggml_tensor * get_k_storage(int32_t il) const;
+ 
++    // The pooled keys of an indexer cache in the host KV tier: a device tensor [n_embd, n_pool + n_pad] whose row i is
++    // block i of the only sequence. The rows from size/kpool on take the padding entries of a graph. nullptr without the tier
++    ggml_tensor * get_k_pooled(int32_t il) const;
++
++    // brings the host KV tier back to raw storage (paths that read the whole
++    // tensor without a row hook)
++    void materialize_tiers() const;
++
++    // commits the blocks that the ubatch writes before its graph runs
++    // extra_rows are further cells written by the same graph (the pooled indexer slots)
++    void prepare_tier_writes(const slot_info & sinfo, const int64_t * extra_rows = nullptr, std::size_t n_extra = 0) const;
++
+     const llama_kv_cells & get_cells(llama_seq_id seq_id) const;
+ 
+     // The stream holding seq_id's cells.
+@@ -242,7 +258,8 @@ public:
+     std::vector<ggml_tensor *> get_k_rot() const;
+     std::vector<ggml_tensor *> get_v_rot() const;
+ 
+-    void set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const slot_info & sinfo) const;
++    void set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const slot_info & sinfo,
++            const int64_t * extra_rows = nullptr, std::size_t n_extra = 0) const;
+     void set_input_v_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const slot_info & sinfo) const;
+ 
+     void set_input_k_shift(ggml_tensor * dst) const;
+@@ -294,6 +311,8 @@ private:
+ 
+         ggml_tensor * k_rot = nullptr;
+         ggml_tensor * v_rot = nullptr;
++
++        ggml_tensor * k_pooled = nullptr; // see get_k_pooled
+     };
+ 
+     bool v_trans = true;  // the value tensor is transposed
+@@ -332,6 +351,10 @@ private:
+     // ggml contexts for the KV cache along with the allocated backend buffers:
+     llama_memory_bufs ctxs_bufs;
+ 
++    // host KV tier of each cache tensor (MIPMOE_KV_TIER=1), destroyed before
++    // the buffers it lives in
++    std::vector<std::unique_ptr<llama_kv_tier>> tiers;
++
+     // the current index from where we start searching for a free slot in the ring buffer of KV cells (see find_slot())
+     // note: this is not part of the KV state and it's only used to speed-up the find_slot() method
+     std::vector<uint32_t> v_heads;
+@@ -460,7 +483,7 @@ public:
+     std::vector<ggml_tensor *> get_k_rot() const;
+     std::vector<ggml_tensor *> get_v_rot() const;
+ 
+-    void set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch) const;
++    void set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ubatch, const int64_t * extra_rows = nullptr, std::size_t n_extra = 0) const;
+     void set_input_v_idxs(ggml_tensor * dst, const llama_ubatch * ubatch) const;
+ 
+     void set_input_k_shift   (ggml_tensor * dst) const;
+diff --git a/src/llama-kv-tier.cpp b/src/llama-kv-tier.cpp
+new file mode 100644
+index 0000000..9eb025a
+--- /dev/null
++++ b/src/llama-kv-tier.cpp
+@@ -0,0 +1,995 @@
++#include "llama-kv-tier.h"
++
++#include "llama-impl.h"
++
++#include "ggml-backend.h"
++#include "ggml-backend-impl.h"
++#include "ggml-cpu.h"
++#include "ggml-impl.h"
++
++#include <algorithm>
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++
++#ifdef _WIN32
++#    define WIN32_LEAN_AND_MEAN
++#    ifndef NOMINMAX
++#        define NOMINMAX
++#    endif
++#    include <windows.h>
++#endif
++
++namespace {
++
++constexpr int       kBlockRows = 16;             // rows per compressed block
++constexpr ggml_type kColdType  = GGML_TYPE_Q3_K; // storage of the rows outside the active window
++
++std::size_t page_granularity() {
++    static const std::size_t gran = [] {
++#ifdef _WIN32
++        SYSTEM_INFO si;
++        GetSystemInfo(&si);
++        return (std::size_t) si.dwAllocationGranularity;
++#else
++        return (std::size_t) 4096;
++#endif
++    }();
++    return gran;
++}
++
++// Reserved regions of the host KV tier, for the crash diagnostic below.
++struct kv_region {
++    uintptr_t begin;
++    uintptr_t end;
++    const char * kind;
++};
++
++std::mutex g_regions_mtx;
++std::vector<kv_region> g_regions;
++
++// every live tier, described on a crash
++std::mutex g_tiers_mtx;
++std::vector<llama_kv_tier *> g_tiers;
++
++std::string describe_addr(uintptr_t addr);
++
++void regions_add(void * base, std::size_t size, const char * kind) {
++    std::lock_guard<std::mutex> lock(g_regions_mtx);
++    g_regions.push_back({ (uintptr_t) base, (uintptr_t) base + size, kind });
++}
++
++void regions_remove(void * base) {
++    std::lock_guard<std::mutex> lock(g_regions_mtx);
++    g_regions.erase(std::remove_if(g_regions.begin(), g_regions.end(),
++            [base](const auto & r) { return r.begin == (uintptr_t) base; }), g_regions.end());
++}
++
++const char * region_of(uintptr_t addr) {
++    std::lock_guard<std::mutex> lock(g_regions_mtx);
++    for (const auto & r : g_regions) {
++        if (addr >= r.begin && addr < r.end) {
++            return r.kind;
++        }
++    }
++    return nullptr;
++}
++
++#ifdef _WIN32
++LONG CALLBACK kv_veh(EXCEPTION_POINTERS * info) {
++    if (info->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION) {
++        const uintptr_t addr = (uintptr_t) info->ExceptionRecord->ExceptionInformation[1];
++        const uintptr_t ip   = (uintptr_t) info->ExceptionRecord->ExceptionAddress;
++        const char * kind = region_of(addr);
++        fprintf(stderr, "MIPMOE_KV_TIER_DEBUG: access violation at 0x%llx (%s), ip 0x%llx, KV region = %s, %s\n",
++                (unsigned long long) addr,
++                info->ExceptionRecord->ExceptionInformation[0] ? "write" : "read",
++                (unsigned long long) ip, kind ? kind : "none", describe_addr(addr).c_str());
++        fflush(stderr);
++    }
++    return EXCEPTION_CONTINUE_SEARCH;
++}
++#endif
++
++} // namespace
++
++// Host VA with pages committed on demand.
++class llama_kv_sparse {
++public:
++    explicit llama_kv_sparse(std::size_t size, const char * kind = "kv sparse") {
++        const std::size_t gran = page_granularity();
++        size = (size + gran - 1) & ~(gran - 1);
++        size_ = size;
++        if (size == 0) {
++            return;
++        }
++#ifdef _WIN32
++        base_ = (uint8_t *) VirtualAlloc(nullptr, size, MEM_RESERVE, PAGE_NOACCESS);
++        GGML_ASSERT(base_ != nullptr && "failed to reserve host memory");
++#else
++        base_ = (uint8_t *) malloc(size);
++        GGML_ASSERT(base_ != nullptr);
++#endif
++        committed_.assign(size/gran, 0);
++        regions_add(base_, size, kind);
++    }
++
++    ~llama_kv_sparse() {
++        if (base_) {
++            regions_remove(base_);
++#ifdef _WIN32
++            VirtualFree(base_, 0, MEM_RELEASE);
++#else
++            free(base_);
++#endif
++        }
++    }
++
++    llama_kv_sparse(const llama_kv_sparse &) = delete;
++    llama_kv_sparse & operator=(const llama_kv_sparse &) = delete;
++
++    uint8_t * base() const { return base_; }
++    std::size_t size() const { return size_; }
++    std::size_t n_granules() const { return committed_.size(); }
++    bool is_committed(std::size_t i) const { return i < committed_.size() && committed_[i]; }
++
++    // returns the number of granules that were not committed before
++    std::size_t commit(std::size_t off, std::size_t len) {
++        const std::size_t gran = page_granularity();
++        const std::size_t b = off/gran;
++        const std::size_t e = std::min(committed_.size(), (off + len + gran - 1)/gran);
++        std::size_t fresh = 0;
++        for (std::size_t i = b; i < e; ++i) {
++            if (committed_[i]) {
++                continue;
++            }
++#ifdef _WIN32
++            void * p = VirtualAlloc(base_ + i*gran, gran, MEM_COMMIT, PAGE_READWRITE);
++            GGML_ASSERT(p != nullptr && "failed to commit host memory");
++#else
++            memset(base_ + i*gran, 0, gran);
++#endif
++            committed_[i] = 1;
++            ++fresh;
++        }
++        return fresh;
++    }
++
++    void decommit(std::size_t off, std::size_t len) {
++        const std::size_t gran = page_granularity();
++        const std::size_t b = off/gran;
++        const std::size_t e = std::min(committed_.size(), (off + len + gran - 1)/gran);
++        for (std::size_t i = b; i < e; ++i) {
++            if (!committed_[i]) {
++                continue;
++            }
++#ifdef _WIN32
++            VirtualFree(base_ + i*gran, gran, MEM_DECOMMIT);
++#endif
++            committed_[i] = 0;
++        }
++    }
++
++    void decommit_all() {
++        decommit(0, size_);
++    }
++
++    void assert_committed(std::size_t off, std::size_t len, const char * name, uint32_t block) const {
++        const std::size_t gran = page_granularity();
++        const std::size_t b = off/gran;
++        const std::size_t e = std::min(committed_.size(), (off + len + gran - 1)/gran);
++        for (std::size_t i = b; i < e; ++i) {
++            if (!committed_[i]) {
++                fprintf(stderr, "kv_tier %s: read of uncommitted compressed granule %zu for block %u\n", name, i, block);
++                fflush(stderr);
++                abort();
++            }
++        }
++    }
++
++private:
++    uint8_t * base_ = nullptr;
++    std::size_t size_ = 0;
++    std::vector<uint8_t> committed_;
++};
++
++namespace {
++
++// one sparse host buffer, shared by all the tiers of a KV cache
++struct llama_kv_host_alloc {
++    explicit llama_kv_host_alloc(std::size_t size) : mem(size, "kv buffer"), refs(mem.n_granules(), 0) {}
++
++    llama_kv_sparse mem;
++    std::mutex mtx;
++    std::vector<uint32_t> refs; // committed users per granule
++    std::vector<llama_kv_tier *> tiers;
++
++    std::size_t base_off(const void * p) const {
++        return (std::size_t) ((const uint8_t *) p - mem.base());
++    }
++
++    void commit_raw(std::size_t off, std::size_t len) {
++        std::lock_guard<std::mutex> lock(mtx);
++        const std::size_t gran = page_granularity();
++        const std::size_t b = off/gran;
++        const std::size_t e = std::min(refs.size(), (off + len + gran - 1)/gran);
++        for (std::size_t i = b; i < e; ++i) {
++            if (refs[i]++ == 0) {
++                mem.commit(i*gran, gran);
++            }
++        }
++    }
++
++    void release_raw(std::size_t off, std::size_t len) {
++        std::lock_guard<std::mutex> lock(mtx);
++        const std::size_t gran = page_granularity();
++        const std::size_t b = off/gran;
++        const std::size_t e = std::min(refs.size(), (off + len + gran - 1)/gran);
++        for (std::size_t i = b; i < e; ++i) {
++            if (refs[i] == 0) {
++                fprintf(stderr, "kv_tier: release of an uncommitted granule %zu\n", i);
++                fflush(stderr);
++                abort();
++            }
++            if (--refs[i] == 0) {
++                mem.decommit(i*gran, gran);
++            }
++        }
++    }
++
++    bool is_committed(std::size_t off, std::size_t len) {
++        std::lock_guard<std::mutex> lock(mtx);
++        const std::size_t gran = page_granularity();
++        const std::size_t b = off/gran;
++        const std::size_t e = std::min(refs.size(), (off + len + gran - 1)/gran);
++        for (std::size_t i = b; i < e; ++i) {
++            if (!mem.is_committed(i)) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    void assert_committed(std::size_t off, std::size_t len) {
++        std::lock_guard<std::mutex> lock(mtx);
++        const std::size_t gran = page_granularity();
++        const std::size_t b = off/gran;
++        const std::size_t e = std::min(refs.size(), (off + len + gran - 1)/gran);
++        for (std::size_t i = b; i < e; ++i) {
++            if (refs[i] == 0) {
++                fprintf(stderr, "kv_tier: read of an uncommitted granule %zu (off %zu)\n", i, off);
++                fflush(stderr);
++                abort();
++            }
++        }
++    }
++};
++
++} // namespace
++
++//
++// kernels hooks
++//
++
++namespace {
++
++void * kv_hook_row(const ggml_tensor * t, int64_t r) {
++    const ggml_tensor * root = t;
++    while (root->view_src) {
++        root = root->view_src;
++    }
++    auto * tier = (llama_kv_tier *) root->extra;
++    if (!tier) {
++        return nullptr;
++    }
++    // a view can start inside a root row (f.ex. the pooled key after the per-token key)
++    const int64_t off = (int64_t) ((const uint8_t *) t->data - (const uint8_t *) root->data);
++    const int64_t nb1 = (int64_t) root->nb[1];
++    if (off < 0 || (int64_t) t->nb[1] != nb1) {
++        return tier->row(r);
++    }
++    uint8_t * p = (uint8_t *) tier->row(r + off/nb1);
++    return p ? p + (std::size_t) (off % nb1) : nullptr;
++}
++
++} // namespace
++
++//
++// buffer type
++//
++
++namespace {
++
++llama_kv_host_alloc * alloc_of(ggml_backend_buffer_t buffer) {
++    return (llama_kv_host_alloc *) buffer->context;
++}
++
++llama_kv_tier * tier_of(const ggml_tensor * t) {
++    const ggml_tensor * root = t;
++    while (root->view_src) {
++        root = root->view_src;
++    }
++    return (llama_kv_tier *) root->extra;
++}
++
++const char * kv_tier_buft_name(ggml_backend_buffer_type_t buft) {
++    GGML_UNUSED(buft);
++    return "KV_Tier_Host";
++}
++
++void * kv_tier_get_base(ggml_backend_buffer_t buffer) {
++    return alloc_of(buffer)->mem.base();
++}
++
++void kv_tier_free_buffer(ggml_backend_buffer_t buffer) {
++    delete alloc_of(buffer);
++}
++
++void kv_tier_clear(ggml_backend_buffer_t buffer, uint8_t value) {
++    auto * alloc = alloc_of(buffer);
++
++    std::vector<llama_kv_tier *> tiers;
++    {
++        std::lock_guard<std::mutex> lock(alloc->mtx);
++        tiers = alloc->tiers;
++    }
++
++    if (tiers.empty()) {
++        // no tier owns data yet: a zero clear leaves the pages reserved and
++        // uncommitted, they read as zero once committed on first use
++        if (value != 0) {
++            alloc->mem.commit(0, alloc->mem.size());
++            memset(alloc->mem.base(), value, alloc->mem.size());
++        }
++        return;
++    }
++
++    if (value != 0) {
++        for (auto * tier : tiers) {
++            tier->materialize_all();
++        }
++        memset(alloc->mem.base(), value, alloc->mem.size());
++        return;
++    }
++
++    for (auto * tier : tiers) {
++        tier->clear();
++    }
++}
++
++void kv_tier_memset_tensor(ggml_backend_buffer_t buffer, ggml_tensor * tensor, uint8_t value, std::size_t offset, std::size_t size) {
++    auto * alloc = alloc_of(buffer);
++    if (auto * tier = tier_of(tensor)) {
++        tier->memset_bytes(tier->tensor_offset(tensor) + offset, size, value);
++        return;
++    }
++    alloc->commit_raw(alloc->base_off(tensor->data) + offset, size);
++    memset((uint8_t *) tensor->data + offset, value, size);
++}
++
++void kv_tier_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor * tensor, const void * data, std::size_t offset, std::size_t size) {
++    auto * alloc = alloc_of(buffer);
++    if (auto * tier = tier_of(tensor)) {
++        tier->set_bytes(tier->tensor_offset(tensor) + offset, data, size);
++        return;
++    }
++    alloc->commit_raw(alloc->base_off(tensor->data) + offset, size);
++    memcpy((uint8_t *) tensor->data + offset, data, size);
++}
++
++void kv_tier_get_tensor(ggml_backend_buffer_t buffer, const ggml_tensor * tensor, void * data, std::size_t offset, std::size_t size) {
++    auto * alloc = alloc_of(buffer);
++    if (auto * tier = tier_of(tensor)) {
++        tier->get_bytes(tier->tensor_offset(tensor) + offset, data, size);
++        return;
++    }
++    const std::size_t off = alloc->base_off(tensor->data) + offset;
++    const std::size_t gran = page_granularity();
++    uint8_t * dst = (uint8_t *) data;
++    std::size_t done = 0;
++    while (done < size) {
++        const std::size_t cur = off + done;
++        const std::size_t n = std::min(size - done, gran - cur % gran);
++        if (alloc->mem.is_committed(cur/gran)) {
++            memcpy(dst + done, alloc->mem.base() + cur, n);
++        } else {
++            memset(dst + done, 0, n);
++        }
++        done += n;
++    }
++}
++
++ggml_backend_buffer_t kv_tier_alloc_buffer(ggml_backend_buffer_type_t buft, std::size_t size) {
++    auto * alloc = new llama_kv_host_alloc(size);
++
++    ggml_backend_buffer_t buffer = ggml_backend_cpu_buffer_from_ptr(alloc->mem.base(), size);
++
++    buffer->buft                = buft;
++    buffer->context             = alloc;
++    buffer->iface.free_buffer   = kv_tier_free_buffer;
++    buffer->iface.get_base      = kv_tier_get_base;
++    buffer->iface.memset_tensor = kv_tier_memset_tensor;
++    buffer->iface.set_tensor    = kv_tier_set_tensor;
++    buffer->iface.get_tensor    = kv_tier_get_tensor;
++    buffer->iface.clear         = kv_tier_clear;
++
++    return buffer;
++}
++
++std::size_t kv_tier_get_alignment(ggml_backend_buffer_type_t buft) {
++    GGML_UNUSED(buft);
++    return 64;
++}
++
++bool kv_tier_is_host(ggml_backend_buffer_type_t buft) {
++    GGML_UNUSED(buft);
++    return true;
++}
++
++} // namespace
++
++bool llama_kv_tier_enabled() {
++    const char * env = getenv("MIPMOE_KV_TIER");
++    return env != nullptr && atoi(env) != 0;
++}
++
++ggml_backend_buffer_type_t llama_kv_tier_buffer_type() {
++    static struct ggml_backend_buffer_type buft = {
++        /* .iface = */ {
++            /* .get_name        = */ kv_tier_buft_name,
++            /* .alloc_buffer    = */ kv_tier_alloc_buffer,
++            /* .alloc_buffer_n  = */ nullptr,
++            /* .get_alignment   = */ kv_tier_get_alignment,
++            /* .get_max_size    = */ nullptr,
++            /* .get_alloc_size  = */ nullptr,
++            /* .get_alloc_size_n = */ nullptr,
++            /* .is_host         = */ kv_tier_is_host,
++        },
++        /* .device  = */ nullptr,
++        /* .context = */ nullptr,
++    };
++
++    return &buft;
++}
++
++//
++// llama_kv_tier
++//
++
++namespace {
++
++// Decoded blocks of this thread, direct mapped. The queries of a ubatch and of consecutive
++// tokens select mostly the same blocks, and the K and V blocks of a layer are read in turns.
++struct kv_thread_cache {
++    struct slot {
++        uint64_t tier  = 0;
++        uint32_t block = 0;
++        uint32_t gen   = 0;
++        std::vector<uint8_t> data;
++    };
++    std::vector<slot>    slots;
++    std::vector<uint8_t> zero;
++};
++
++constexpr std::size_t kDecodedSlots = 2048; // at most 9 MiB per thread with q4_0 rows
++
++std::atomic<uint64_t> g_next_tier_id{1};
++
++thread_local kv_thread_cache g_tl;
++
++} // namespace
++
++llama_kv_tier::llama_kv_tier(ggml_tensor * t, std::size_t active_bytes, bool verify) :
++        t(t),
++        base((uint8_t *) t->data),
++        n_rows((std::size_t) t->ne[1]*t->ne[2]),
++        row_elems((std::size_t) t->ne[0]),
++        row_bytes(t->nb[1]),
++        n_blocks((n_rows + kBlockRows - 1)/kBlockRows),
++        active_bytes(active_bytes),
++        verify(verify),
++        id(g_next_tier_id.fetch_add(1)) {
++    GGML_ASSERT(t->view_src == nullptr);
++    GGML_ASSERT(t->ne[2] == 1 && "the host KV tier needs a single stream");
++
++    // a window as large as the tensor never compresses, its rows are only committed on first use
++    const bool compresses = active_bytes < ggml_nbytes(t);
++    GGML_ASSERT((!compresses || row_elems % ggml_blck_size(kColdType) == 0) && "the host KV tier needs whole quantization blocks per row");
++
++    cold_row_bytes = compresses ? ggml_row_size(kColdType, (int64_t) row_elems) : 0;
++    blob_bytes     = (std::size_t) kBlockRows*cold_row_bytes;
++
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++    this->active_bytes = std::max(this->active_bytes, 2*block_bytes);
++
++    comp = std::make_unique<llama_kv_sparse>(n_blocks*blob_bytes, "kv compressed");
++
++    state.assign(n_blocks, BLOCK_EMPTY);
++    blob_gen.assign(n_blocks, 0);
++    lru_prev.assign(n_blocks, -1);
++    lru_next.assign(n_blocks, -1);
++
++    alloc = t->buffer->context;
++    t->extra = this;
++
++    {
++        auto * host = (llama_kv_host_alloc *) alloc;
++        std::lock_guard<std::mutex> lock(host->mtx);
++        host->tiers.push_back(this);
++    }
++    {
++        std::lock_guard<std::mutex> lock(g_tiers_mtx);
++        g_tiers.push_back(this);
++    }
++
++    static std::once_flag hooks_once;
++    std::call_once(hooks_once, [] {
++        ggml_backend_cpu_set_kv_tier_row_hook(kv_hook_row);
++#ifdef _WIN32
++        if (getenv("MIPMOE_KV_TIER_DEBUG")) {
++            AddVectoredExceptionHandler(1, kv_veh);
++        }
++#endif
++    });
++
++    LLAMA_LOG_INFO("%s: tensor %s: %zu rows, %zu blocks, %s blob %zu B/block, active window %.1f MiB%s\n",
++            __func__, t->name, n_rows, n_blocks, ggml_type_name(kColdType), blob_bytes,
++            (double) this->active_bytes/1024.0/1024.0,
++            verify ? " (verify)" : "");
++}
++
++llama_kv_tier::~llama_kv_tier() {
++    if (alloc) {
++        auto * host = (llama_kv_host_alloc *) alloc;
++        std::lock_guard<std::mutex> lock(host->mtx);
++        host->tiers.erase(std::remove(host->tiers.begin(), host->tiers.end(), this), host->tiers.end());
++    }
++    {
++        std::lock_guard<std::mutex> lock(g_tiers_mtx);
++        g_tiers.erase(std::remove(g_tiers.begin(), g_tiers.end(), this), g_tiers.end());
++    }
++    if (t) {
++        t->extra = nullptr;
++    }
++
++    if (verify && verify_checks > 0) {
++        LLAMA_LOG_INFO("%s: verify: %zu blocks checked, min cosine %.6f, 0 mismatches\n",
++                __func__, verify_checks, verify_min_cos);
++    }
++}
++
++uint8_t * llama_kv_tier::comp_slot(uint32_t b) const {
++    return comp->base() + (std::size_t) b*blob_bytes;
++}
++
++std::size_t llama_kv_tier::alloc_off(std::size_t off) const {
++    const auto * host = (const llama_kv_host_alloc *) alloc;
++    return (std::size_t) (base - host->mem.base()) + off;
++}
++
++void llama_kv_tier::row_to_f32(const uint8_t * src, float * dst) const {
++    const ggml_type_traits * tr = ggml_get_type_traits(t->type);
++    if (tr->to_float) {
++        tr->to_float(src, dst, (int64_t) row_elems);
++    } else {
++        GGML_ASSERT(t->type == GGML_TYPE_F32);
++        memcpy(dst, src, row_elems*sizeof(float));
++    }
++}
++
++// encodes one block of raw rows, each row on its own
++void llama_kv_tier::encode_block(const uint8_t * raw, uint8_t * blob) const {
++    std::vector<float> rowf(row_elems);
++
++    for (int r = 0; r < kBlockRows; ++r) {
++        row_to_f32(raw + (std::size_t) r*row_bytes, rowf.data());
++        ggml_quantize_chunk(kColdType, rowf.data(), blob + (std::size_t) r*cold_row_bytes, 0, 1, (int64_t) row_elems, nullptr);
++    }
++}
++
++void llama_kv_tier::decode_block(uint32_t b, uint8_t * out) const {
++    comp->assert_committed((std::size_t) b*blob_bytes, blob_bytes, t->name, b);
++    GGML_ASSERT(state[b] == BLOCK_COMPRESSED);
++
++    const uint8_t * blob = comp_slot(b);
++
++    std::vector<float> rowf(row_elems);
++
++    for (int r = 0; r < kBlockRows; ++r) {
++        if ((std::size_t) b*kBlockRows + r >= n_rows) {
++            break;
++        }
++        ggml_cpu_kv_tier_unpack_row(blob + (std::size_t) r*cold_row_bytes, t->type, out + (std::size_t) r*row_bytes, rowf.data(), (int64_t) row_elems);
++    }
++}
++
++void llama_kv_tier::lru_unlink(uint32_t b) {
++    const int32_t p = lru_prev[b];
++    const int32_t n = lru_next[b];
++    if (p >= 0) {
++        lru_next[p] = n;
++    } else {
++        lru_head = n;
++    }
++    if (n >= 0) {
++        lru_prev[n] = p;
++    } else {
++        lru_tail = p;
++    }
++    lru_prev[b] = -1;
++    lru_next[b] = -1;
++}
++
++void llama_kv_tier::lru_push_back(uint32_t b) {
++    lru_prev[b] = lru_tail;
++    lru_next[b] = -1;
++    if (lru_tail >= 0) {
++        lru_next[lru_tail] = (int32_t) b;
++    } else {
++        lru_head = (int32_t) b;
++    }
++    lru_tail = (int32_t) b;
++}
++
++void llama_kv_tier::ensure_raw(uint32_t b) {
++    if (state[b] == BLOCK_RAW) {
++        // keep the list free of duplicates
++        lru_unlink(b);
++        lru_push_back(b);
++        return;
++    }
++
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++    const std::size_t off = (std::size_t) b*block_bytes;
++
++    auto * host = (llama_kv_host_alloc *) alloc;
++    host->commit_raw(alloc_off(off), block_bytes);
++
++    if (state[b] == BLOCK_COMPRESSED) {
++        decode_block(b, base + off);
++        --n_comp_blocks;
++    }
++
++    state[b] = BLOCK_RAW;
++    lru_push_back(b);
++    ++n_raw_blocks;
++}
++
++void llama_kv_tier::compress_block(uint32_t b) {
++    GGML_ASSERT(state[b] == BLOCK_RAW);
++
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++    const std::size_t off = (std::size_t) b*block_bytes;
++
++    ((llama_kv_host_alloc *) alloc)->assert_committed(alloc_off(off), block_bytes);
++
++    comp_committed_bytes += comp->commit((std::size_t) b*blob_bytes, blob_bytes)*page_granularity();
++
++    encode_block(base + off, comp_slot(b));
++
++    if (verify) {
++        std::lock_guard<std::mutex> lock(verify_mtx);
++        shadow[b] = std::vector<uint8_t>(base + off, base + off + block_bytes);
++    }
++
++    auto * host = (llama_kv_host_alloc *) alloc;
++    host->release_raw(alloc_off(off), block_bytes);
++
++    lru_unlink(b);
++    state[b] = BLOCK_COMPRESSED;
++    --n_raw_blocks;
++    ++n_comp_blocks;
++    ++blob_gen[b];
++}
++
++void llama_kv_tier::evict_to_budget(const std::vector<uint32_t> & pinned) {
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++
++    while (n_raw_blocks*block_bytes > active_bytes) {
++        int32_t b = lru_head;
++        while (b >= 0 && std::find(pinned.begin(), pinned.end(), (uint32_t) b) != pinned.end()) {
++            b = lru_next[b];
++        }
++        if (b < 0) {
++            break;
++        }
++        compress_block((uint32_t) b);
++    }
++}
++
++void llama_kv_tier::prepare_write(const int64_t * rows, std::size_t n) {
++    std::vector<uint32_t> pinned;
++    pinned.reserve(n);
++
++    for (std::size_t i = 0; i < n; ++i) {
++        if (rows[i] < 0 || (std::size_t) rows[i] >= n_rows) {
++            continue;
++        }
++        const uint32_t b = (uint32_t) (rows[i]/kBlockRows);
++        if (state[b] == BLOCK_RAW) {
++            lru_unlink(b);
++            lru_push_back(b);
++        } else {
++            ensure_raw(b);
++        }
++        pinned.push_back(b);
++    }
++
++    const std::size_t n_before = n_raw_blocks;
++
++    evict_to_budget(pinned);
++
++    if (getenv("MIPMOE_KV_TIER_DEBUG")) {
++        fprintf(stderr, "kv_tier %s: write %zu rows, %zu pinned, raw %zu -> %zu, comp %zu\n",
++                t->name, n, pinned.size(), n_before, n_raw_blocks, n_comp_blocks);
++    }
++}
++
++void llama_kv_tier::clear() {
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++    auto * host = (llama_kv_host_alloc *) alloc;
++
++    for (uint32_t b = 0; b < n_blocks; ++b) {
++        if (state[b] == BLOCK_RAW) {
++            host->release_raw(alloc_off((std::size_t) b*block_bytes), block_bytes);
++        }
++        state[b] = BLOCK_EMPTY;
++    }
++
++    lru_head = -1;
++    lru_tail = -1;
++    std::fill(lru_prev.begin(), lru_prev.end(), -1);
++    std::fill(lru_next.begin(), lru_next.end(), -1);
++    n_raw_blocks  = 0;
++    n_comp_blocks = 0;
++
++    comp->decommit_all();
++    comp_committed_bytes = 0;
++
++    if (verify) {
++        std::lock_guard<std::mutex> lock(verify_mtx);
++        shadow.clear();
++    }
++}
++
++void llama_kv_tier::materialize_all() {
++    for (uint32_t b = 0; b < n_blocks; ++b) {
++        if (state[b] != BLOCK_RAW) {
++            ensure_raw(b);
++        }
++    }
++}
++
++void llama_kv_tier::memset_bytes(std::size_t off, std::size_t size, uint8_t value) {
++    GGML_ASSERT(off + size <= n_rows*row_bytes);
++
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++    auto * host = (llama_kv_host_alloc *) alloc;
++
++    while (size > 0) {
++        const uint32_t b = (uint32_t) (off/block_bytes);
++        const std::size_t within = off % block_bytes;
++        const std::size_t n = std::min(size, block_bytes - within);
++
++        if (value == 0 && within == 0 && n == block_bytes) {
++            if (state[b] == BLOCK_RAW) {
++                host->release_raw(alloc_off(off), block_bytes);
++                lru_unlink(b);
++                --n_raw_blocks;
++            }
++            state[b] = BLOCK_EMPTY;
++        } else {
++            ensure_raw(b);
++            memset(base + off, value, n);
++        }
++
++        off  += n;
++        size -= n;
++    }
++}
++
++void llama_kv_tier::set_bytes(std::size_t off, const void * data, std::size_t size) {
++    GGML_ASSERT(off + size <= n_rows*row_bytes);
++
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++    const uint8_t * src = (const uint8_t *) data;
++
++    while (size > 0) {
++        const uint32_t b = (uint32_t) (off/block_bytes);
++        const std::size_t within = off % block_bytes;
++        const std::size_t n = std::min(size, block_bytes - within);
++
++        ensure_raw(b);
++        memcpy(base + off, src, n);
++
++        off  += n;
++        src  += n;
++        size -= n;
++    }
++
++    evict_to_budget({});
++}
++
++const uint8_t * llama_kv_tier::decoded_cached(uint32_t b) {
++    if (g_tl.slots.empty()) {
++        g_tl.slots.resize(kDecodedSlots);
++    }
++
++    // neighbouring blocks and the tensors of a layer land in different slots
++    auto & s = g_tl.slots[(b + id*(kDecodedSlots/2 + 129)) % kDecodedSlots];
++    if (s.tier == id && s.block == b && s.gen == blob_gen[b]) {
++        return s.data.data();
++    }
++
++    s.data.resize((std::size_t) kBlockRows*row_bytes);
++    decode_block(b, s.data.data());
++    if (verify) {
++        verify_block(b, s.data.data());
++    }
++    s.tier  = id;
++    s.block = b;
++    s.gen   = blob_gen[b];
++    return s.data.data();
++}
++
++void llama_kv_tier::get_bytes(std::size_t off, void * data, std::size_t size) {
++    GGML_ASSERT(off + size <= n_rows*row_bytes);
++
++    const std::size_t block_bytes = (std::size_t) kBlockRows*row_bytes;
++    uint8_t * dst = (uint8_t *) data;
++
++    while (size > 0) {
++        const uint32_t b = (uint32_t) (off/block_bytes);
++        const std::size_t within = off % block_bytes;
++        const std::size_t n = std::min(size, block_bytes - within);
++
++        if (state[b] == BLOCK_RAW) {
++            memcpy(dst, base + off, n);
++        } else if (state[b] == BLOCK_EMPTY) {
++            memset(dst, 0, n);
++        } else {
++            memcpy(dst, decoded_cached(b) + within, n);
++        }
++
++        off  += n;
++        dst  += n;
++        size -= n;
++    }
++}
++
++void * llama_kv_tier::row(int64_t r) {
++    if (r < 0 || (std::size_t) r >= n_rows) {
++        return nullptr;
++    }
++
++    const uint32_t b = (uint32_t) (r/kBlockRows);
++    const std::size_t within = (std::size_t) (r%kBlockRows)*row_bytes;
++
++    if (state[b] == BLOCK_RAW) {
++        return base + (std::size_t) r*row_bytes;
++    }
++
++    if (state[b] == BLOCK_EMPTY) {
++        if (g_tl.zero.size() != row_bytes) {
++            g_tl.zero.assign(row_bytes, 0);
++        }
++        return g_tl.zero.data();
++    }
++
++    return const_cast<uint8_t *>(decoded_cached(b)) + within;
++}
++
++void llama_kv_tier::verify_fail(const char * what, uint32_t b) const {
++    fprintf(stderr, "MIPMOE_KV_TIER_VERIFY: %s mismatch at block %u (rows %u..%u) of tensor %s\n",
++            what, b, b*kBlockRows, b*kBlockRows + kBlockRows - 1, t->name);
++    fflush(stderr);
++    abort();
++}
++
++void llama_kv_tier::verify_block(uint32_t b, const uint8_t * decoded) {
++    std::vector<uint8_t> raw;
++    {
++        std::lock_guard<std::mutex> lock(verify_mtx);
++        const auto it = shadow.find(b);
++        if (it == shadow.end()) {
++            return;
++        }
++        raw = it->second;
++    }
++
++    // the stored blob must be the encoding of this very block
++    std::vector<uint8_t> re(blob_bytes);
++    encode_block(raw.data(), re.data());
++    if (memcmp(re.data(), comp_slot(b), blob_bytes) != 0) {
++        verify_fail("mapping", b);
++    }
++
++    // and the decoded values must stay close to the raw ones
++    std::vector<float> a(row_elems), c(row_elems);
++    double dot = 0.0;
++    double na  = 0.0;
++    double nc  = 0.0;
++    for (int r = 0; r < kBlockRows; ++r) {
++        if ((std::size_t) (b*kBlockRows + r) >= n_rows) {
++            break;
++        }
++        row_to_f32(raw.data() + (std::size_t) r*row_bytes, a.data());
++        row_to_f32(decoded + (std::size_t) r*row_bytes, c.data());
++        for (std::size_t j = 0; j < row_elems; ++j) {
++            dot += (double) a[j]*c[j];
++            na  += (double) a[j]*a[j];
++            nc  += (double) c[j]*c[j];
++        }
++    }
++    const double cos = (na > 0.0 && nc > 0.0) ? dot/std::sqrt(na*nc) : 1.0;
++
++    {
++        std::lock_guard<std::mutex> lock(verify_mtx);
++        ++verify_checks;
++        verify_min_cos = std::min(verify_min_cos, cos);
++        if (getenv("MIPMOE_KV_TIER_DEBUG") && verify_checks % 1024 == 0) {
++            fprintf(stderr, "kv_tier %s: verify %zu blocks, min cosine %.6f\n", t->name, verify_checks, verify_min_cos);
++            fflush(stderr);
++        }
++    }
++
++    if (cos < 0.9) {
++        verify_fail("decode", b);
++    }
++}
++
++std::unique_ptr<llama_kv_tier> llama_kv_tier_create(
++        ggml_tensor * t,
++        std::size_t   active_bytes,
++        bool          verify) {
++    return std::make_unique<llama_kv_tier>(t, active_bytes, verify);
++}
++
++std::string llama_kv_tier::describe(std::uintptr_t addr) const {
++    char buf[256];
++
++    if (comp && addr >= (std::uintptr_t) comp->base() && addr < (std::uintptr_t) comp->base() + comp->size()) {
++        snprintf(buf, sizeof(buf), "tensor %s, compressed slot %zu",
++                t->name, (std::size_t) (addr - (std::uintptr_t) comp->base())/blob_bytes);
++        return buf;
++    }
++
++    const std::uintptr_t b0 = (std::uintptr_t) base;
++    if (addr < b0 || addr >= b0 + n_rows*row_bytes) {
++        return {};
++    }
++
++    const std::size_t off = addr - b0;
++    const std::size_t r   = off/row_bytes;
++    const uint32_t    b   = (uint32_t) (r/kBlockRows);
++
++    const bool committed = ((llama_kv_host_alloc *) alloc)->is_committed(r*row_bytes, row_bytes);
++
++#ifdef _WIN32
++    MEMORY_BASIC_INFORMATION mbi = {};
++    VirtualQuery((const void *) addr, &mbi, sizeof(mbi));
++    snprintf(buf, sizeof(buf), "tensor %s, row %zu, block %u, state %d, committed %d, vm state %lu protect %lu",
++            t->name, r, b, (int) state[b], (int) committed, (unsigned long) mbi.State, (unsigned long) mbi.Protect);
++#else
++    snprintf(buf, sizeof(buf), "tensor %s, row %zu, block %u, state %d, committed %d",
++            t->name, r, b, (int) state[b], (int) committed);
++#endif
++
++    return buf;
++}
++
++namespace {
++
++std::string describe_addr(uintptr_t addr) {
++    std::lock_guard<std::mutex> lock(g_tiers_mtx);
++    for (const auto * t : g_tiers) {
++        std::string s = t->describe(addr);
++        if (!s.empty()) {
++            return s;
++        }
++    }
++    return "no tier";
++}
++
++} // namespace
+diff --git a/src/llama-kv-tier.h b/src/llama-kv-tier.h
+new file mode 100644
+index 0000000..84d33f7
+--- /dev/null
++++ b/src/llama-kv-tier.h
+@@ -0,0 +1,144 @@
++// Host KV tier for the unified KV cache: a small active window of rows stays
++// raw in host memory, the rows outside it are kept quantized to Q3_K in host
++// memory and are decoded on read. Opt-in with MIPMOE_KV_TIER=1.
++//
++// The tiered tensors live in a sparse host buffer: their virtual address space
++// is reserved up front, but only the active window and the rows touched by the
++// current ubatch are committed. The rest is decommitted after compression, so
++// both the working set and the private commit of the process stay bounded.
++#pragma once
++
++#include "ggml.h"
++
++#include <cstddef>
++#include <cstdint>
++#include <memory>
++#include <mutex>
++#include <string>
++#include <unordered_map>
++#include <vector>
++
++struct ggml_backend_buffer_type;
++typedef struct ggml_backend_buffer_type * ggml_backend_buffer_type_t;
++
++class llama_kv_sparse;
++class llama_kv_tier;
++
++// true when MIPMOE_KV_TIER is set to a nonzero value
++bool llama_kv_tier_enabled();
++
++// buffer type of the sparse host storage
++ggml_backend_buffer_type_t llama_kv_tier_buffer_type();
++
++// creates the tier of one KV tensor (root tensor, not a view) that lives in the
++// buffer type above
++// active_bytes: raw window budget of this tensor
++// verify: compare every decoded block against the raw bytes kept before eviction
++std::unique_ptr<llama_kv_tier> llama_kv_tier_create(
++        ggml_tensor * t,
++        std::size_t   active_bytes,
++        bool          verify);
++
++class llama_kv_tier {
++public:
++    llama_kv_tier(ggml_tensor * t, std::size_t active_bytes, bool verify);
++    ~llama_kv_tier();
++
++    llama_kv_tier(const llama_kv_tier &) = delete;
++    llama_kv_tier & operator=(const llama_kv_tier &) = delete;
++
++    // commits the blocks of these rows and evicts the oldest raw blocks
++    void prepare_write(const int64_t * rows, std::size_t n_rows);
++
++    // drops every block, the whole storage becomes zero again
++    void clear();
++
++    // brings every block back to raw storage (fallback paths that read the
++    // whole tensor through kernels without a row hook)
++    void materialize_all();
++
++    // offsets are relative to the data of the root tensor
++    void memset_bytes(std::size_t off, std::size_t size, uint8_t value);
++    void set_bytes   (std::size_t off, const void * data, std::size_t size);
++    void get_bytes   (std::size_t off,       void * data, std::size_t size);
++
++    // byte offset of a tensor (or a view of it) in the byte space of the tier
++    std::size_t tensor_offset(const ggml_tensor * view) const {
++        return (std::size_t) ((const uint8_t *) view->data - base);
++    }
++
++    // debug: what lives at this address, empty when it is not in this tier
++    std::string describe(std::uintptr_t addr) const;
++
++    // the raw row of the tensor, decoded when the block is compressed
++    // called from the compute threads, never mutates shared state
++    void * row(int64_t r);
++
++    std::size_t compressed_bytes() const { return comp_committed_bytes; }
++
++private:
++    enum block_state : uint8_t {
++        BLOCK_EMPTY      = 0,
++        BLOCK_RAW        = 1,
++        BLOCK_COMPRESSED = 2,
++    };
++
++    ggml_tensor * t;
++    uint8_t     * base;
++    std::size_t   n_rows;
++    std::size_t   row_elems;
++    std::size_t   row_bytes;
++    std::size_t   n_blocks;
++
++    std::size_t cold_row_bytes; // one quantized row
++    std::size_t blob_bytes;     // the quantized rows of one block
++
++    std::size_t active_bytes;
++    const bool  verify;
++
++    // raw window
++    std::vector<uint8_t> state;
++    std::vector<int32_t> lru_prev;
++    std::vector<int32_t> lru_next;
++    int32_t              lru_head = -1; // oldest
++    int32_t              lru_tail = -1; // newest
++    std::size_t          n_raw_blocks = 0;
++
++    // compressed blocks, slot i belongs to block i
++    std::unique_ptr<llama_kv_sparse> comp;
++    std::size_t comp_committed_bytes = 0;
++    std::size_t n_comp_blocks = 0;
++
++    // key of the per-thread decode cache: the tier, and how often each blob was written
++    const uint64_t        id;
++    std::vector<uint32_t> blob_gen;
++
++    // verify mode: raw bytes of every block at its last eviction
++    std::unordered_map<uint32_t, std::vector<uint8_t>> shadow;
++    mutable std::mutex verify_mtx;
++    std::size_t verify_checks = 0;
++    double      verify_min_cos = 1.0;
++
++    void * alloc = nullptr; // llama_kv_host_alloc of the buffer
++
++    void lru_unlink(uint32_t b);
++    void lru_push_back(uint32_t b);
++    void ensure_raw(uint32_t b);
++    void compress_block(uint32_t b);
++    void evict_to_budget(const std::vector<uint32_t> & pinned);
++    void decode_block(uint32_t b, uint8_t * out) const;
++
++    void encode_block(const uint8_t * raw, uint8_t * blob) const;
++    void row_to_f32(const uint8_t * src, float * dst) const;
++
++    uint8_t * comp_slot(uint32_t b) const;
++
++    // tensor byte offset -> byte offset in the host allocation of the buffer
++    std::size_t alloc_off(std::size_t off) const;
++
++    // decoded block from the per-thread cache, decoded on a miss
++    const uint8_t * decoded_cached(uint32_t b);
++
++    void verify_block(uint32_t b, const uint8_t * decoded);
++    void verify_fail(const char * what, uint32_t b) const;
++};
+diff --git a/src/llama-lm-shortlist.cpp b/src/llama-lm-shortlist.cpp
+new file mode 100644
+index 0000000..2220f3b
+--- /dev/null
++++ b/src/llama-lm-shortlist.cpp
+@@ -0,0 +1,138 @@
++#include "llama-lm-shortlist.h"
++
++#include "llama-batch.h"
++#include "llama-impl.h"
++
++#include "ggml.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdlib>
++#include <stdexcept>
++
++//
++// mipmoe_lm_shortlist
++//
++
++static void read_row_norms(const ggml_tensor * w, std::vector<float> & norms) {
++    const int64_t n_rows = w->ne[1];
++    const int64_t n_cols = w->ne[0];
++
++    const size_t row_size = ggml_row_size(w->type, n_cols);
++
++    const ggml_type_traits * tr = ggml_get_type_traits(w->type);
++    if (tr == nullptr || tr->to_float == nullptr) {
++        throw std::runtime_error("output head type has no dequantizer");
++    }
++
++    // stage in chunks to keep the host buffer small
++    const int64_t chunk_rows = std::max<int64_t>(1, (4 << 20) / (int64_t) row_size);
++
++    std::vector<uint8_t> raw(chunk_rows * row_size);
++    std::vector<float>   row(n_cols);
++    norms.resize(n_rows);
++
++    for (int64_t r0 = 0; r0 < n_rows; r0 += chunk_rows) {
++        const int64_t nr = std::min(chunk_rows, n_rows - r0);
++        ggml_backend_tensor_get(w, raw.data(), (size_t) r0 * row_size, nr * row_size);
++
++        for (int64_t i = 0; i < nr; ++i) {
++            tr->to_float(raw.data() + i * row_size, row.data(), n_cols);
++
++            double acc = 0.0;
++            for (int64_t j = 0; j < n_cols; ++j) {
++                acc += (double) row[j] * row[j];
++            }
++            norms[r0 + i] = (float) std::sqrt(acc);
++        }
++    }
++}
++
++bool mipmoe_lm_shortlist::env_enabled() {
++    const char * env = getenv("MIPMOE_LM_SHORTLIST");
++    return env != nullptr && atoi(env) != 0;
++}
++
++int64_t mipmoe_lm_shortlist::env_n() {
++    const char * env = getenv("MIPMOE_LM_SHORTLIST_N");
++    const int64_t n = env ? atoll(env) : 16384;
++    return std::max<int64_t>(n, 1);
++}
++
++mipmoe_lm_shortlist::mipmoe_lm_shortlist(const ggml_tensor * w) {
++    n_short  = env_n();
++    n_inject = 1024;
++    if (const char * env = getenv("MIPMOE_LM_SHORTLIST_INJECT")) {
++        n_inject = std::max<int64_t>(atoll(env), 0);
++    }
++
++    if (w == nullptr || w->ne[0] <= 0 || w->ne[1] <= 0 || w->data == nullptr) {
++        LLAMA_LOG_WARN("%s: no allocated output head, LM shortlist disabled\n", __func__);
++        return;
++    }
++
++    std::vector<float> norms;
++    read_row_norms(w, norms);
++    core_.set_norms(std::move(norms));
++
++    is_active = true;
++
++    LLAMA_LOG_INFO("%s: LM shortlist: rows = %lld, n = %lld, inject = %lld, head type = %s\n",
++            __func__, (long long) core_.n_rows(), (long long) n_ids_max(), (long long) n_inject,
++            ggml_type_name(w->type));
++}
++
++mipmoe_lm_shortlist::~mipmoe_lm_shortlist() {
++    if (is_active && (n_use > 0 || n_fallback > 0)) {
++        print_stats("shutdown");
++    }
++}
++
++int64_t mipmoe_lm_shortlist::n_ids_max() const {
++    return std::min(n_short, core_.n_rows());
++}
++
++void mipmoe_lm_shortlist::build_for_batch(const llama_ubatch & ubatch) {
++    core_.build(ubatch.token, ubatch.n_tokens, n_ids_max(), n_inject);
++    n_batches++;
++}
++
++void mipmoe_lm_shortlist::note_use(int64_t n_rows) {
++    n_use++;
++    n_use_rows += n_rows;
++
++    if ((n_use + n_fallback) % 100 == 0) {
++        print_stats("periodic");
++    }
++}
++
++void mipmoe_lm_shortlist::note_fallback(int64_t n_rows) {
++    n_fallback++;
++    n_fb_rows += n_rows;
++
++    if ((n_use + n_fallback) % 100 == 0) {
++        print_stats("periodic");
++    }
++}
++
++void mipmoe_lm_shortlist::note_gap(float min_gap, int64_t n_rows) {
++    if (n_gap_logs >= 10 || getenv("MIPMOE_LM_SHORTLIST_DEBUG") == nullptr) {
++        return;
++    }
++
++    n_gap_logs++;
++
++    // the tool loggers buffer stdout, a crash would lose the line: write to stderr
++    fprintf(stderr, "MIPMOE_LM_SHORTLIST_DEBUG: rows = %lld, min gap = %.3f (negative -> fallback)\n",
++            (long long) n_rows, (double) min_gap);
++    fflush(stderr);
++}
++
++void mipmoe_lm_shortlist::print_stats(const char * why) const {
++    const int64_t n_dec = n_use + n_fallback;
++    const double  pct   = n_dec > 0 ? 100.0 * (double) n_fallback / (double) n_dec : 0.0;
++
++    LLAMA_LOG_INFO("%s: LM shortlist stats (%s): batches = %lld, exact = %lld, fallback = %lld (%.1f%%), exact rows = %lld, fallback rows = %lld\n",
++            __func__, why, (long long) n_batches, (long long) n_use, (long long) n_fallback, pct,
++            (long long) n_use_rows, (long long) n_fb_rows);
++}
+diff --git a/src/llama-lm-shortlist.h b/src/llama-lm-shortlist.h
+new file mode 100644
+index 0000000..eb865ba
+--- /dev/null
++++ b/src/llama-lm-shortlist.h
+@@ -0,0 +1,155 @@
++#pragma once
++
++#include <algorithm>
++#include <cstdint>
++#include <numeric>
++#include <vector>
++
++struct ggml_tensor;
++struct llama_ubatch;
++
++//
++// Host logic of the exact-fallback LM shortlist: output row norms, the
++// shortlist of one ubatch and the Cauchy-Schwarz check. It has no backend
++// dependency (header only) so it can be unit tested on its own.
++//
++class mipmoe_lm_shortlist_core {
++public:
++    // L2 norm of every output row, indexed by token id
++    void set_norms(std::vector<float> norms_in) {
++        norms = std::move(norms_in);
++
++        order.resize(norms.size());
++        std::iota(order.begin(), order.end(), 0);
++        std::stable_sort(order.begin(), order.end(), [&](int32_t a, int32_t b) {
++            return norms[a] > norms[b];
++        });
++
++        selected.assign(norms.size(), 0);
++        id_list.clear();
++        max_norm_unsel = 0.0f;
++    }
++
++    int64_t n_rows() const { return (int64_t) norms.size(); }
++
++    // Rebuild the shortlist: the top n_max rows by norm plus up to n_inject
++    // distinct prompt ids, scanned from the end of the token list.
++    void build(const int32_t * tokens, int64_t n_tokens, int64_t n_max, int64_t n_inject) {
++        id_list.clear();
++        max_norm_unsel = 0.0f;
++
++        if (norms.empty() || n_max <= 0) {
++            return;
++        }
++
++        n_max = std::min(n_max, n_rows());
++        std::fill(selected.begin(), selected.end(), 0);
++
++        // prompt ids first, most recent first, so they survive the size cap
++        int64_t n_injected = 0;
++        if (tokens != nullptr) {
++            for (int64_t i = n_tokens - 1; i >= 0 && n_injected < n_inject && (int64_t) id_list.size() < n_max; --i) {
++                const int32_t id = tokens[i];
++                if (id < 0 || id >= n_rows() || selected[id]) {
++                    continue;
++                }
++                selected[id] = 1;
++                id_list.push_back(id);
++                n_injected++;
++            }
++        }
++
++        // fill the rest from the norm ranking
++        for (int64_t i = 0; i < n_rows() && (int64_t) id_list.size() < n_max; ++i) {
++            const int32_t id = order[i];
++            if (selected[id]) {
++                continue;
++            }
++            selected[id] = 1;
++            id_list.push_back(id);
++        }
++
++        for (int64_t id = 0; id < n_rows(); ++id) {
++            if (!selected[id]) {
++                max_norm_unsel = std::max(max_norm_unsel, norms[id]);
++            }
++        }
++    }
++
++    const int32_t * ids() const { return id_list.data(); }
++    int64_t n_ids() const { return (int64_t) id_list.size(); }
++
++    // max L2 norm over the rows not in the shortlist
++    float max_norm_unselected() const { return max_norm_unsel; }
++
++    // The shortlisted logits prove the full-vocab argmax when the best one
++    // reaches ||h|| * max_norm_unselected: by Cauchy-Schwarz every unselected
++    // logit is at most that value.
++    static bool bound_holds(float best, float h_norm, float max_norm_unsel, float margin) {
++        return best >= h_norm * max_norm_unsel + margin;
++    }
++
++private:
++    std::vector<float>   norms;
++    std::vector<int32_t> order;    // row ids sorted by descending norm
++    std::vector<int32_t> id_list;  // current shortlist
++    std::vector<uint8_t> selected; // per row flag
++    float max_norm_unsel = 0.0f;
++};
++
++//
++// Exact-fallback active-vocabulary shortlist for the LM head (MIPMOE_LM_SHORTLIST=1).
++//
++// The full output.weight stays in place: only the shortlisted rows are gathered
++// and multiplied, and the head falls back to the plain matmul whenever the
++// Cauchy-Schwarz bound cannot prove the shortlisted argmax.
++//
++class mipmoe_lm_shortlist {
++public:
++    static bool env_enabled();
++    static int64_t env_n();
++
++    // w: output head [n_embd, n_vocab]; its row norms are read once
++    explicit mipmoe_lm_shortlist(const ggml_tensor * w);
++    ~mipmoe_lm_shortlist();
++
++    bool active() const { return is_active; }
++
++    // fixed shortlist size of this head
++    int64_t n_ids_max() const;
++
++    // graph build: true when this graph should use the shortlist head
++    bool want_shortlist() const { return is_active && !suppress; }
++
++    // input side: rebuild the shortlist for the ubatch
++    void build_for_batch(const llama_ubatch & ubatch);
++
++    const mipmoe_lm_shortlist_core & core() const { return core_; }
++
++    // set while rebuilding a graph with the plain head
++    void set_suppress(bool value) { suppress = value; }
++
++    void note_use(int64_t n_rows);
++    void note_fallback(int64_t n_rows);
++
++    // debug log of the first gap values (MIPMOE_LM_SHORTLIST_DEBUG)
++    void note_gap(float min_gap, int64_t n_rows);
++
++private:
++    void print_stats(const char * why) const;
++
++    mipmoe_lm_shortlist_core core_;
++
++    int64_t n_short  = 0;
++    int64_t n_inject = 0;
++
++    bool is_active = false;
++    bool suppress  = false;
++
++    int64_t n_batches  = 0;
++    int64_t n_use      = 0;
++    int64_t n_use_rows = 0;
++    int64_t n_fallback = 0;
++    int64_t n_fb_rows  = 0;
++    int64_t n_gap_logs = 0;
++};
+diff --git a/src/llama-memory-hybrid-idx.cpp b/src/llama-memory-hybrid-idx.cpp
+index d72eee1..444e3b8 100644
+--- a/src/llama-memory-hybrid-idx.cpp
++++ b/src/llama-memory-hybrid-idx.cpp
+@@ -68,7 +68,7 @@ llama_memory_hybrid_idx::llama_memory_hybrid_idx(
+         return new llama_kv_cache(
+             model, no_alloc, hparams_idx, type_k, type_v, v_trans, offload, unified,
+             kv_size, n_seq_max, n_swa, swa_type,
+-            nullptr, filter_idx, nullptr, nullptr, "idx_");
++            nullptr, filter_idx, nullptr, nullptr, "idx_", /* is_indexer */ true);
+     }()) {}
+ 
+ llama_memory_context_ptr llama_memory_hybrid_idx::init_batch(llama_batch_allocr & balloc, uint32_t n_ubatch, bool embd_all) {
+@@ -658,9 +658,10 @@ uint32_t llama_memory_hybrid_idx_context::get_n_stream() const {
+     return ns_ubatch[i_cur];
+ }
+ 
+-llama_memory_hybrid_idx_context::kpool_access::kpool_access(ggml_context * ctx, ggml_tensor * k, int64_t n_embd) : ctx(ctx) {
++llama_memory_hybrid_idx_context::kpool_access::kpool_access(ggml_context * ctx, ggml_tensor * k, ggml_tensor * k_pooled, int64_t n_embd) :
++    ctx(ctx), by_block(k_pooled != nullptr) {
+     // rows are the per-token part (glm5-next: key | gate, qwen4exp: key), then the pooled key
+-    const int64_t n_tok = k->ne[0] - n_embd;
++    const int64_t n_tok = k_pooled ? k->ne[0] : k->ne[0] - n_embd;
+     GGML_ASSERT(n_tok > 0 && n_tok % n_embd == 0);
+ 
+     const int64_t n_cells = k->ne[1]*k->ne[2];
+@@ -668,7 +669,7 @@ llama_memory_hybrid_idx_context::kpool_access::kpool_access(ggml_context * ctx,
+     // Pool indices can refer to other streams. Revisit these full-storage views if that changes:
+     // https://github.com/ggml-org/llama.cpp/pull/27773#discussion_r4130905603
+     key_gate = ggml_view_2d(ctx, k, n_tok,  n_cells, k->nb[1], 0);
+-    pooled   = ggml_view_2d(ctx, k, n_embd, n_cells, k->nb[1], ggml_row_size(k->type, n_tok));
++    pooled   = k_pooled ? k_pooled : ggml_view_2d(ctx, k, n_embd, n_cells, k->nb[1], ggml_row_size(k->type, n_tok));
+ }
+ 
+ ggml_tensor * llama_memory_hybrid_idx_context::kpool_access::gather_key_gate(ggml_tensor * idxs) const {
+@@ -680,14 +681,15 @@ ggml_tensor * llama_memory_hybrid_idx_context::kpool_access::scatter_pooled(ggml
+ }
+ 
+ ggml_tensor * llama_memory_hybrid_idx_context::kpool_access::gather_pooled(ggml_tensor * idxs) const {
+-    return ggml_get_rows(ctx, pooled, idxs);
++    // the blocks of the only sequence are in order, the scoring reads them in place
++    return by_block ? ggml_view_2d(ctx, pooled, pooled->ne[0], idxs->ne[0], pooled->nb[1], 0) : ggml_get_rows(ctx, pooled, idxs);
+ }
+ 
+ llama_memory_hybrid_idx_context::kpool_access llama_memory_hybrid_idx_context::get_kpool_access(
+         ggml_context * ctx, int32_t il, int64_t n_embd) const {
+     GGML_ASSERT(mem != nullptr && mem->get_mem_idx() != nullptr);
+ 
+-    return kpool_access(ctx, mem->get_mem_idx()->get_k_storage(il), n_embd);
++    return kpool_access(ctx, mem->get_mem_idx()->get_k_storage(il), mem->get_mem_idx()->get_k_pooled(il), n_embd);
+ }
+ 
+ // k-pool DSA indexer (glm5-next, qwen4exp QSA)
+@@ -862,6 +864,10 @@ void llama_memory_hybrid_idx_context::set_input_kpool(ggml_tensor * pool_cells,
+     const uint32_t kv_size = mem->get_mem_idx()->get_size();
+     const uint32_t n_stream_kv = mem->get_mem_idx()->get_n_stream();
+ 
++    // see llama_kv_cache::get_k_pooled
++    const bool by_block = mem->get_mem_idx()->get_k_pooled(mem->get_mem_idx()->get_layer_ids()[0]) != nullptr;
++    GGML_ASSERT(!by_block || n_new_g - n_new <= KPOOL_PAD_ROWS);
++
+     auto gcell = [&](const llama_memory_hybrid_idx::kpool_layout::seq & sq, uint32_t cell) {
+         return (int64_t) sq.strm*kv_size + cell;
+     };
+@@ -953,7 +959,7 @@ void llama_memory_hybrid_idx_context::set_input_kpool(ggml_tensor * pool_cells,
+                 for (uint32_t k = 0; k < kpool; ++k) {
+                     nidx[(size_t) i_new*kpool + k] = (int32_t) gcell(sq, sq.cells[j + k].second);
+                 }
+-                nrep[i_new] = gcell(sq, rep);
++                nrep[i_new] = by_block ? (int64_t) pi : gcell(sq, rep);
+                 if (npos != nullptr) {
+                     // a pooled key is rotated to the M-RoPE position of its first member
+                     const uint32_t c = sq.cells[j].second;
+@@ -996,7 +1002,7 @@ void llama_memory_hybrid_idx_context::set_input_kpool(ggml_tensor * pool_cells,
+             for (uint32_t k = 0; k < kpool; ++k) {
+                 nidx[(size_t) i*kpool + k] = (int32_t) pad_cell;
+             }
+-            nrep[i] = pad_cell;
++            nrep[i] = by_block ? (int64_t) (kv_size/kpool + (i - n_new)) : pad_cell;
+         }
+     }
+ 
+diff --git a/src/llama-memory-hybrid-idx.h b/src/llama-memory-hybrid-idx.h
+index fa313f9..76272dc 100644
+--- a/src/llama-memory-hybrid-idx.h
++++ b/src/llama-memory-hybrid-idx.h
+@@ -158,11 +158,13 @@ public:
+     private:
+         friend class llama_memory_hybrid_idx_context;
+ 
+-        kpool_access(ggml_context * ctx, ggml_tensor * k, int64_t n_embd);
++        // k_pooled: see llama_kv_cache::get_k_pooled, nullptr when the K rows hold the pooled keys
++        kpool_access(ggml_context * ctx, ggml_tensor * k, ggml_tensor * k_pooled, int64_t n_embd);
+ 
+         ggml_context * ctx;
+         ggml_tensor  * key_gate;
+         ggml_tensor  * pooled;
++        bool           by_block; // row i of pooled is block i, not the block with its rep in cell i
+     };
+ 
+     using slot_info_vec_t = llama_kv_cache::slot_info_vec_t;
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 23b38e4..8bdf870 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -3580,7 +3580,10 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
+                             /* n_seq_max         */ cparams.n_seq_max,
+                             /* n_rs_seq          */ cparams.n_rs_seq,
+                             /* rs_replay         */ cparams.rs_replay,
+-                            /* offload           */ cparams.offload_kqv,
++                            // the indexer keys are scanned every step, so they stay on the
++                            // device unless LLAMA_IDX_ON_GPU=0
++                            /* offload           */ cparams.offload_kqv || std::getenv("LLAMA_IDX_ON_GPU") == nullptr ||
++                                                    atoi(std::getenv("LLAMA_IDX_ON_GPU")) != 0,
+                             /* unified           */ cparams.kv_unified,
+                             /* filter_attn       */ std::move(filter_attn),
+                             /* filter_recr       */ std::move(filter_recr),
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index dfa0504..bc8e9ef 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -21,6 +21,7 @@
+ #include <cstring>
+ #include <fstream>
+ #include <mutex>
++#include <numeric>
+ #include <sstream>
+ #include <stdexcept>
+ #include <thread>
+@@ -1028,6 +1029,10 @@ struct llama_moe_cache::impl {
+         ggml_backend_buffer_ptr buf;
+         size_t buf_size = 0;
+ 
++        // CASE sketches, see llama_moe_cache_skip
++        ggml_context_ptr skip_ctx;
++        ggml_backend_buffer_ptr skip_buf;
++
+         borrowed borrow;
+         int64_t  n_fill = 0; // times the borrowed banks were filled
+     };
+@@ -1101,6 +1106,12 @@ struct llama_moe_cache::impl {
+ 
+     int32_t n_expert_used;
+ 
++    // CASE expert skipping, see llama_moe_cache_skip
++    static constexpr int64_t n_skip_dim = 64; // sketched residual dims
++    int32_t skip_k = 8;      // experts kept per token, n_expert_used when off
++    float   skip_lambda = 0.0f;
++    std::vector<llama_moe_cache_skip> skip; // per virtual layer
++
+     stats stats_small; // up to 8 tokens per ubatch
+     stats stats_large;
+     stats stats_copy;  // experts copied from the cache for large batches
+@@ -1205,15 +1216,29 @@ struct llama_moe_cache::impl {
+     };
+ 
+     uint32_t borrow_n_tokens = 0; // the graphs of ubatches up to this size keep the banks
++    // the cache is skipped when the recent small-ubatch lookups mostly miss, see get_slot_map
++    mutable int64_t adapt_hits = 0;
++    mutable int64_t adapt_misses = 0;
++    mutable int64_t adapt_skip = 0;
+     // the banks of the graph being built: build_borrow sets it at the start of each graph, read it only until that graph is reset
+     const borrow_input * borrow_build = nullptr;
+     bool borrow_warned = false; // the banks moved between small ubatches
+ 
+     int32_t n_layer_main = 0; // without the nextn layers
+ 
+-    impl(const llama_model & model, bool no_alloc, const std::vector<ggml_backend_t> & backends, const std::vector<ggml_backend_buffer_type_t> & bufts, size_t size, float cpu_share) :
++    impl(const llama_model & model, bool no_alloc, const std::vector<ggml_backend_t> & backends, const std::vector<ggml_backend_buffer_type_t> & bufts, size_t size, float cpu_share, uint32_t n_seq_max) :
+             n_expert_used(model.hparams.n_expert_used_max()), layers(model.layers.size()), cpu_share(std::clamp(cpu_share, 0.0f, 1.0f)),
+             n_layer_main((int32_t) model.hparams.n_layer()) {
++        // CASE expert skipping, off by default: K = n_expert_used keeps every selected expert
++        if (const char * env = getenv("MIPMOE_CASE_K")) {
++            const int k = atoi(env);
++            if (k >= 1 && k < n_expert_used) {
++                skip_k = k;
++            }
++        }
++        if (const char * env = getenv("MIPMOE_CASE_LAMBDA")) {
++            skip_lambda = skip_k < n_expert_used ? std::max(0.0f, (float) atof(env)) : 0.0f;
++        }
+         for (size_t i = 0; i < backends.size(); ++i) {
+             const auto dev_type = ggml_backend_dev_type(ggml_backend_get_device(backends[i]));
+             if (dev_type == GGML_BACKEND_DEVICE_TYPE_GPU || dev_type == GGML_BACKEND_DEVICE_TYPE_IGPU) {
+@@ -1237,6 +1262,16 @@ struct llama_moe_cache::impl {
+         while (borrow_n_tokens > 0 && offloads(borrow_n_tokens)) {
+             borrow_n_tokens--;
+         }
++        // a decode step has one token per sequence, larger ubatches may overwrite the banks
++        if (n_seq_max > 0 && borrow_n_tokens > n_seq_max) {
++            borrow_n_tokens = n_seq_max;
++        }
++        {
++            const char * env = getenv("LLAMA_MOE_BORROW_TOKENS");
++            if (env) {
++                borrow_n_tokens = (uint32_t) atoi(env);
++            }
++        }
+ 
+         // Deduplicate physical expert weight tensors across looped virtual layers (e.g. inkling2_loop)
+         struct physical_owner {
+@@ -1661,6 +1696,8 @@ struct llama_moe_cache::impl {
+                 }
+             }
+         }
++
++        init_skip(model, no_alloc);
+     }
+ 
+     // the device that caches layer il
+@@ -2091,6 +2128,12 @@ struct llama_moe_cache::impl {
+ 
+     // true if the device of group g computes the lookup and reads the host experts of all its layers
+     bool supports_in_graph(const group & g) const {
++        auto dbg = [](const char * why) {
++            if (getenv("LLAMA_MOE_DEBUG_LOOKUP")) {
++                fprintf(stderr, "[MOE_SUPPORT] %s\n", why);
++            }
++            return false;
++        };
+         size_t n_tensors = 5;
+         for (int32_t il : g.layers) {
+             n_tensors += layers[il].experts.size();
+@@ -2102,29 +2145,31 @@ struct llama_moe_cache::impl {
+         };
+         ggml_context_ptr ctx(ggml_init(params));
+         if (!ctx) {
+-            return false;
++            return dbg("ctx");
+         }
+         ggml_backend_t backend = devices[g.id].backend;
+ 
+         // the fill op reads the host experts at their host address (none if the model has no data), so they must be in host memory of the device
+         ggml_backend_buffer_type_t buft_host = ggml_backend_dev_host_buffer_type(ggml_backend_get_device(backend));
+         if (buft_host == nullptr) {
+-            return false;
++            return dbg("no host buffer type");
+         }
+ 
+         ggml_tensor * ids    = ggml_new_tensor_2d(ctx.get(), GGML_TYPE_I32, n_expert_used, 1);
+         ggml_tensor * assign = build_assign(ctx.get(), g, g.layers.front(), ids);
+         if (!ggml_backend_supports_op(backend, assign) || !ggml_backend_supports_op(backend, build_book(ctx.get(), g, g.layers.front(), assign))) {
+-            return false;
++            return dbg("assign or book");
+         }
+         if (g.dev.carry != nullptr && !ggml_backend_supports_op(backend, build_assign(ctx.get(), g, g.layers.front(), ids, true))) {
+-            return false;
++            return dbg("assign carry");
+         }
+         for (int32_t il : g.layers) {
+             for (ggml_tensor * w : layers[il].experts) {
+-                if (ggml_backend_buffer_get_type(w->buffer) != buft_host ||
+-                        !ggml_backend_supports_op(backend, build_fill(ctx.get(), w, find_binding(w, il)->cached, assign))) {
+-                    return false;
++                if (ggml_backend_buffer_get_type(w->buffer) != buft_host) {
++                    return dbg("expert buffer type");
++                }
++                if (!ggml_backend_supports_op(backend, build_fill(ctx.get(), w, find_binding(w, il)->cached, assign))) {
++                    return dbg("fill");
+                 }
+             }
+         }
+@@ -2276,9 +2321,17 @@ struct llama_moe_cache::impl {
+     bool lookup_in_graph(const llm_graph_context & g, int32_t ig) const {
+         const group & grp = groups[ig];
+         const int64_t n_tokens = g.ubatch.n_tokens;
+-        return grp.dev.ok && g.cparams.cb_eval == nullptr && n_tokens >= 1 && n_tokens <= max_in_graph &&
++        const bool res = grp.dev.ok && g.cparams.cb_eval == nullptr && n_tokens >= 1 && n_tokens <= max_in_graph &&
+             std::min<int64_t>(n_tokens*n_expert_used, grp.lru.n_expert) <= grp.n_slots && (!is_borrowed(ig) || build_has_banks(grp.id)) &&
+             (grp.dev.carry == nullptr || host_threads_spare(g.cparams, n_tokens));
++        if (getenv("LLAMA_MOE_DEBUG_LOOKUP")) {
++            fprintf(stderr, "[MOE_LOOKUP] ig=%d n_tokens=%lld dev_ok=%d cb_eval=%d max_in_graph=%lld n_expert=%lld n_slots=%lld borrowed=%d banks=%d carry=%d spare=%d -> %d\n",
++                    ig, (long long) n_tokens, (int) grp.dev.ok, (int) (g.cparams.cb_eval != nullptr), (long long) max_in_graph,
++                    (long long) grp.lru.n_expert, (long long) grp.n_slots, (int) is_borrowed(ig),
++                    (int) build_has_banks(grp.id), (int) (grp.dev.carry != nullptr),
++                    (int) host_threads_spare(g.cparams, n_tokens), (int) res);
++        }
++        return res;
+     }
+ 
+     // the slot map of layer il, if its experts can be read from the cache for n_tokens tokens, nullptr otherwise
+@@ -2295,6 +2348,18 @@ struct llama_moe_cache::impl {
+         if ((n_tokens == 0 && host) || n_tokens > max_batch || std::min(n_tokens*n_expert_used, l.slot_map->ne[1]) > groups[l.ig].n_slots) {
+             return nullptr;
+         }
++        // after a large ubatch filled the banks with other experts the lookups mostly miss,
++        // and the host planning costs more than the matmul on the host experts; retried later
++        static const bool adapt_cache = getenv("LLAMA_MOE_ADAPT_CACHE") != nullptr;
++        if (adapt_cache && adapt_hits + adapt_misses >= 512 && adapt_hits*4 < adapt_hits + adapt_misses) {
++            if (++adapt_skip >= 1024) {
++                adapt_skip   = 0;
++                adapt_hits   = 0;
++                adapt_misses = 0;
++            }
++            return nullptr;
++        }
++        adapt_skip = 0;
+         GGML_ASSERT(!cpu_part || l.slot_map_cpu != nullptr);
+         return cpu_part ? l.slot_map_cpu : l.slot_map;
+     }
+@@ -2487,7 +2552,9 @@ struct llama_moe_cache::impl {
+ 
+         ids.resize(ggml_nelements(sel));
+         ggml_backend_tensor_get_async(backend, sel, ids.data(), 0, ggml_nbytes(sel));
+-        ggml_backend_synchronize(backend);
++        if (!ggml_backend_buffer_is_host(sel->buffer)) {
++            ggml_backend_synchronize(backend);
++        }
+ 
+         if (trace != nullptr) {
+             write_trace(il, n_used);
+@@ -2561,6 +2628,14 @@ struct llama_moe_cache::impl {
+         st.misses += fills.size() + cpu.size();
+         st.cpu    += cpu.size();
+         st.bytes  += bytes;
++        if (&st == &stats_small) {
++            adapt_hits   += n_hit;
++            adapt_misses += (int64_t) fills.size() + (int64_t) cpu.size();
++            if (adapt_hits + adapt_misses > 8192) {
++                adapt_hits   /= 2;
++                adapt_misses /= 2;
++            }
++        }
+ 
+         // the next copy synchronizes the backend before it changes the slot map again
+         ggml_backend_tensor_set_async(backend, dst, l.slot_map->data, 0, ggml_nbytes(l.slot_map));
+@@ -2863,6 +2938,254 @@ struct llama_moe_cache::impl {
+         }
+     }
+ 
++    // CASE: column statistics of an expert matrix [n0, n1, n2] over the rows i1 in [i1_begin, i1_end)
++    // one block per expert, acc[e*n + j]:
++    // mode 0: each row adds its squares per column j
++    // mode 1: each row adds its sum of squares to its index i1
++    void skip_scan(const ggml_tensor * t, int64_t i1_begin, int64_t i1_end, int mode, std::vector<double> & acc) const {
++        const int64_t n0 = t->ne[0];
++        const int64_t n2 = t->ne[2];
++        const int64_t na = mode == 0 ? n0 : t->ne[1];
++        acc.assign(na * n2, 0.0);
++
++        const ggml_type_traits * tr = ggml_get_type_traits(t->type);
++        if (tr == nullptr || tr->to_float == nullptr) {
++            throw std::runtime_error("CASE sketches need an expert type that can be dequantized");
++        }
++        const bool    host      = ggml_backend_buffer_is_host(t->buffer);
++        const int64_t n_threads = std::min<int64_t>(16, std::max<int64_t>(1, (int64_t) std::thread::hardware_concurrency()));
++
++        auto worker = [&](int64_t tid) {
++            std::vector<float>   row(n0);
++            std::vector<uint8_t> tmp;
++            for (int64_t e = tid; e < n2; e += n_threads) {
++                const uint8_t * base = host ? (const uint8_t *) t->data + e*t->nb[2] : nullptr;
++                if (!host) {
++                    tmp.resize(t->nb[2]);
++                    ggml_backend_tensor_get(t, tmp.data(), e*t->nb[2], t->nb[2]);
++                    base = tmp.data();
++                }
++                double * a = acc.data() + e*na;
++                for (int64_t i1 = i1_begin; i1 < i1_end; ++i1) {
++                    tr->to_float(base + i1*t->nb[1], row.data(), n0);
++                    if (mode == 0) {
++                        for (int64_t j = 0; j < n0; ++j) {
++                            a[j] += (double) row[j]*row[j];
++                        }
++                    } else {
++                        double s = 0.0;
++                        for (int64_t j = 0; j < n0; ++j) {
++                            s += (double) row[j]*row[j];
++                        }
++                        a[i1] += s;
++                    }
++                }
++            }
++        };
++        std::vector<std::thread> threads;
++        for (int64_t i = 1; i < n_threads; ++i) {
++            threads.emplace_back(worker, i);
++        }
++        worker(0);
++        for (auto & th : threads) {
++            th.join();
++        }
++    }
++
++    // CASE: the sketch of one layer from its expert weights: the 64 residual dims with the
++    // largest weight energy, then the rms of the gate/up rows on them, the up rows times the
++    // norm of the down sketch
++    bool skip_build_layer(const llama_model & model, int32_t il, std::vector<float> & h_sel,
++            std::vector<float> & h_gate, std::vector<float> & h_up) {
++        const llama_layer & ly = model.layers[il];
++        ggml_tensor * gu   = ly.ffn_gate_up_exps;
++        ggml_tensor * gate = ly.ffn_gate_exps;
++        ggml_tensor * up   = ly.ffn_up_exps;
++        ggml_tensor * down = ly.ffn_down_exps;
++        if (down == nullptr || (gu == nullptr && (gate == nullptr || up == nullptr))) {
++            return false;
++        }
++        // a split expert model can leave a tensor without data
++        if (down->data == nullptr || (gu != nullptr ? gu->data == nullptr : (gate->data == nullptr || up->data == nullptr))) {
++            return false;
++        }
++        const int64_t n_embd   = down->ne[1];
++        const int64_t n_expert = down->ne[2];
++
++        std::vector<double> gacc, uacc, dacc;
++        int64_t gate_rows, up_rows, down_rows;
++        if (gu != nullptr) {
++            const int64_t n_ff = gu->ne[1]/2;
++            skip_scan(gu, 0,     n_ff,   0, gacc);
++            skip_scan(gu, n_ff, 2*n_ff, 0, uacc);
++            gate_rows = up_rows = n_ff;
++        } else {
++            skip_scan(gate, 0, gate->ne[1], 0, gacc);
++            skip_scan(up,   0, up->ne[1],   0, uacc);
++            gate_rows = gate->ne[1];
++            up_rows   = up->ne[1];
++        }
++        skip_scan(down, 0, down->ne[1], 1, dacc);
++        down_rows = down->ne[0];
++
++        // weight energy of each residual dim, over all the experts
++        std::vector<double> importance(n_embd, 0.0);
++        for (int64_t e = 0; e < n_expert; ++e) {
++            for (int64_t j = 0; j < n_embd; ++j) {
++                importance[j] += gacc[e*n_embd + j]/gate_rows + uacc[e*n_embd + j]/up_rows + dacc[e*n_embd + j]/down_rows;
++            }
++        }
++        std::vector<int64_t> sel(n_embd);
++        std::iota(sel.begin(), sel.end(), 0);
++        std::partial_sort(sel.begin(), sel.begin() + n_skip_dim, sel.end(), [&](int64_t a, int64_t b) {
++            return importance[a] > importance[b] || (importance[a] == importance[b] && a < b);
++        });
++        sel.resize(n_skip_dim);
++
++        h_sel.assign(n_embd*n_skip_dim, 0.0f);
++        for (int64_t d = 0; d < n_skip_dim; ++d) {
++            h_sel[sel[d]*n_skip_dim + d] = 1.0f;
++        }
++        h_gate.assign(n_skip_dim*n_expert, 0.0f);
++        h_up.assign(n_skip_dim*n_expert, 0.0f);
++        std::vector<double> dnorm(n_expert, 0.0);
++        for (int64_t e = 0; e < n_expert; ++e) {
++            for (int64_t d = 0; d < n_skip_dim; ++d) {
++                dnorm[e] += dacc[e*n_embd + sel[d]]/down_rows;
++            }
++            dnorm[e] = std::sqrt(dnorm[e]);
++        }
++        for (int64_t e = 0; e < n_expert; ++e) {
++            for (int64_t d = 0; d < n_skip_dim; ++d) {
++                h_gate[d*n_expert + e] = (float) std::sqrt(gacc[e*n_embd + sel[d]]/gate_rows);
++                h_up  [d*n_expert + e] = (float) (std::sqrt(uacc[e*n_embd + sel[d]]/up_rows)*dnorm[e]);
++            }
++        }
++        return true;
++    }
++
++    // CASE: allocate and fill the sketch tensors of the cached layers, once per cache
++    void init_skip(const llama_model & model, bool no_alloc) {
++        // a model without allocations has no weight data to sketch, and the memory estimate keeps the sketches out
++        if (no_alloc || skip_k >= n_expert_used) {
++            return;
++        }
++        skip.assign(layers.size(), {});
++
++        struct host_sketch {
++            int32_t il;
++            std::vector<float> sel, gate, up;
++        };
++        std::vector<host_sketch> host;
++        for (int32_t il = 0; il < (int32_t) layers.size(); ++il) {
++            if (layers[il].ig < 0) {
++                continue;
++            }
++            host_sketch hs = { il, {}, {}, {} };
++            if (skip_build_layer(model, il, hs.sel, hs.gate, hs.up)) {
++                host.push_back(std::move(hs));
++            }
++        }
++        if (host.empty()) {
++            LLAMA_LOG_WARN("%s: no layer has expert sketches, CASE expert skipping is off\n", __func__);
++            skip_k = n_expert_used;
++            skip_lambda = 0.0f;
++            return;
++        }
++
++        // one context per device, with 3 tensors per layer of its groups
++        for (size_t id = 0; id < devices.size(); ++id) {
++            int64_t n = 0;
++            for (const host_sketch & hs : host) {
++                n += groups[layers[hs.il].ig].id == (int32_t) id ? 3 : 0;
++            }
++            if (n > 0) {
++                devices[id].skip_ctx = init_ctx(n);
++            }
++        }
++        for (const host_sketch & hs : host) {
++            const int32_t id = groups[layers[hs.il].ig].id;
++            ggml_context * ctx = devices[id].skip_ctx.get();
++            const ggml_tensor * t_down = model.layers[hs.il].ffn_down_exps;
++
++            llama_moe_cache_skip & sk = skip[hs.il];
++            sk.sel  = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, t_down->ne[1], n_skip_dim);
++            sk.gate = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_skip_dim, t_down->ne[2]);
++            sk.up   = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_skip_dim, t_down->ne[2]);
++            ggml_format_name(sk.sel,  "moe_cache.skip.%d.sel",  hs.il);
++            ggml_format_name(sk.gate, "moe_cache.skip.%d.gate", hs.il);
++            ggml_format_name(sk.up,   "moe_cache.skip.%d.up",   hs.il);
++        }
++        for (device & d : devices) {
++            if (d.skip_ctx) {
++                d.skip_buf = llama_memory_bufs::alloc_buf(d.skip_ctx.get(), d.buft, no_alloc, "MoE cache CASE sketches");
++                if (!no_alloc) {
++                    ggml_backend_buffer_set_usage(d.skip_buf.get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
++                    d.buf_size += ggml_backend_buffer_get_size(d.skip_buf.get());
++                }
++            }
++        }
++        size_t bytes = 0;
++        for (const host_sketch & hs : host) {
++            const llama_moe_cache_skip & sk = skip[hs.il];
++            ggml_backend_tensor_set(sk.sel,  hs.sel.data(),  0, ggml_nbytes(sk.sel));
++            ggml_backend_tensor_set(sk.gate, hs.gate.data(), 0, ggml_nbytes(sk.gate));
++            ggml_backend_tensor_set(sk.up,   hs.up.data(),   0, ggml_nbytes(sk.up));
++            bytes += ggml_nbytes(sk.sel) + ggml_nbytes(sk.gate) + ggml_nbytes(sk.up);
++        }
++        // looped layers read the sketch of the layer that owns their experts
++        for (size_t il = 0; il < layers.size(); ++il) {
++            const int32_t pil = layers[il].phys_il;
++            if (pil >= 0 && pil != (int32_t) il) {
++                skip[il] = skip[pil];
++            }
++        }
++
++        LLAMA_LOG_INFO("%s: CASE expert skipping: K = %d, lambda = %.3f, %zu layers, %.2f MiB of sketches\n", __func__,
++            skip_k, skip_lambda, host.size(), bytes/1024.0/1024.0);
++    }
++
++    // CASE: a prior of 1 for the experts in the cache of layer il, from the host slot map
++    struct skip_prior_input : public llm_graph_input_i {
++        skip_prior_input(const impl * cache, int32_t il, ggml_tensor * prior) : cache(cache), il(il), prior(prior) {}
++
++        void set_input(const llama_ubatch * ubatch) override {
++            GGML_UNUSED(ubatch);
++            const layer & l = cache->layers[il];
++            if (l.slot_map == nullptr || l.ig < 0) {
++                return;
++            }
++            const int32_t * slots = (const int32_t *) l.slot_map->data;
++            const int64_t n_expert = l.slot_map->ne[1];
++            const int32_t n_slots  = cache->groups[l.ig].n_slots;
++            std::vector<float> mask(n_expert);
++            for (int64_t e = 0; e < n_expert; ++e) {
++                mask[e] = slots[e] < n_slots ? 1.0f : 0.0f;
++            }
++            ggml_backend_tensor_set(prior, mask.data(), 0, n_expert*sizeof(float));
++        }
++
++        bool can_reuse(const llm_graph_params & params) override {
++            GGML_UNUSED(params);
++            return true;
++        }
++
++        const impl * cache;
++        int32_t il;
++        ggml_tensor * prior;
++    };
++
++    ggml_tensor * build_skip_prior(const llm_graph_context & g, int32_t il) const {
++        if (il < 0 || il >= (int32_t) layers.size() || layers[il].slot_map == nullptr) {
++            return nullptr;
++        }
++        ggml_tensor * prior = ggml_new_tensor_2d(g.ctx0, GGML_TYPE_F32, 1, layers[il].slot_map->ne[1]);
++        ggml_format_name(prior, "ffn_moe_prior-%d", il);
++        ggml_set_input(prior);
++        g.res->add_input(std::make_unique<skip_prior_input>(this, il, prior));
++        return prior;
++    }
++
+     void log_stats() const {
+         auto log = [](const char * name, const stats & st) {
+             const size_t n = st.hits + st.misses;
+@@ -2889,8 +3212,8 @@ struct llama_moe_cache::impl {
+     }
+ };
+ 
+-llama_moe_cache::llama_moe_cache(const llama_model & model, bool no_alloc, const std::vector<ggml_backend_t> & backends, const std::vector<ggml_backend_buffer_type_t> & bufts, size_t size, float cpu_share) :
+-    pimpl(new impl(model, no_alloc, backends, bufts, size, cpu_share)) {
++llama_moe_cache::llama_moe_cache(const llama_model & model, bool no_alloc, const std::vector<ggml_backend_t> & backends, const std::vector<ggml_backend_buffer_type_t> & bufts, size_t size, float cpu_share, uint32_t n_seq_max) :
++    pimpl(new impl(model, no_alloc, backends, bufts, size, cpu_share, n_seq_max)) {
+ }
+ 
+ llama_moe_cache::~llama_moe_cache() = default;
+@@ -3135,12 +3458,43 @@ ggml_tensor * llama_moe_cache::get_scales(const ggml_tensor * w, llama_moe_cache
+     return pimpl->get_scales(w, kind, il);
+ }
+ 
++llama_moe_cache_skip llama_moe_cache::skip_sketch(int32_t il) const {
++    return il >= 0 && il < (int32_t) pimpl->skip.size() ? pimpl->skip[il] : llama_moe_cache_skip{};
++}
++
++int32_t llama_moe_cache::skip_k() const {
++    return pimpl->skip_k;
++}
++
++float llama_moe_cache::skip_lambda() const {
++    return pimpl->skip_lambda;
++}
++
++ggml_tensor * llama_moe_cache::build_skip_prior(const llm_graph_context & g, int32_t il) const {
++    return pimpl->build_skip_prior(g, il);
++}
++
++// [LLAMA_MOE_STATS] counts of the experts moved into the cache per graph
++static int64_t moe_stats_copied = 0;
++static int64_t moe_stats_upload_calls = 0;
++static int64_t moe_stats_upload_bytes = 0;
++
+ bool llama_moe_cache::copy(ggml_backend_t backend, const ggml_tensor * src, ggml_tensor * dst, ggml_cgraph * graph) {
+-    return pimpl->copy(backend, src, dst, graph);
++    const bool res = pimpl->copy(backend, src, dst, graph);
++    if (getenv("LLAMA_MOE_STATS") && (moe_stats_copied != 0 || moe_stats_upload_calls != 0)) {
++        fprintf(stderr, "[MOE_STATS] copied=%lld upload_calls=%lld upload=%.2f MiB\n",
++                (long long) moe_stats_copied, (long long) moe_stats_upload_calls, moe_stats_upload_bytes/1048576.0);
++        moe_stats_copied = 0;
++        moe_stats_upload_calls = 0;
++        moe_stats_upload_bytes = 0;
++    }
++    return res;
+ }
+ 
+ int64_t llama_moe_cache::copy_experts(ggml_backend_t backend, const ggml_tensor * w, ggml_tensor * dst, int64_t e, int64_t last) {
+-    return pimpl->copy_experts(backend, w, dst, e, last);
++    const int64_t n = pimpl->copy_experts(backend, w, dst, e, last);
++    moe_stats_copied += n;
++    return n;
+ }
+ 
+ bool llama_moe_cache::upload_experts(const ggml_tensor * w, ggml_tensor * dst, size_t offset, size_t size) {
+@@ -3148,6 +3502,8 @@ bool llama_moe_cache::upload_experts(const ggml_tensor * w, ggml_tensor * dst, s
+         return false;
+     }
+     pimpl->uploads.push_back({ dst, offset, (const uint8_t *) w->data + offset, size });
++    moe_stats_upload_calls += 1;
++    moe_stats_upload_bytes += (int64_t) size;
+     return true;
+ }
+ 
+@@ -3156,6 +3512,13 @@ void llama_moe_cache::flush_uploads(ggml_backend_t backend) {
+         pimpl->reader->upload(backend, pimpl->uploads);
+         pimpl->uploads.clear();
+     }
++    if (getenv("LLAMA_MOE_STATS")) {
++        fprintf(stderr, "[MOE_STATS] copied=%lld upload_calls=%lld upload=%.2f MiB\n",
++                (long long) moe_stats_copied, (long long) moe_stats_upload_calls, moe_stats_upload_bytes/1048576.0);
++        moe_stats_copied = 0;
++        moe_stats_upload_calls = 0;
++        moe_stats_upload_bytes = 0;
++    }
+ }
+ 
+ uint32_t llama_moe_cache::borrow_n_tokens() const {
+diff --git a/src/llama-moe-cache.h b/src/llama-moe-cache.h
+index 6985e38..ae0a940 100644
+--- a/src/llama-moe-cache.h
++++ b/src/llama-moe-cache.h
+@@ -21,6 +21,14 @@ struct llama_moe_cache_layer {
+     bool          biases;            // the gate or up projection of the experts has a bias
+ };
+ 
++// CASE expert skipping: a sketch of the experts of one layer, in the device memory of its MoE cache
++// the sketched dims are 64 residual dims, shared by the gate and up sketches of a layer
++struct llama_moe_cache_skip {
++    ggml_tensor * sel  = nullptr; // F32 [n_embd, 64], one-hot columns
++    ggml_tensor * gate = nullptr; // F32 [64, n_expert], rms of the gate rows over the intermediate
++    ggml_tensor * up   = nullptr; // F32 [64, n_expert], rms of the up rows, times the norm of the down sketch
++};
++
+ // the lookup of the selected experts of a layer in the MoE cache, see llama_moe_cache::build_lookup
+ struct llama_moe_cache_lookup {
+     int32_t       il      = -1;
+@@ -55,7 +63,7 @@ public:
+     // backends are all the backends of the context, each GPU gets its own cache of the given size for the layers assigned to it
+     // cpu_share is the share of the misses computed on the CPU instead of uploaded
+     // when the mmap'd experts do not fit in the RAM, the uploaded experts are read from the model files with direct I/O instead of through mmap
+-    llama_moe_cache(const llama_model & model, bool no_alloc, const std::vector<ggml_backend_t> & backends, const std::vector<ggml_backend_buffer_type_t> & bufts, size_t size, float cpu_share);
++    llama_moe_cache(const llama_model & model, bool no_alloc, const std::vector<ggml_backend_t> & backends, const std::vector<ggml_backend_buffer_type_t> & bufts, size_t size, float cpu_share, uint32_t n_seq_max);
+     ~llama_moe_cache();
+ 
+     // true if some experts are in a CPU buffer that is not host memory: they can only be read from the cache
+@@ -86,6 +94,19 @@ public:
+     // weight or input scales of w on the cache device: in cache-slot order, or a copy of the per-tensor scale
+     ggml_tensor * get_scales(const ggml_tensor * w, llama_moe_cache_scale kind, int32_t il) const;
+ 
++    // CASE expert skipping: the sketches of layer il, all null if the layer has none
++    llama_moe_cache_skip skip_sketch(int32_t il) const;
++
++    // the number of experts kept per token, n_expert_used when the skipping is off (MIPMOE_CASE_K)
++    int32_t skip_k() const;
++
++    // the weight of the cache-residency prior, 0 when off (MIPMOE_CASE_LAMBDA)
++    float skip_lambda() const;
++
++    // the prior of the experts in the cache: a F32 [1, n_expert] input of the graph
++    // set_input reads the host slot map, i.e. the residency after the previous ubatch
++    ggml_tensor * build_skip_prior(const llm_graph_context & g, int32_t il) const;
++
+     // ggml_backend_sched copy callback, returns false if src is not a slot map
+     bool copy(ggml_backend_t backend, const ggml_tensor * src, ggml_tensor * dst, ggml_cgraph * graph);
+ 
+diff --git a/src/llama-quant.cpp b/src/llama-quant.cpp
+index 8359f75..bc2bea5 100644
+--- a/src/llama-quant.cpp
++++ b/src/llama-quant.cpp
+@@ -3605,7 +3605,9 @@ static void llama_model_quantize_impl(const std::string & fname_inp, const std::
+                 metadata[i].name.c_str(), ggml_type_name(metadata[i].target_type)));
+         }
+ 
+-        metadata[i].requires_imatrix = tensor_requires_imatrix(tensor->name, metadata[i].target_type, ftype);
++        // a target type equal to the current type copies the tensor (see the quantization loop), no imatrix is needed
++        metadata[i].requires_imatrix = metadata[i].target_type != tensor->type &&
++            tensor_requires_imatrix(tensor->name, metadata[i].target_type, ftype);
+ 
+         if (params->imatrix) { metadata[i].remapped_imatrix_name = remap_imatrix(tensor->name, mapped); }
+         else if (metadata[i].allows_quantization && metadata[i].requires_imatrix) {
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index 9a236cf..3b2f5cc 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1,5 +1,7 @@
+ #include "models.h"
+ #include "llama-impl.h"
++#include "llama-kv-tier.h"
++#include "llama-lm-shortlist.h"
+ #include "llama-memory-hybrid-idx.h"
+ #include "llama-memory-recurrent.h"
+ 
+@@ -79,7 +81,8 @@ void llama_model_qwen4exp::load_arch_hparams(llama_model_loader & ml) {
+                                         hparams.indexer_kpool, hparams.indexer_top_k));
+     }
+     // the reference groups the visible tokens in cache order and always keeps the tail
+-    hparams.indexer_kpool_row         = 2; // raw key | pooled key
++    // raw key | pooled key; the host KV tier keeps the pooled keys on the device instead, see llama_kv_cache::get_k_pooled
++    hparams.indexer_kpool_row         = llama_kv_tier_enabled() ? 1 : 2;
+     hparams.indexer_kpool_by_order    = true;
+     hparams.indexer_kpool_select_tail = true;
+ 
+@@ -610,7 +613,17 @@ llama_model_qwen4exp::graph::graph(const llm_graph_params & params) :
+     cb(cur, "result_norm", -1);
+     res->t_embd = cur;
+ 
+-    cur = build_lora_mm(model.output, cur);
++    // the shortlist reads h back on the host, so it needs a plain logits-only ubatch
++    const bool lm_shortlist =
++            cur->ne[1] > 0 &&
++            cparams.lm_shortlist != nullptr &&
++            cparams.lm_shortlist->want_shortlist() &&
++            !cparams.embeddings && !cparams.embeddings_nextn && !cparams.training &&
++            samplers.empty() && loras->empty() &&
++            std::none_of(cparams.embeddings_layer_inp.begin(), cparams.embeddings_layer_inp.end(),
++                    [](bool v) { return v; });
++
++    cur = lm_shortlist ? build_lm_shortlist(model.output, cur) : build_lora_mm(model.output, cur);
+     cb(cur, "result_output", -1);
+     res->t_logits = cur;
+ }
+@@ -1021,24 +1034,39 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_sel(
+     ggml_tensor * k_raw = build_lora_mm(model.layers[il].index_k_proj, cur);
+     cb(k_raw, "indexer_k_raw", il);
+ 
+-    ggml_tensor * pzero  = ggml_fill(ctx0, ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, idx_dim, n_tokens), 0.0f);
+-    ggml_tensor * packed = ggml_reshape_3d(ctx0, ggml_concat(ctx0, k_raw, pzero, 0), 2*idx_dim, 1, n_tokens);
++    ggml_tensor * packed = nullptr;
++    if (llama_kv_tier_enabled()) {
++        packed = ggml_reshape_3d(ctx0, k_raw, idx_dim, 1, n_tokens);
++    } else {
++        ggml_tensor * pzero = ggml_fill(ctx0, ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, idx_dim, n_tokens), 0.0f);
++        packed = ggml_reshape_3d(ctx0, ggml_concat(ctx0, k_raw, pzero, 0), 2*idx_dim, 1, n_tokens);
++    }
+     ggml_build_forward_expand(gf, mctx_idx->cpy_k(ctx0, packed, inp_kpool->k_idxs, il));
+ 
+     // the raw keys and the persistent pooled slots, see llama_memory_hybrid_idx::mem_idx_stale
+     auto kpool_cache = mctx_hyb->get_kpool_access(ctx0, il, idx_dim);
+ 
+     // pool only the blocks this ubatch completes or regroups
+-    ggml_tensor * rows = kpool_cache.gather_key_gate(inp_kpool->new_pool_flat);
+-    rows = ggml_reshape_3d(ctx0, rows, idx_dim, kpool, n_new);
++    ggml_tensor * rows_raw = kpool_cache.gather_key_gate(inp_kpool->new_pool_flat);
++    ggml_tensor * rows = ggml_reshape_3d(ctx0, rows_raw, idx_dim, kpool, n_new);
++
++    // the raw keys live in the host KV tier, which only the CPU kernels can read. They are pooled there as well:
++    // the reserved graph pools the whole cache at once, and that buffer is too large for the device
++    const auto on_host = [&](ggml_tensor * t) {
++        if (llama_kv_tier_enabled()) {
++            ggml_backend_sched_set_tensor_backend(sched, t, backend_cpu);
++        }
++        return t;
++    };
++    on_host(rows_raw);
+ 
+     // mean over the members; kpool is small, so summing slices beats a transpose plus sum_rows
+     ggml_tensor * pooled_new = nullptr;
+     for (int64_t i = 0; i < kpool; ++i) {
+         ggml_tensor * slice = ggml_view_2d(ctx0, rows, idx_dim, n_new, rows->nb[2], i*rows->nb[1]);
+-        pooled_new = pooled_new ? ggml_add(ctx0, pooled_new, slice) : ggml_cont(ctx0, slice);
++        pooled_new = on_host(pooled_new ? ggml_add(ctx0, pooled_new, slice) : ggml_cont(ctx0, slice));
+     }
+-    pooled_new = ggml_scale(ctx0, pooled_new, 1.0f/(float) kpool);
++    pooled_new = on_host(ggml_scale(ctx0, pooled_new, 1.0f/(float) kpool));
+     pooled_new = build_norm(pooled_new, model.layers[il].index_k_norm, nullptr, LLM_NORM_RMS, il);
+ 
+     pooled_new = ggml_reshape_3d(ctx0, pooled_new, idx_dim, 1, n_new);
+@@ -1048,7 +1076,8 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_sel(
+ 
+     // scatter the fresh pooled keys into their rep rows, then gather all n_pool of them by cell:
+     // the older pools come from the rows earlier ubatches wrote
+-    ggml_build_forward_expand(gf, kpool_cache.scatter_pooled(pooled_new, inp_kpool->new_pool_rep));
++    ggml_tensor * scatter = kpool_cache.scatter_pooled(pooled_new, inp_kpool->new_pool_rep);
++    ggml_build_forward_expand(gf, scatter);
+     ggml_tensor * pooled = kpool_cache.gather_pooled(inp_kpool->pool_cells);
+     pooled = ggml_reshape_3d(ctx0, pooled, idx_dim, 1, n_pool);
+     cb(pooled, "indexer_k", il);

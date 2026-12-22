@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_idxgpu_borrow",
+  "status": 200,
+  "elapsed_s": 61.41,
+  "completion_tokens": 192,
+  "tok_s": 3.127,
+  "recalled": true,
+  "ram_free_gb": 0.08
+}

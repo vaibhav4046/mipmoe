@@ -1,0 +1,7 @@
+{
+  "backend": "polystrata",
+  "max_tokens": 128,
+  "pager_budget_tokens": 2048,
+  "routing": "psr",
+  "swarm_slots": 4
+}

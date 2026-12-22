@@ -1,0 +1,64 @@
+# build outputs
+build/
+engine/build/
+tools/llama_src/build/
+*.exe
+*.obj
+*.lib
+*.dll
+*.pdb
+*.ilk
+*.exp
+
+# model weights and logs
+tools/models/
+*.gguf
+*.dat
+*.log
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+
+# local benchmark artifacts that are not evidence
+benchmarks/results/*.tmp
+
+# third-party engine clones and local builds (fetched by install scripts)
+tools/
+engine/build/
+
+# runtime state
+.mipmoe_slots*/
+.mipmoe/
+autonomy_runs_smoke/
+eval_outputs/
+*.bak
+
+# large binary artifacts (regenerable; keep JSON evidence only)
+*.npz
+*.bin
+*.ncu-repz
+*.safetensors
+*.pt
+*.pth
+benchmarks/traces/
+
+# generated report dump (python scripts/verify_all.py regenerates it)
+docs/VERIFICATION_REPORT.md
+
+# local tooling / secrets
+.ruff_cache/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.mipmoe_work/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+.venv/
+uv.lock

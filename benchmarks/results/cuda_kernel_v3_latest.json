@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-17T13:58:26",
+  "source": "measured on local RTX 3050 6GB Laptop (sm_86)",
+  "runs": {
+    "stream_peak": {
+      "returncode": 0,
+      "stdout_lines": [
+        "GPU: NVIDIA GeForce RTX 3050 6GB Laptop GPU | memory bus 96-bit | clock 7001 MHz",
+        "[copy ] 78.29 GB/s (r+w) | 46593.4% of 0.2 GB/s theoretical",
+        "[read ] 163.36 GB/s (r)   | 97221.5% of 0.2 GB/s theoretical"
+      ],
+      "stderr_tail": ""
+    },
+    "v2_opt": {
+      "returncode": 0,
+      "stdout_lines": [
+        "[opt verify 2-bit] max_abs=0.00000 max_rel=0.0000000 mismatches=0/4096 ref0=6656.0000 opt0=6656.0000",
+        "[opt verify 4-bit] max_abs=0.00000 max_rel=0.0000000 mismatches=0/4096 ref0=7168.0000 opt0=7168.0000",
+        "[u4 verify 2-bit] max_abs=0.00000",
+        "[CUDA u4 LOD-0(2-bit) ] M=4096 K=4096 | 0.589 ms | 8.93 GB/s",
+        "[CUDA opt LOD-0(2-bit)  ] M=4096 K=4096 | 0.082 ms | 64.49 GB/s",
+        "[CUDA opt LOD-0+1(4-bit)] M=4096 K=4096 | 0.094 ms | 100.17 GB/s"
+      ],
+      "stderr_tail": ""
+    },
+    "v3_u4_fused_batched": {
+      "returncode": 0,
+      "stdout_lines": [
+        "Device: NVIDIA GeForce RTX 3050 6GB Laptop GPU | SMs=20 | L2=1.50 MiB | smem/SM=100 KiB | bus=96-bit",
+        "",
+        "--- Apples-to-apples M=4096 K=4096 (vs v2: 83.98 GB/s 2b, 116.32 GB/s 4b) ---",
+        "[v3-u4-2bit                ] M= 4096 K=4096 rpw=2 lpr=32 eager |  0.047 ms | 111.02 GB/s | max_abs=0.000000",
+        "[v3-u4-2bit                ] M= 4096 K=4096 rpw=4 lpr=32 graph |  0.045 ms | 116.56 GB/s | max_abs=0.000000",
+        "[v3-u4-4bit                ] M= 4096 K=4096 rpw=2 lpr=32 eager |  0.069 ms | 136.07 GB/s | max_abs=0.000000",
+        "[v3-u4-4bit                ] M= 4096 K=4096 rpw=2 lpr=32 graph |  0.068 ms | 138.51 GB/s | max_abs=0.000000",
+        "",
+        "--- Cache-busting DRAM-resident M=16384 K=4096 (>16 MiB, >> L2) ---",
+        "[v3-u4-2bit DRAM           ] M=16384 K=4096 rpw=2 lpr=32 graph |  0.167 ms | 125.34 GB/s | max_abs=0.000000",
+        "[v3-u4-4bit DRAM           ] M=16384 K=4096 rpw=2 lpr=32 graph |  0.247 ms | 153.02 GB/s | max_abs=0.000000",
+        "",
+        "--- Full MoE Layer Dispatch (9 active experts: 8 routed + 1 shared) ---",
+        "[batched MoE verify 2-bit] max_abs=0.000000",
+        "[MoE 1L 2b unfused eager] 9 exps | 0.3453 ms/L (40L=13.81 ms -> 72.4 tok/s) | 20.50 GB/s (total 25.62)",
+        "[MoE 1L 2b fused   eager] 9 exps | 0.2945 ms/L (40L=11.78 ms -> 84.9 tok/s) | 24.03 GB/s (total 30.04)",
+        "[MoE 1L 2b batched eager] 9 exps | 0.0735 ms/L (40L=2.94 ms -> 340.1 tok/s) | 96.28 GB/s (total 120.35)",
+        "[batched MoE verify 2-bit] max_abs=0.000000",
+        "[MoE 1L 2b unfused graph] 9 exps | 0.1410 ms/L (40L=5.64 ms -> 177.3 tok/s) | 50.20 GB/s (total 62.75)",
+        "[MoE 1L 2b fused   graph] 9 exps | 0.1057 ms/L (40L=4.23 ms -> 236.6 tok/s) | 66.98 GB/s (total 83.72)",
+        "[MoE 1L 2b batched graph] 9 exps | 0.0704 ms/L (40L=2.82 ms -> 355.1 tok/s) | 100.54 GB/s (total 125.67)",
+        "[batched MoE verify 4-bit] max_abs=0.000000",
+        "[MoE 1L 4b unfused graph] 9 exps | 0.1916 ms/L (40L=7.66 ms -> 130.5 tok/s) | 73.90 GB/s (total 83.13)",
+        "[MoE 1L 4b fused   graph] 9 exps | 0.1585 ms/L (40L=6.34 ms -> 157.8 tok/s) | 89.33 GB/s (total 100.50)",
+        "[MoE 1L 4b batched graph] 9 exps | 0.1098 ms/L (40L=4.39 ms -> 227.6 tok/s) | 128.87 GB/s (total 144.97)"
+      ],
+      "stderr_tail": ""
+    }
+  }
+}

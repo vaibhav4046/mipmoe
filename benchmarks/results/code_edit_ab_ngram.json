@@ -1,0 +1,11 @@
+{
+  "tag": "ngram",
+  "max_tokens": 256,
+  "completion_tokens": 256,
+  "elapsed_s": 118.96,
+  "tok_s": 2.152,
+  "sanity": {
+    "nonempty": true,
+    "chars": 863
+  }
+}

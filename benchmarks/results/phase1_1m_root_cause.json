@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-14",
+  "source": "MEASURED on this host with real Qwen4-35B-A3B IQ2_XXS GGUF",
+  "root_cause_fix_verified": {
+    "problem": "llama-server --ctx 1048576 failed with cudaMalloc 4800.80 MiB out of memory (llama_1m_stderr.log)",
+    "fix": "-b 512 -ub 256 --flash-attn on --cache-type-k q4_0 --cache-type-v q4_0 --cpu-moe --moe-cache-mib 512",
+    "result": "server loaded: 'n_slots = 4, n_ctx_slot = 1048576, kv_unified = true' and 'listening on http://127.0.0.1:8085' (llama_1m_smallbatch_stderr.log lines 40-43)",
+    "model_meta": {"n_ctx": 1048576, "n_ctx_train": 1048576, "n_params": 56376690560, "ftype": "IQ2_XXS - 2.0625 bpw"},
+    "vram_at_load_mib": 5957,
+    "vram_total_mib": 6144,
+    "host_ram_used_gb": 14.87,
+    "host_ram_free_gb": 0.84
+  },
+  "remaining_blocker": {
+    "observation": "first real prompt OOM'd: 'CUDA error: out of memory' at 45.06s (llama_1m_smallbatch_stderr.log); server died",
+    "cause": "q4_0 KV for all 41 layers at 1M tokens consumes ~14 GB host RAM leaving <1 GB scratch; QSA geometry needs only 10 QSA layers but llama.cpp allocates KV for all 41",
+    "kv_type_floor": "llama-server --cache-type-k/v allowed values bottom out at q4_0 (no 1-bit KV)",
+    "think_infer_cross_check": "QSA-aware engine failed to pin 1M KV (6.19 GiB pinned) and OOM-killed / 'session state allocation failed'",
+    "honest_boundary": "1M context LOADS and is addressable but cannot sustain generation on 6GB VRAM/16GB RAM with stock engines; needs QSA-only KV integration (our qsa_mmu.py prototype: 350 MiB pinned VRAM, 5 GiB arena)"
+  },
+  "pass_gate": {
+    "peak_vram_lt_6050_mib": true,
+    "peak_ram_lt_14_5_gib": false,
+    "multi_needle_recall_ge_90pct": false,
+    "verdict": "PARTIAL - root cause of cudaMalloc spike fixed and 1M context loads; generation OOM remains"
+  }
+}

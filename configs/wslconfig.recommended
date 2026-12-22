@@ -1,0 +1,12 @@
+# RECOMMENDED WSL2 config for Qwen4-35B-A3B on this 16 GB host.
+# This is a proposal only. It does NOT overwrite %UserProfile%\.wslconfig.
+# Active file caps WSL2 at memory=3GB / processors=4, which cannot hold an
+# 11.06 GiB GGUF shard (21.79 GiB total) and reintroduces page-cache thrashing.
+# Apply manually with:  notepad %UserProfile%\.wslconfig  then  wsl --shutdown
+[wsl2]
+memory=12GB
+swap=8GB
+processors=12
+
+[experimental]
+autoMemoryReclaim=gradual

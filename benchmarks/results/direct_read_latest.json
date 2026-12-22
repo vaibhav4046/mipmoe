@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-11T22:50:13",
+  "source": "measured on this host; top-512 QSA block gathers on D: NVMe",
+  "pool_mb": 256,
+  "results": {
+    "buffered": {
+      "median_ms": 28.1606,
+      "p95_ms": 32.3217,
+      "mb_per_s": 418.9
+    },
+    "uncached": {
+      "median_ms": 245.1657,
+      "p95_ms": 393.7517,
+      "mb_per_s": 48.12
+    }
+  }
+}

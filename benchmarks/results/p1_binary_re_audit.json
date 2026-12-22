@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-15T22:07:50",
+  "gguf": {
+    "file": "tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+    "file_gib": 11.061,
+    "data_offset": 11006560,
+    "data_offset_aligned": true,
+    "tensor_count": 911,
+    "kv_count": 70,
+    "bytes_by_quant_type": {
+      "IQ2_XXS": 3.094,
+      "IQ2_XS": 2.891,
+      "IQ2_S": 1.922,
+      "Q4_K": 0.932,
+      "IQ3_XXS": 0.766,
+      "Q6_K": 0.401,
+      "Q5_K": 0.326,
+      "Q8_0": 0.301,
+      "IQ4_NL": 0.266,
+      "F32": 0.087,
+      "BF16": 0.066,
+      "F16": 0.0
+    },
+    "expert_tensors_gib": 9.094,
+    "ple_engram_gib": 0.0,
+    "arch": "qwen4exp",
+    "n_ctx_train": 1048576,
+    "n_experts": 256,
+    "n_experts_used": 8
+  },
+  "cuda_kernel": {
+    "file": "D:\\project\\mipmoe\\engine\\build\\lod_bitplane_gemv_opt_bench.exe",
+    "cuda_functions": 4,
+    "kernels_with_local_spill": 0,
+    "max_registers": 40,
+    "max_shared_bytes": 16384,
+    "spill_examples": []
+  },
+  "host_copy": {
+    "source_bytes": 6166,
+    "copy_gb_s": 2.03
+  }
+}

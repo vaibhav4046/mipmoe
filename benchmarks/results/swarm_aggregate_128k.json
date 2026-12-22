@@ -1,0 +1,15 @@
+{
+  "tag": "swarm_128k_4slot",
+  "source": "run output captured from the background shell log (the wrapper crashed after the run, so the script did not write its own JSON)",
+  "n": 4,
+  "wall_s": 38.3494,
+  "aggregate_tok_s": 3.34,
+  "completion_tokens_total": 128,
+  "per_prompt_completion_tokens": [
+    32,
+    32,
+    32,
+    32
+  ],
+  "single_stream_reference_tok_s_at_128k": 7.54
+}

@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-07T06:08:53",
+  "repo": "D:\\project\\mipmoe",
+  "llama_server": "D:\\project\\mipmoe\\tools\\llama\\llama-server.exe",
+  "llama_server_exists": true,
+  "gguf": "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+  "gguf_exists": true,
+  "msvc_cl": "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe",
+  "cmake": "C:\\Program Files\\CMake\\bin\\cmake.EXE",
+  "nvcc": null,
+  "nsys": null,
+  "ncu": null,
+  "CUDA_AVAILABLE": true,
+  "pytest_baseline": "43 passed (verified in prior run)",
+  "nvcc_verified": "13.5.37"
+}

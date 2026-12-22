@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-12-12T00:36:28",
+  "source": "measured on this host; memmap'd 1M-block arena, L1=256 MiB",
+  "note": "overlap is an input assumption; latency/bytes are measured",
+  "pinned_vram_mib": 350.0,
+  "results": {
+    "0.0": {
+      "lookups": 40,
+      "blocks_examined": 20480,
+      "l1_hit_rate": 0.0323,
+      "l2_hit_rate": 0.9677,
+      "l3_hit_rate": 0.0,
+      "bytes_from_l2_mib": 387.0898,
+      "bytes_from_l3_mib": 0.0,
+      "elapsed_sec": 0.0,
+      "assumed_temporal_overlap": 0.0,
+      "median_step_ms": 22.6779,
+      "p95_step_ms": 36.3748,
+      "measured_bytes_per_step_mib": 9.6772
+    },
+    "0.5": {
+      "lookups": 40,
+      "blocks_examined": 20480,
+      "l1_hit_rate": 0.4971,
+      "l2_hit_rate": 0.5029,
+      "l3_hit_rate": 0.0,
+      "bytes_from_l2_mib": 201.1719,
+      "bytes_from_l3_mib": 0.0,
+      "elapsed_sec": 0.0,
+      "assumed_temporal_overlap": 0.5,
+      "median_step_ms": 9.6384,
+      "p95_step_ms": 12.644,
+      "measured_bytes_per_step_mib": 5.0293
+    },
+    "0.85": {
+      "lookups": 40,
+      "blocks_examined": 20480,
+      "l1_hit_rate": 0.8297,
+      "l2_hit_rate": 0.1703,
+      "l3_hit_rate": 0.0,
+      "bytes_from_l2_mib": 68.125,
+      "bytes_from_l3_mib": 0.0,
+      "elapsed_sec": 0.0,
+      "assumed_temporal_overlap": 0.85,
+      "median_step_ms": 3.0011,
+      "p95_step_ms": 3.8623,
+      "measured_bytes_per_step_mib": 1.7031
+    },
+    "0.9": {
+      "lookups": 40,
+      "blocks_examined": 20480,
+      "l1_hit_rate": 0.8766,
+      "l2_hit_rate": 0.1234,
+      "l3_hit_rate": 0.0,
+      "bytes_from_l2_mib": 49.3555,
+      "bytes_from_l3_mib": 0.0,
+      "elapsed_sec": 0.0,
+      "assumed_temporal_overlap": 0.9,
+      "median_step_ms": 1.9502,
+      "p95_step_ms": 2.3821,
+      "measured_bytes_per_step_mib": 1.2339
+    },
+    "0.95": {
+      "lookups": 40,
+      "blocks_examined": 20480,
+      "l1_hit_rate": 0.9257,
+      "l2_hit_rate": 0.0743,
+      "l3_hit_rate": 0.0,
+      "bytes_from_l2_mib": 29.707,
+      "bytes_from_l3_mib": 0.0,
+      "elapsed_sec": 0.0,
+      "assumed_temporal_overlap": 0.95,
+      "median_step_ms": 1.0526,
+      "p95_step_ms": 1.7846,
+      "measured_bytes_per_step_mib": 0.7427
+    }
+  }
+}

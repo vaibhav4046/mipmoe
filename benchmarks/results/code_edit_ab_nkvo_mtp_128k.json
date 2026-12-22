@@ -1,0 +1,11 @@
+{
+  "tag": "nkvo_mtp_128k",
+  "max_tokens": 256,
+  "completion_tokens": 256,
+  "elapsed_s": 127.37,
+  "tok_s": 2.01,
+  "sanity": {
+    "nonempty": true,
+    "chars": 835
+  }
+}

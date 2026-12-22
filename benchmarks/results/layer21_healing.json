@@ -1,0 +1,27 @@
+{
+  "layer": 21,
+  "keep_m": 128,
+  "n_experts": 256,
+  "top_k": 8,
+  "calibration_tokens": 32,
+  "heldout_tokens": 16,
+  "steps": 150,
+  "rank": 8,
+  "lr": 0.005,
+  "before": {
+    "median": 0.48051,
+    "min": 0.16034,
+    "p10": 0.25972
+  },
+  "after": {
+    "median": 0.45855,
+    "min": 0.15496,
+    "p10": 0.24538
+  },
+  "gate": 0.985,
+  "lifted_past_gate": false,
+  "loss_start": 0.08211,
+  "loss_end": 0.054484,
+  "source": "REAL layer-21 experts/router from local GGUF; RMSNorm(embedding) hidden-state proxy",
+  "note": "min-layer cosine here is token-level output cosine on held-out prompts"
+}

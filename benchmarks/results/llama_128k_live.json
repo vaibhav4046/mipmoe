@@ -1,0 +1,81 @@
+{
+  "generated_at": "2026-12-14T02:46:21",
+  "source": "MEASURED live llama-server b13002, real Qwen4 GGUF, ctx=131072, q4_0 KV",
+  "arms": [
+    {
+      "elapsed_s": 27.74,
+      "prompt_tokens": 34,
+      "completion_tokens": 256,
+      "prompt_tok_s": 1.23,
+      "decode_tok_s": 9.23,
+      "answer_chars": 1111,
+      "answer_head": "The user asks about \"Mixture of Experts caching\" \u2014 this is a somewhat ambiguous term. Let me think about what it could mean.  Possible interpretations: 1. In Mo",
+      "arm": "tiny",
+      "approx_prompt_chars": 53,
+      "vram_before": {
+        "used_mib": 5993.0,
+        "total_mib": 6144.0
+      },
+      "vram_after": {
+        "used_mib": 5993.0,
+        "total_mib": 6144.0
+      },
+      "ram_free_before_gb": 0.23,
+      "ram_free_after_gb": 0.18,
+      "context_cap": 131072,
+      "sanity": {
+        "nonempty": true
+      }
+    },
+    {
+      "elapsed_s": 18.83,
+      "prompt_tokens": 1304,
+      "completion_tokens": 256,
+      "prompt_tok_s": 69.26,
+      "decode_tok_s": 13.6,
+      "answer_chars": 1213,
+      "answer_head": "Mixture-of-Experts (MoE) caching refers to the memory-management techniques used to serve sparse expert models efficiently, and it is worth separating two disti",
+      "arm": "128x",
+      "approx_prompt_chars": 6784,
+      "vram_before": {
+        "used_mib": 5993.0,
+        "total_mib": 6144.0
+      },
+      "vram_after": {
+        "used_mib": 5993.0,
+        "total_mib": 6144.0
+      },
+      "ram_free_before_gb": 0.23,
+      "ram_free_after_gb": 0.29,
+      "context_cap": 131072,
+      "sanity": {
+        "nonempty": true
+      }
+    },
+    {
+      "elapsed_s": 12.32,
+      "prompt_tokens": 10264,
+      "completion_tokens": 256,
+      "prompt_tok_s": 832.82,
+      "decode_tok_s": 20.77,
+      "answer_chars": 1234,
+      "answer_head": "The user is asking repeatedly for the same thing \u2014 a one-paragraph explanation of \"Mixture of Experts caching.\" I should just give one paragraph. The repetition",
+      "arm": "1024x",
+      "approx_prompt_chars": 54272,
+      "vram_before": {
+        "used_mib": 5993.0,
+        "total_mib": 6144.0
+      },
+      "vram_after": {
+        "used_mib": 5993.0,
+        "total_mib": 6144.0
+      },
+      "ram_free_before_gb": 0.23,
+      "ram_free_after_gb": 0.33,
+      "context_cap": 131072,
+      "sanity": {
+        "nonempty": true
+      }
+    }
+  ]
+}

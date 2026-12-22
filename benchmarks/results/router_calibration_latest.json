@@ -1,0 +1,10 @@
+{
+  "mode": "synthetic_moe_router_calibration",
+  "kl_before": 0.44115,
+  "kl_after": 0.232554,
+  "kl_reduced": true,
+  "router_params_full_model": 20971520,
+  "router_mib_fp16_full_model": 40.0,
+  "steps": 80,
+  "note": "synthetic MoE; experimental hypothesis, not a real Qwen4 measurement"
+}

@@ -1,0 +1,116 @@
+{
+  "generated_at": "2026-12-17",
+  "host": "Lenovo LOQ, Windows 11, i5-12450HX (6P/12L), 15.71 GiB RAM, RTX 3050 Laptop 6 GiB (sm_86, 96-bit bus)",
+  "model": {
+    "source": "D:/project/mipmoe/tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-*.gguf (2 shards, 21.79 GiB, only local checkpoint; no BF16/FP8 source)",
+    "arch": "qwen4exp",
+    "block_count": 41,
+    "trunk_layers": 40,
+    "gdn_linear_layers": 30,
+    "qsa_layers": 10,
+    "n_kv_heads": 2,
+    "head_dim": 256,
+    "qsa_block_tokens": 4,
+    "qsa_top_k_tokens": 2048,
+    "indexer": {
+      "heads": 4,
+      "key_length": 128
+    },
+    "n_experts": 256,
+    "n_active_experts": 8,
+    "shared_experts": 1,
+    "expert_ffn_dim": 512,
+    "hidden": 2048,
+    "trained_context": 1048576,
+    "routed_expert_bytes_gib": 8.67,
+    "ple_engram_gib": 11.52,
+    "dense_trunk_gib_measured_colibri": 1.53
+  },
+  "measured_bandwidth_gb_s": {
+    "gpu_vram_peak_read": 163.43,
+    "gpu_vram_peak_copy_rw": 78.27,
+    "gpu_vram_theoretical": 168.0,
+    "custom_kernel_2bit": 76.8,
+    "custom_kernel_4bit": 104.2,
+    "kernel_pct_of_peak": 63.7,
+    "host_ram_openmp_stream": 33.91,
+    "pcie_h2d": 12.9,
+    "nvme_seq": 1.88
+  },
+  "roofline": {
+    "bytes_per_token_active_q2": 750000000,
+    "pcie_ceiling_tok_s": 17.2,
+    "ram_ceiling_tok_s": 45.2,
+    "gpu_at_achieved_kernel_tok_s": 139.0,
+    "gpu_at_peak_tok_s": 217.9,
+    "vram_expert_capacity_gib": 4.2,
+    "note": "0.75 GB/token at 104.2 GB/s = 139 tok/s roofline; the ONLY reason decode is ~1-12 tok/s is that 8.67 GiB of experts exceed the ~4.2 GiB VRAM budget, forcing PCIe/RAM streaming."
+  },
+  "context_kv": {
+    "llama_cpp_q4_0_1m_host_kv_gib": 14.0,
+    "colibri_chain_asked": {
+      "327680": 13.3,
+      "524288": 19.85,
+      "1048576": 37.32
+    },
+    "seal2_1m_all_qsa_layers_gib": 3.008,
+    "seal2_active_slab_mib": 6.0,
+    "qsa_indexer_int4_mib": 64.0,
+    "verified_max_context_with_generation": 327680
+  },
+  "measured_baselines": {
+    "llama_cpp_128k_tok_s": 11.85,
+    "llama_cpp_1m_tok_s": 1.05,
+    "colibri_256k_tok_s": 2.29,
+    "colibri_320k_tok_s": 1.6,
+    "colibri_32k_tok_s": 4.11
+  },
+  "adaptive_k": {
+    "source": "benchmarks/results/adaptive_k_real_qwen4.json (real router)",
+    "mass_0.90_mean_k_enterprise": 4.248,
+    "mass_0.95_mean_k_enterprise": 5.027,
+    "quality_control_k6_cosine": 0.876,
+    "verdict": "mass-based skipping alone FAILS the 0.985 quality gate; needs verify/draft recovery"
+  },
+  "domain_pruning": {
+    "source": "benchmarks/results/exp_domain_pruning_real_qwen4.json",
+    "reroute_m128_cosine_enterprise": 1.0,
+    "reroute_m128_cosine_general": 0.99791,
+    "random_m128_cosine": 0.27083,
+    "verdict": "REAP-style rerouted pruning to 50% holds cosine at layer 0; random pruning collapses -> saliency matters"
+  },
+  "dead_ends_confirmed": [
+    "dense 41-layer KV at 1M (llama.cpp): 14 GB host + 4800 MiB compute buffer OOM",
+    "multi-GB host pinning (think-infer): fails at 6.19 GiB pinned",
+    "SLBF / dtANS / ACE on already-2-bit tensors: quality NO-GO on real weights",
+    "naive speculation (ngram / 1-token MTP): measured 0.30x-0.72x, no gain"
+  ],
+  "quality_gates": {
+    "output_cosine_min": 0.985,
+    "niah_pass": true,
+    "vram_max_mib": 6050,
+    "ram_max_gib": 14.5
+  },
+  "phase1_dispatch": [
+    "Wall-2 (highest leverage): REAP-rerouted pruning 50% -> expert arena 4.3 GiB -> VRAM-resident -> 139 tok/s roofline; needs per-layer saliency from live routing.",
+    "Kernel: close the 104.2 -> 163.4 GB/s (64%) gap via CUDA graphs + fused gate/up + uint4 loads.",
+    "Wall-1: seal2 (2.40625 bpw) QSA slab is implemented and measured; integrating it into a live engine is the remaining work."
+  ],
+  "probe_A_mobe_delta_1bit": {
+    "result": "FAIL",
+    "centroid_only_cosine": 0.0121,
+    "centroid_plus_1bit_cosine": 0.53036,
+    "effective_bpw": 1.263,
+    "gate": 0.985,
+    "reason": "1-bit sign residual captures at most 2/pi=63.7% of a gaussian residual variance; measured 0.53 overall. Falsified as specified.",
+    "artifact": "benchmarks/results/probe_a_mobe_delta.json"
+  },
+  "probe_B_expert_locality": {
+    "result": "PASS_at_layer0",
+    "top128_mass_enterprise": 0.977,
+    "top128_mass_general": 0.95726,
+    "adaptive_k_90pct_mass_experts": 4.248,
+    "artifact": "benchmarks/results/exp_domain_pruning_real_qwen4.json"
+  },
+  "decision_gate_0": "Branch 2A (MoBE-Delta-1Bit) FALSIFIED by Probe A. Branch 2B (prefill-compiled ephemeral brain) supported by Probe B at layer 0. Proceed with 2B only."
+}

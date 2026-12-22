@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_idxgpu",
+  "status": 200,
+  "elapsed_s": 54.82,
+  "completion_tokens": 156,
+  "tok_s": 2.846,
+  "recalled": true,
+  "ram_free_gb": 0.29
+}

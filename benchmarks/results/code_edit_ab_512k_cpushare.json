@@ -1,0 +1,11 @@
+{
+  "tag": "512k_cpushare",
+  "max_tokens": 256,
+  "completion_tokens": 256,
+  "elapsed_s": 141.94,
+  "tok_s": 1.804,
+  "sanity": {
+    "nonempty": true,
+    "chars": 986
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "geometry_source": "verified from local GGUF metadata",
+  "total_blocks": 262144,
+  "top_k_blocks": 512,
+  "fraction_attended": 0.001953,
+  "index_table_mib": 64.0,
+  "recurrent_state_mib": 30.0,
+  "l1_kv_cache_mib": 256,
+  "total_pinned_vram_mib": 350.0,
+  "cold_kv_arena_gib": 5.0,
+  "active_kv_payload_mib": 10.0,
+  "verified_geometry": {
+    "block_count": 41,
+    "recurrent_layers": 30,
+    "qsa_layers": 10,
+    "context_length": 1048576,
+    "block_tokens": 4,
+    "indexer_heads": 4,
+    "indexer_key_length": 128,
+    "indexer_top_k_tokens": 2048,
+    "kv_heads": 2,
+    "kv_dim": 256,
+    "expert_count": 256,
+    "expert_used": 8
+  }
+}

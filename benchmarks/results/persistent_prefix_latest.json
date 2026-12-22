@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-12-11T21:15:41",
+  "source": "live llama-server b13002 with --slot-save-path on this host",
+  "prefix_chars": 12629,
+  "diff_chars": 70,
+  "first_request": {
+    "prompt_tokens": 4742,
+    "cached_tokens": 0,
+    "prompt_eval_ms": 114348.36,
+    "prompt_eval_tok_s": 41.47
+  },
+  "second_request": {
+    "prompt_tokens": 4769,
+    "cached_tokens": 4226,
+    "prompt_eval_ms": 5953.82,
+    "prompt_eval_tok_s": 91.2
+  },
+  "log": "D:\\project\\mipmoe\\benchmarks\\results\\persistent_prefix.log"
+}

@@ -1,0 +1,11 @@
+{
+  "tag": "mtp_clean",
+  "max_tokens": 256,
+  "completion_tokens": 256,
+  "elapsed_s": 154.26,
+  "tok_s": 1.66,
+  "sanity": {
+    "nonempty": true,
+    "chars": 835
+  }
+}

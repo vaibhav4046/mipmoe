@@ -1,0 +1,62 @@
+{
+  "objectives": [
+    {
+      "name": "task_pass_rate",
+      "direction": "max"
+    },
+    {
+      "name": "single_stream_tok_s",
+      "direction": "max"
+    },
+    {
+      "name": "swarm_aggregate_tok_s",
+      "direction": "max"
+    },
+    {
+      "name": "mean_context_tokens",
+      "direction": "min"
+    }
+  ],
+  "frontier": [
+    {
+      "candidate": "cand_0003_backend-mantissa_pager_budget_tokens-8192",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 169.183,
+        "swarm_aggregate_tok_s": 395.472,
+        "mean_context_tokens": 53.89
+      }
+    },
+    {
+      "candidate": "cand_0006_backend-polystrata",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 268.15,
+        "swarm_aggregate_tok_s": 169.772,
+        "mean_context_tokens": 53.89
+      }
+    }
+  ],
+  "dropped": [
+    {
+      "candidate": "cand_0000_baseline",
+      "reason": "dominated by cand_0003_backend-mantissa_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0001_backend-polystrata_pager_budget_tokens-4096",
+      "reason": "dominated by cand_0003_backend-mantissa_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0002_max_tokens-64_pager_budget_tokens-16384",
+      "reason": "dominated by cand_0003_backend-mantissa_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0004_max_tokens-64_pager_budget_tokens-16384",
+      "reason": "dominated by cand_0001_backend-polystrata_pager_budget_tokens-4096"
+    },
+    {
+      "candidate": "cand_0005_max_tokens-64_pager_budget_tokens-16384",
+      "reason": "dominated by cand_0003_backend-mantissa_pager_budget_tokens-8192"
+    }
+  ]
+}

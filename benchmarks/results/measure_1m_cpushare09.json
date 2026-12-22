@@ -1,0 +1,9 @@
+{
+  "tag": "cpushare09",
+  "status": 200,
+  "elapsed_s": 128.59,
+  "completion_tokens": 181,
+  "tok_s": 1.408,
+  "recalled": true,
+  "ram_free_gb": 0.69
+}

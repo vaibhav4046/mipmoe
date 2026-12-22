@@ -1,0 +1,178 @@
+{
+  "milestone": "M14",
+  "model": "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+  "source_inventory": "scripts/gguf_tensor_inventory.py (all tensors of both shards)",
+  "measured_1m_allocations_mib": {
+    "kv_attn": 5760.0,
+    "kv_indexer": 1440.0,
+    "kv_recurrent": 63.09
+  },
+  "bandwidths_bytes_s": {
+    "vram": 163500000000.0,
+    "ram": 31570000000.0,
+    "pcie": 12900000000.0,
+    "nvme": 292000000.0
+  },
+  "total_weight_bytes_mib": 22302.414,
+  "category_totals_mib": {
+    "lm_head": 333.438,
+    "dense_deltanet": 877.201,
+    "dense_qsa": 304.6,
+    "shared_experts": 129.508,
+    "routed_experts": 9312.0,
+    "router": 82.0,
+    "input_embd": 272.812,
+    "ple_table": 10986.574,
+    "other_dense": 4.281
+  },
+  "active_per_token": [
+    {
+      "category": "lm_head",
+      "bytes_per_token": 349634560,
+      "mib_per_token": 333.438,
+      "tier": "vram",
+      "tier_bw_gbps": 163.5,
+      "tier_isolated_ceiling_tok_s": 467.6
+    },
+    {
+      "category": "dense_deltanet",
+      "bytes_per_token": 919811584,
+      "mib_per_token": 877.201,
+      "tier": "vram",
+      "tier_bw_gbps": 163.5,
+      "tier_isolated_ceiling_tok_s": 177.8
+    },
+    {
+      "category": "dense_qsa",
+      "bytes_per_token": 319395840,
+      "mib_per_token": 304.6,
+      "tier": "vram",
+      "tier_bw_gbps": 163.5,
+      "tier_isolated_ceiling_tok_s": 511.9
+    },
+    {
+      "category": "shared_experts",
+      "bytes_per_token": 135798784,
+      "mib_per_token": 129.508,
+      "tier": "ram",
+      "tier_bw_gbps": 31.57,
+      "tier_isolated_ceiling_tok_s": 232.5
+    },
+    {
+      "category": "routed_experts",
+      "bytes_per_token": 305135616,
+      "mib_per_token": 291.0,
+      "tier": "ram",
+      "tier_bw_gbps": 31.57,
+      "tier_isolated_ceiling_tok_s": 103.5
+    },
+    {
+      "category": "router",
+      "bytes_per_token": 85983232,
+      "mib_per_token": 82.0,
+      "tier": "vram",
+      "tier_bw_gbps": 163.5,
+      "tier_isolated_ceiling_tok_s": 1901.5
+    },
+    {
+      "category": "input_embd",
+      "bytes_per_token": 6144,
+      "mib_per_token": 0.006,
+      "tier": "vram",
+      "tier_bw_gbps": 163.5,
+      "tier_isolated_ceiling_tok_s": 26611328.1
+    },
+    {
+      "category": "ple_table",
+      "bytes_per_token": 1152,
+      "mib_per_token": 0.001,
+      "tier": "nvme",
+      "tier_bw_gbps": 0.29,
+      "tier_isolated_ceiling_tok_s": 253472.2
+    },
+    {
+      "category": "other_dense",
+      "bytes_per_token": 4489216,
+      "mib_per_token": 4.281,
+      "tier": "vram",
+      "tier_bw_gbps": 163.5,
+      "tier_isolated_ceiling_tok_s": 36420.6
+    },
+    {
+      "category": "kv_sparse_attn",
+      "bytes_per_token": 11796480,
+      "mib_per_token": 11.25,
+      "tier": "ram",
+      "tier_bw_gbps": 31.57,
+      "tier_isolated_ceiling_tok_s": 2676.2
+    },
+    {
+      "category": "kv_indexer_scan",
+      "bytes_per_token": 1509949440.0,
+      "mib_per_token": 1440.0,
+      "tier": "vram",
+      "tier_bw_gbps": 163.5,
+      "tier_isolated_ceiling_tok_s": 108.3
+    },
+    {
+      "category": "kv_recurrent",
+      "bytes_per_token": 66154659,
+      "mib_per_token": 63.09,
+      "tier": "ram",
+      "tier_bw_gbps": 31.57,
+      "tier_isolated_ceiling_tok_s": 477.2
+    }
+  ],
+  "active_total_mib": 3536.374,
+  "aggregate_ceiling_tok_s_A1": 27.82,
+  "accepted_tokens_per_step_needed_for_100_tps": 3.595,
+  "tier_bytes_mib": {
+    "vram": 3041.525,
+    "ram": 494.848,
+    "nvme": 0.001
+  },
+  "tier_ms_per_token": {
+    "vram": 19.51,
+    "ram": 16.44,
+    "nvme": 0.0,
+    "pcie_weights_upper": 34.18
+  },
+  "pcie_weight_bytes_upper_mib": 420.508,
+  "launch_and_sync_ms": 55.8,
+  "concurrent_ceiling_tok_s_A1": 11.11,
+  "concurrent_ceiling_tok_s_A1_zero_pcie_weights": 13.28,
+  "accepted_tokens_needed_for_100_tps_concurrent": 8.998,
+  "accepted_tokens_needed_for_100_tps_zero_pcie": 7.53,
+  "top_bottlenecks": [
+    {
+      "rank": 1,
+      "category": "routed_experts",
+      "ms_per_token": 9.67,
+      "tier": "ram"
+    },
+    {
+      "rank": 2,
+      "category": "kv_indexer_scan",
+      "ms_per_token": 9.24,
+      "tier": "vram"
+    },
+    {
+      "rank": 3,
+      "category": "dense_deltanet",
+      "ms_per_token": 5.63,
+      "tier": "vram"
+    },
+    {
+      "rank": 4,
+      "category": "pcie_weights_upper",
+      "ms_per_token": 34.18,
+      "tier": "pcie"
+    },
+    {
+      "rank": 5,
+      "category": "launch_and_sync",
+      "ms_per_token": 55.8,
+      "tier": "overhead"
+    }
+  ]
+}

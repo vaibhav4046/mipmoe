@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-07T06:13:49",
+  "source": "measured on this host; top-512 sparse gathers on D: NVMe",
+  "pool_mb": 256,
+  "multi_turn_turns": 20,
+  "results": [
+    {
+      "effective_context_tokens": 131072,
+      "top_k_blocks": 512,
+      "steps": 40,
+      "sync": {
+        "mode": "synchronous",
+        "stall_ms_per_step": 2.9999,
+        "compute_ms_per_step": 1.7964,
+        "compute_utilization_pct": 37.45,
+        "p50_ms": 4.5671,
+        "p95_ms": 6.5318,
+        "p99_ms": 7.9164
+      },
+      "async": {
+        "mode": "async_double_buffered_yielding",
+        "stall_ms_per_step": 0.1889,
+        "compute_ms_per_step": 3.656,
+        "compute_utilization_pct": 95.09,
+        "p50_ms": 3.8189,
+        "p95_ms": 5.5124,
+        "p99_ms": 5.7619,
+        "prefix_blocks_pinned": 64,
+        "prefix_hot_hit_rate_pct": 100.0,
+        "steps_where_recall_exceeded_compute": 3
+      },
+      "stall_reduction_pct": 93.7,
+      "utilization_gain_pp": 57.64
+    },
+    {
+      "effective_context_tokens": 524288,
+      "top_k_blocks": 512,
+      "steps": 40,
+      "sync": {
+        "mode": "synchronous",
+        "stall_ms_per_step": 2.9999,
+        "compute_ms_per_step": 1.7964,
+        "compute_utilization_pct": 37.45,
+        "p50_ms": 4.5671,
+        "p95_ms": 6.5318,
+        "p99_ms": 7.9164
+      },
+      "async": {
+        "mode": "async_double_buffered_yielding",
+        "stall_ms_per_step": 0.1889,
+        "compute_ms_per_step": 3.656,
+        "compute_utilization_pct": 95.09,
+        "p50_ms": 3.8189,
+        "p95_ms": 5.5124,
+        "p99_ms": 5.7619,
+        "prefix_blocks_pinned": 64,
+        "prefix_hot_hit_rate_pct": 100.0,
+        "steps_where_recall_exceeded_compute": 3
+      },
+      "stall_reduction_pct": 93.7,
+      "utilization_gain_pp": 57.64
+    },
+    {
+      "effective_context_tokens": 1048576,
+      "top_k_blocks": 512,
+      "steps": 40,
+      "sync": {
+        "mode": "synchronous",
+        "stall_ms_per_step": 2.9999,
+        "compute_ms_per_step": 1.7964,
+        "compute_utilization_pct": 37.45,
+        "p50_ms": 4.5671,
+        "p95_ms": 6.5318,
+        "p99_ms": 7.9164
+      },
+      "async": {
+        "mode": "async_double_buffered_yielding",
+        "stall_ms_per_step": 0.1889,
+        "compute_ms_per_step": 3.656,
+        "compute_utilization_pct": 95.09,
+        "p50_ms": 3.8189,
+        "p95_ms": 5.5124,
+        "p99_ms": 5.7619,
+        "prefix_blocks_pinned": 64,
+        "prefix_hot_hit_rate_pct": 100.0,
+        "steps_where_recall_exceeded_compute": 3
+      },
+      "stall_reduction_pct": 93.7,
+      "utilization_gain_pp": 57.64
+    }
+  ]
+}

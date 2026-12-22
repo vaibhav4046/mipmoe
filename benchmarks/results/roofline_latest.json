@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-16T10:54:14",
+  "source": "measured on this host; no published or estimated numbers",
+  "hardware": {
+    "os": "Windows",
+    "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "vram_total_mb": 6144,
+    "vram_free_mb": 6001,
+    "ram_total_gb": 15.71,
+    "cpu_physical_cores": 8
+  },
+  "working_set_mb": 256,
+  "ram_copy_gbps_numpy": 21.66,
+  "disk_seq_read_gbps": 1.65,
+  "ram_copy_gbps_cpp_openmp": 30.0,
+  "auto_tuned": {
+    "moe_cache_mib": 3392,
+    "cpu_share": 0.5,
+    "safe_vram_budget_mb": 4608
+  },
+  "decode_ceiling_tok_s_cpu_ram": {
+    "2bit_lod0": 15.14,
+    "mipmoe_dynamic": 11.26,
+    "4bit_uniform": 8.38,
+    "fp8_parity": 4.69
+  },
+  "unverified": [
+    "GDDR6 achieved bandwidth",
+    "PCIe H2D bandwidth",
+    "llama_moe_cache hit rate",
+    "real-model decode speed"
+  ]
+}

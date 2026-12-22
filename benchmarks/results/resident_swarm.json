@@ -1,0 +1,172 @@
+{
+ "rows": [
+  {
+   "model": "Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf",
+   "streams": 1,
+   "ctx_per_stream": 4096,
+   "ubatch": 512,
+   "extra": [],
+   "metric": "single_stream",
+   "quality": "FAILS quality gate: PPL +23.29%, 1 of 3 coding cases (docs/RESEARCH_PLAN_1M_100TPS.md)",
+   "status": "ok",
+   "runs": [
+    {
+     "tokens": 128,
+     "aggregate_tok_s": 40.81,
+     "decode_tok_s": 42.66,
+     "per_stream_tok_s": 42.66,
+     "sample": "Task 1: Write a Python function that returns the sum of all even numbers in a list.\nTask 2: Write a Python function that returns the largest number in a list.\nT",
+     "errors": []
+    },
+    {
+     "tokens": 128,
+     "aggregate_tok_s": 40.92,
+     "decode_tok_s": 43.66,
+     "per_stream_tok_s": 43.66,
+     "sample": "Task 1: Write a Python function that returns the sum of all even numbers in a list.\nTask 2: Write a Python function that returns the largest number in a list.\nT",
+     "errors": []
+    },
+    {
+     "tokens": 128,
+     "aggregate_tok_s": 41.58,
+     "decode_tok_s": 43.82,
+     "per_stream_tok_s": 43.82,
+     "sample": "Task 1: Write a Python function that returns the sum of all even numbers in a list.\nTask 2: Write a Python function that returns the largest number in a list.\nT",
+     "errors": []
+    }
+   ],
+   "pagefile_delta_mib": 154.5,
+   "telemetry": {
+    "sample_count_10hz": 238,
+    "wddm_sample_count": 28,
+    "peak_dedicated_vram_mib": 5403.0,
+    "peak_dedicated_vram_gib": 5.276,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 579.68,
+    "peak_shared_gpu_memory_mb": 672.76,
+    "shared_gpu_memory_growth_mb": 93.08,
+    "peak_ram_used_gb": 15.091,
+    "min_ram_avail_gb": 0.624,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 93.1 MiB"
+   },
+   "aggregate_tok_s_median": 40.92,
+   "decode_tok_s_median": 43.66,
+   "per_stream_tok_s_median": 43.66,
+   "at": "2026-12-21T21:24:49"
+  },
+  {
+   "model": "Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf",
+   "streams": 4,
+   "ctx_per_stream": 4096,
+   "ubatch": 512,
+   "extra": [],
+   "metric": "swarm_aggregate",
+   "quality": "FAILS quality gate: PPL +23.29%, 1 of 3 coding cases (docs/RESEARCH_PLAN_1M_100TPS.md)",
+   "status": "ok",
+   "runs": [
+    {
+     "tokens": 512,
+     "aggregate_tok_s": 90.3,
+     "decode_tok_s": 100.42,
+     "per_stream_tok_s": 25.11,
+     "sample": "A palindrome is a string that is read from left to right or right to left, the same. For example, the string \"12321\" is a palindrome, and the string \"123211\" is",
+     "errors": []
+    },
+    {
+     "tokens": 512,
+     "aggregate_tok_s": 95.68,
+     "decode_tok_s": 104.81,
+     "per_stream_tok_s": 26.2,
+     "sample": "A palindrome is a string that is read from left to right or right to left, the same. For example, the string \"12321\" is a palindrome, and the string \"123211\" is",
+     "errors": []
+    },
+    {
+     "tokens": 512,
+     "aggregate_tok_s": 99.12,
+     "decode_tok_s": 106.44,
+     "per_stream_tok_s": 26.61,
+     "sample": "A palindrome is a string that is read from left to right or right to left, the same. For example, the string \"12321\" is a palindrome, and the string \"123211\" is",
+     "errors": []
+    }
+   ],
+   "pagefile_delta_mib": 700.1,
+   "telemetry": {
+    "sample_count_10hz": 219,
+    "wddm_sample_count": 23,
+    "peak_dedicated_vram_mib": 5647.0,
+    "peak_dedicated_vram_gib": 5.515,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 98.0,
+    "baseline_shared_gpu_memory_mb": 565.48,
+    "peak_shared_gpu_memory_mb": 731.21,
+    "shared_gpu_memory_growth_mb": 165.73,
+    "peak_ram_used_gb": 15.289,
+    "min_ram_avail_gb": 0.425,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 165.7 MiB"
+   },
+   "aggregate_tok_s_median": 95.68,
+   "decode_tok_s_median": 104.81,
+   "per_stream_tok_s_median": 26.2,
+   "at": "2026-12-21T21:25:20"
+  },
+  {
+   "model": "Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf",
+   "streams": 8,
+   "ctx_per_stream": 4096,
+   "ubatch": 512,
+   "extra": [],
+   "metric": "swarm_aggregate",
+   "quality": "FAILS quality gate: PPL +23.29%, 1 of 3 coding cases (docs/RESEARCH_PLAN_1M_100TPS.md)",
+   "status": "ok",
+   "runs": [
+    {
+     "tokens": 1024,
+     "aggregate_tok_s": 124.42,
+     "decode_tok_s": 136.98,
+     "per_stream_tok_s": 17.12,
+     "sample": "Write a Python function that checks whether a string is a palindrome.\nSolution:\nA palindrome is a string that is read from left to right or right to left, the s",
+     "errors": []
+    },
+    {
+     "tokens": 1024,
+     "aggregate_tok_s": 126.08,
+     "decode_tok_s": 140.05,
+     "per_stream_tok_s": 17.51,
+     "sample": "Write a Python function that checks whether a string is a palindrome.\nSolution:\nA palindrome is a string that is read from left to right or right to left, the s",
+     "errors": []
+    },
+    {
+     "tokens": 1024,
+     "aggregate_tok_s": 113.71,
+     "decode_tok_s": 128.23,
+     "per_stream_tok_s": 16.03,
+     "sample": "Task 3: Write a Python function that checks whether a number is a prime number.\nTask 4: Write a Python function that checks whether a number is a perfect number",
+     "errors": []
+    }
+   ],
+   "pagefile_delta_mib": 1167.9,
+   "telemetry": {
+    "sample_count_10hz": 301,
+    "wddm_sample_count": 32,
+    "peak_dedicated_vram_mib": 5973.0,
+    "peak_dedicated_vram_gib": 5.833,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 94.0,
+    "baseline_shared_gpu_memory_mb": 571.28,
+    "peak_shared_gpu_memory_mb": 757.94,
+    "shared_gpu_memory_growth_mb": 186.66,
+    "peak_ram_used_gb": 15.236,
+    "min_ram_avail_gb": 0.479,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5973.0 MiB > 5734.4 MiB"
+   },
+   "aggregate_tok_s_median": 124.42,
+   "decode_tok_s_median": 136.98,
+   "per_stream_tok_s_median": 17.12,
+   "at": "2026-12-21T21:26:01"
+  }
+ ]
+}

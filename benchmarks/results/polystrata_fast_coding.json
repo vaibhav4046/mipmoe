@@ -1,0 +1,296 @@
+[
+  {
+    "n_ctx": 32768,
+    "mode": "single",
+    "n_runs": 3,
+    "mtp": "strata-poly: MTP window 8 (cumulative confidence threshold 0.52)",
+    "server_tok_s": 14.6,
+    "server_tok_s_runs": [
+      11.4,
+      14.6,
+      17.6
+    ],
+    "client_tok_s": 13.75,
+    "client_tok_s_runs": [
+      10.87,
+      13.75,
+      17.13
+    ],
+    "peak_vram_mib": 4391.0,
+    "peak_vram_mib_runs": [
+      4391.0,
+      4391.0,
+      4391.0
+    ],
+    "shared_gpu_growth_mib": 340.0,
+    "shared_gpu_growth_mib_runs": [
+      340.0,
+      340.0,
+      340.0
+    ],
+    "peak_ram_mib": 5498,
+    "peak_ram_mib_runs": [
+      5390,
+      5606,
+      5498
+    ],
+    "pagefile_delta_mib": 0,
+    "pagefile_delta_mib_runs": [
+      0,
+      0,
+      0
+    ],
+    "min_ram_available_mib": 3234,
+    "min_ram_available_mib_runs": [
+      3358,
+      3087,
+      3234
+    ],
+    "errors": []
+  },
+  {
+    "n_ctx": 32768,
+    "mode": "swarm4",
+    "n_runs": 3,
+    "mtp": "strata-poly: MTP window 8 (cumulative confidence threshold 0.52)",
+    "server_tok_s": 29.4,
+    "server_tok_s_runs": [
+      28.0,
+      37.8,
+      29.4
+    ],
+    "client_tok_s": 24.62,
+    "client_tok_s_runs": [
+      23.04,
+      30.03,
+      24.62
+    ],
+    "peak_vram_mib": 4507.0,
+    "peak_vram_mib_runs": [
+      4473.0,
+      4507.0,
+      4515.0
+    ],
+    "shared_gpu_growth_mib": 340.0,
+    "shared_gpu_growth_mib_runs": [
+      340.0,
+      340.0,
+      340.0
+    ],
+    "peak_ram_mib": 6335,
+    "peak_ram_mib_runs": [
+      6335,
+      6363,
+      6251
+    ],
+    "pagefile_delta_mib": 0,
+    "pagefile_delta_mib_runs": [
+      0,
+      0,
+      0
+    ],
+    "min_ram_available_mib": 2429,
+    "min_ram_available_mib_runs": [
+      2429,
+      2391,
+      2486
+    ],
+    "errors": []
+  },
+  {
+    "n_ctx": 65536,
+    "mode": "single",
+    "n_runs": 3,
+    "mtp": "strata-poly: MTP window 8 (cumulative confidence threshold 0.52)",
+    "server_tok_s": 15.1,
+    "server_tok_s_runs": [
+      12.5,
+      25.9,
+      15.1
+    ],
+    "client_tok_s": 14.76,
+    "client_tok_s_runs": [
+      11.87,
+      25.15,
+      14.76
+    ],
+    "peak_vram_mib": 4399.0,
+    "peak_vram_mib_runs": [
+      4399.0,
+      4399.0,
+      4399.0
+    ],
+    "shared_gpu_growth_mib": 340.0,
+    "shared_gpu_growth_mib_runs": [
+      340.0,
+      340.0,
+      340.0
+    ],
+    "peak_ram_mib": 5382,
+    "peak_ram_mib_runs": [
+      5382,
+      5744,
+      4455
+    ],
+    "pagefile_delta_mib": 0,
+    "pagefile_delta_mib_runs": [
+      0,
+      0,
+      0
+    ],
+    "min_ram_available_mib": 3064,
+    "min_ram_available_mib_runs": [
+      3064,
+      2713,
+      3944
+    ],
+    "errors": []
+  },
+  {
+    "n_ctx": 65536,
+    "mode": "swarm4",
+    "n_runs": 3,
+    "mtp": "strata-poly: MTP window 8 (cumulative confidence threshold 0.52)",
+    "server_tok_s": 22.6,
+    "server_tok_s_runs": [
+      15.0,
+      22.6,
+      26.0
+    ],
+    "client_tok_s": 18.3,
+    "client_tok_s_runs": [
+      12.52,
+      18.3,
+      21.56
+    ],
+    "peak_vram_mib": 4473.0,
+    "peak_vram_mib_runs": [
+      4465.0,
+      4473.0,
+      4481.0
+    ],
+    "shared_gpu_growth_mib": 340.0,
+    "shared_gpu_growth_mib_runs": [
+      340.0,
+      340.0,
+      340.0
+    ],
+    "peak_ram_mib": 5612,
+    "peak_ram_mib_runs": [
+      5612,
+      5852,
+      5571
+    ],
+    "pagefile_delta_mib": 0,
+    "pagefile_delta_mib_runs": [
+      0,
+      0,
+      0
+    ],
+    "min_ram_available_mib": 2708,
+    "min_ram_available_mib_runs": [
+      2708,
+      2392,
+      2755
+    ],
+    "errors": []
+  },
+  {
+    "n_ctx": 131072,
+    "mode": "single",
+    "n_runs": 3,
+    "mtp": "strata-poly: MTP window 8 (cumulative confidence threshold 0.52)",
+    "server_tok_s": 16.1,
+    "server_tok_s_runs": [
+      12.2,
+      16.1,
+      20.4
+    ],
+    "client_tok_s": 15.78,
+    "client_tok_s_runs": [
+      11.73,
+      15.78,
+      19.66
+    ],
+    "peak_vram_mib": 4399.0,
+    "peak_vram_mib_runs": [
+      4399.0,
+      4399.0,
+      4399.0
+    ],
+    "shared_gpu_growth_mib": 340.0,
+    "shared_gpu_growth_mib_runs": [
+      340.0,
+      340.0,
+      340.0
+    ],
+    "peak_ram_mib": 4888,
+    "peak_ram_mib_runs": [
+      4888,
+      5396,
+      4711
+    ],
+    "pagefile_delta_mib": 0,
+    "pagefile_delta_mib_runs": [
+      0,
+      0,
+      0
+    ],
+    "min_ram_available_mib": 3472,
+    "min_ram_available_mib_runs": [
+      3472,
+      2959,
+      3610
+    ],
+    "errors": []
+  },
+  {
+    "n_ctx": 131072,
+    "mode": "swarm4",
+    "n_runs": 3,
+    "mtp": "strata-poly: MTP window 8 (cumulative confidence threshold 0.52)",
+    "server_tok_s": 9.4,
+    "server_tok_s_runs": [
+      7.1,
+      10.9,
+      9.4
+    ],
+    "client_tok_s": 7.61,
+    "client_tok_s_runs": [
+      5.54,
+      8.19,
+      7.61
+    ],
+    "peak_vram_mib": 4491.0,
+    "peak_vram_mib_runs": [
+      4473.0,
+      4491.0,
+      4492.0
+    ],
+    "shared_gpu_growth_mib": 340.0,
+    "shared_gpu_growth_mib_runs": [
+      340.0,
+      340.0,
+      340.0
+    ],
+    "peak_ram_mib": 3354,
+    "peak_ram_mib_runs": [
+      2980,
+      3354,
+      3541
+    ],
+    "pagefile_delta_mib": 64,
+    "pagefile_delta_mib_runs": [
+      227,
+      64,
+      44
+    ],
+    "min_ram_available_mib": 2221,
+    "min_ram_available_mib_runs": [
+      2221,
+      2330,
+      1835
+    ],
+    "errors": []
+  }
+]

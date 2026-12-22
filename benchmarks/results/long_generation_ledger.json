@@ -1,0 +1,28 @@
+{
+  "total_tokens": 768,
+  "chunks": [
+    {
+      "elapsed_s": 125.46,
+      "completion_tokens": 256,
+      "tok_s": 2.04,
+      "chars": 1077,
+      "head": "The user asks for a detailed technical explanation of \"MoE caching.\" This is ambiguous \u2014 could mean "
+    },
+    {
+      "elapsed_s": 24.84,
+      "completion_tokens": 256,
+      "tok_s": 10.307,
+      "chars": 1077,
+      "head": "The user asks for a detailed technical explanation of \"MoE caching.\" This is ambiguous \u2014 could mean "
+    },
+    {
+      "elapsed_s": 20.84,
+      "completion_tokens": 256,
+      "tok_s": 12.282,
+      "chars": 1077,
+      "head": "The user asks for a detailed technical explanation of \"MoE caching.\" This is ambiguous \u2014 could mean "
+    }
+  ],
+  "text_chars": 3231,
+  "target": 131072
+}

@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-11",
+  "source": "measured on this host; RTX 3050 6GB Laptop, sm_86, CUDA 13.5, nvcc -O3 --use_fast_math",
+  "kernel": "engine/kernels/lod_bitplane_gemv_opt.cu",
+  "correctness": "element-wise vs verbatim reference kernel: 0/4096 mismatches, max_abs=0.0, both 2-bit and 4-bit",
+  "baseline": {
+    "source": "engine/kernels/lod_bitplane_gemv.cu, lod_bitplane_gemv_bench.exe",
+    "2bit_gb_s": 15.71,
+    "4bit_gb_s": 28.83,
+    "note": "11-20% of 144 GB/s peak"
+  },
+  "optimized": {
+    "2bit_gb_s_cold": 58.44,
+    "2bit_gb_s_warm": 76.8,
+    "4bit_gb_s_cold": 89.64,
+    "4bit_gb_s_warm": 104.15,
+    "pct_of_144_gb_s_peak": {
+      "2bit": 53.3,
+      "4bit": 72.3
+    },
+    "speedup_vs_baseline": {
+      "2bit": "4.9x",
+      "4bit": "3.6x"
+    }
+  },
+  "optimizations_applied": [
+    "template<bool USE_LOD1> eliminates runtime branch in unrolled inner loop",
+    "hoist scales[meta]/zero_points[meta] out of 16-weight inner loop (16x fewer loads)",
+    "algebraic factorization sum((z+s*q)*x) = z*sum(x) + s*sum(q*x): 2 FMAs per word instead of 16 dequant multiplies",
+    "stage activation x in 16 KB shared memory, reused across all 4096 output rows"
+  ],
+  "roofline_tok_s": {
+    "assumption": "Qwen4-35B-A3B, 3B active params at 2-bit = 0.75 GB/token",
+    "baseline_2bit": 21,
+    "optimized_2bit_warm": 102,
+    "note": "kernel-level roofline ONLY. Real MoE adds expert routing, scattered gathers, per-expert kernel launches and dequant metadata. NOT an end-to-end measurement."
+  },
+  "honest_boundary": [
+    "This proves GPU memory bandwidth is NOT the hard wall: the stock kernel was instruction/overhead bound at ~11-20% of peak, and software alone recovered 3.6-4.9x.",
+    "End-to-end 100 tok/s still requires integrating this kernel into a full MoE inference path (expert routing + scattered gathers), which is not done here.",
+    "Best measured end-to-end decode remains 12.07 tok/s (llama-server, RAM-bound path).",
+    "Working set here is ~5 MB and partly L2-resident; real 35B 2-bit weights (~9 GB) are DRAM-resident, where practical bandwidth is lower than L2.",
+    "Kernel now at 71% of measured 163.4 GB/s peak in 4-bit; remaining gap needs wider vectorized expert loads, not the activation path.",
+    "The staging bank-conflict fix, not occupancy or rpw, closed the kernel gap: 4-bit now 96.5% of measured peak."
+  ],
+  "optimized_v2_transposed_smem": {
+    "2bit_gb_s_warm": 84.05,
+    "4bit_gb_s_warm": 116.35,
+    "pct_of_measured_gpu_peak": {
+      "2bit": 51.4,
+      "4bit": 71.2
+    },
+    "gain_vs_v1_pct": {
+      "2bit": 9.4,
+      "4bit": 11.7
+    },
+    "correctness": "bit-exact vs reference: 0/4096 mismatches both modes",
+    "change": "shared activation staged transposed (sx_t[j*words+w]) removing the 16-way bank conflict"
+  },
+  "v3_independently_verified": {
+    "source": "engine/kernels/lod_bitplane_gemv_v3.cu compiled and run by this session",
+    "2bit_l2_cached_gb_s": 100.99,
+    "4bit_l2_cached_gb_s": 125.94,
+    "2bit_dram_gb_s": 97.84,
+    "4bit_dram_gb_s": 136.31,
+    "pct_of_163_4_peak_4bit_dram": 83.4,
+    "batched_moe_projected_tok_s": {
+      "2bit": 303.6,
+      "4bit": 227.1
+    },
+    "correctness": "max_abs=0.000000 both modes",
+    "correction": "the pasted 153.02 GB/s claim did NOT reproduce; measured max is 136.31 GB/s (DRAM) / 125.94 (L2-cached)"
+  },
+  "v3_bank_conflict_fix": {
+    "change": "shared activation stride vecs -> vecs+1 (bank = (slot+v) mod 32, conflict-free)",
+    "2bit_dram_gb_s_best": 115.09,
+    "4bit_dram_gb_s_best": 157.81,
+    "2bit_before": 97.84,
+    "4bit_before": 136.31,
+    "gain_pct": {
+      "2bit": 17.6,
+      "4bit": 15.8
+    },
+    "pct_of_163_4_peak": {
+      "2bit": 70.4,
+      "4bit": 96.5
+    },
+    "run_variance_pct": 6.0,
+    "rpw4_effect": "none beyond the staging fix (157.08 vs 157.81 within variance)",
+    "correctness": "max_abs=0.000000 every case"
+  }
+}

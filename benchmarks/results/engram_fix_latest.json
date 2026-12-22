@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-07T06:17:59",
+  "source": "live llama-server b13002, P-core affinity 0-7, local Qwen4 GGUF",
+  "results": [
+    {
+      "config": "A_baseline_no_engram",
+      "prompt_eval_tok_s": 10.0,
+      "decode_tok_s": 9.39,
+      "moe_cache_hit_pct": null,
+      "shared_gpu_growth_mb": 139.29,
+      "min_ram_gb": 0.45,
+      "disk_peak_mb_s": 111.39,
+      "offload": "42/42"
+    },
+    {
+      "config": "B_engram_uncached",
+      "prompt_eval_tok_s": 7.82,
+      "decode_tok_s": 8.48,
+      "moe_cache_hit_pct": null,
+      "shared_gpu_growth_mb": 247.36,
+      "min_ram_gb": 0.35,
+      "disk_peak_mb_s": 195.6,
+      "offload": "42/42"
+    },
+    {
+      "config": "C_engram_plus_cache_1536",
+      "prompt_eval_tok_s": 8.19,
+      "decode_tok_s": 10.69,
+      "moe_cache_hit_pct": 65.52,
+      "shared_gpu_growth_mb": 194.74,
+      "min_ram_gb": 0.26,
+      "disk_peak_mb_s": 221.39,
+      "offload": "42/42"
+    },
+    {
+      "config": "D_engram_plus_cache_plus_MTP",
+      "prompt_eval_tok_s": 9.14,
+      "decode_tok_s": 8.59,
+      "moe_cache_hit_pct": 60.82,
+      "shared_gpu_growth_mb": 322.7,
+      "min_ram_gb": 0.13,
+      "disk_peak_mb_s": 134.16,
+      "offload": "42/42"
+    }
+  ],
+  "extra_cache1024": {
+    "config": "cache1024",
+    "prompt_eval_tok_s": 8.04,
+    "decode_tok_s": 10.58,
+    "moe_cache_hit_pct": 54.49,
+    "shared_gpu_growth_mb": 173.65,
+    "min_ram_gb": 0.22,
+    "disk_peak_mb_s": 125.13,
+    "offload": "42/42"
+  },
+  "spillover_verified_zero": false,
+  "verdict": "No configuration achieved 0.00 MiB Shared GPU Memory growth; fastest decode was C (10.69 tok/s) with 194.74 MiB growth. MTP reduced decode vs no-spec."
+}

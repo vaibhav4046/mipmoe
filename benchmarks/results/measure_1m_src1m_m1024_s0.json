@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_m1024_s0",
+  "status": 200,
+  "elapsed_s": 126.35,
+  "completion_tokens": 156,
+  "tok_s": 1.235,
+  "recalled": true,
+  "ram_free_gb": 0.8
+}

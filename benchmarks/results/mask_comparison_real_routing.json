@@ -1,0 +1,394 @@
+{
+  "source": "/root/routing_real.bin",
+  "split": "60% calibration / 40% held-out records per layer",
+  "metric": "fraction of held-out routing selections covered by the mask",
+  "summary_mean_over_layers": {
+    "saliency_128": 0.4219,
+    "frequency_128": 0.8961,
+    "saliency_160": 0.5969,
+    "frequency_160": 0.9273,
+    "jaccard_128": 0.3276,
+    "jaccard_160": 0.4523
+  },
+  "layer_21": {
+    "layer": 21,
+    "saliency_128": 0.3125,
+    "frequency_128": 0.9375,
+    "jaccard_128": 0.2929,
+    "saliency_160": 0.5938,
+    "frequency_160": 1.0,
+    "jaccard_160": 0.448
+  },
+  "layer_15": {
+    "layer": 15,
+    "saliency_128": 0.1562,
+    "frequency_128": 0.9688,
+    "jaccard_128": 0.3403,
+    "saliency_160": 0.1875,
+    "frequency_160": 0.9688,
+    "jaccard_160": 0.435
+  },
+  "per_layer": [
+    {
+      "layer": 0,
+      "saliency_128": 0.5938,
+      "frequency_128": 0.6562,
+      "jaccard_128": 0.3474,
+      "saliency_160": 0.6562,
+      "frequency_160": 0.875,
+      "jaccard_160": 0.4679
+    },
+    {
+      "layer": 1,
+      "saliency_128": 0.125,
+      "frequency_128": 0.9375,
+      "jaccard_128": 0.2488,
+      "saliency_160": 0.4375,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.4035
+    },
+    {
+      "layer": 2,
+      "saliency_128": 0.4375,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.3264,
+      "saliency_160": 0.6875,
+      "frequency_160": 0.9062,
+      "jaccard_160": 0.4747
+    },
+    {
+      "layer": 3,
+      "saliency_128": 0.4062,
+      "frequency_128": 0.75,
+      "jaccard_128": 0.3763,
+      "saliency_160": 0.5,
+      "frequency_160": 0.75,
+      "jaccard_160": 0.4884
+    },
+    {
+      "layer": 4,
+      "saliency_128": 0.4062,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.3128,
+      "saliency_160": 0.5312,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.4286
+    },
+    {
+      "layer": 5,
+      "saliency_128": 0.375,
+      "frequency_128": 0.875,
+      "jaccard_128": 0.3264,
+      "saliency_160": 0.5312,
+      "frequency_160": 0.9062,
+      "jaccard_160": 0.4679
+    },
+    {
+      "layer": 6,
+      "saliency_128": 0.4062,
+      "frequency_128": 1.0,
+      "jaccard_128": 0.2995,
+      "saliency_160": 0.5312,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.435
+    },
+    {
+      "layer": 7,
+      "saliency_128": 0.3125,
+      "frequency_128": 0.75,
+      "jaccard_128": 0.3617,
+      "saliency_160": 0.4375,
+      "frequency_160": 0.8438,
+      "jaccard_160": 0.4612
+    },
+    {
+      "layer": 8,
+      "saliency_128": 0.1562,
+      "frequency_128": 0.75,
+      "jaccard_128": 0.3196,
+      "saliency_160": 0.375,
+      "frequency_160": 0.8438,
+      "jaccard_160": 0.435
+    },
+    {
+      "layer": 9,
+      "saliency_128": 0.5,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.2929,
+      "saliency_160": 0.5938,
+      "frequency_160": 0.9062,
+      "jaccard_160": 0.4414
+    },
+    {
+      "layer": 10,
+      "saliency_128": 0.2812,
+      "frequency_128": 1.0,
+      "jaccard_128": 0.3128,
+      "saliency_160": 0.4062,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.3974
+    },
+    {
+      "layer": 11,
+      "saliency_128": 0.1562,
+      "frequency_128": 0.9375,
+      "jaccard_128": 0.2611,
+      "saliency_160": 0.375,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.4097
+    },
+    {
+      "layer": 12,
+      "saliency_128": 0.25,
+      "frequency_128": 1.0,
+      "jaccard_128": 0.3264,
+      "saliency_160": 0.625,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.4414
+    },
+    {
+      "layer": 13,
+      "saliency_128": 0.4375,
+      "frequency_128": 0.875,
+      "jaccard_128": 0.369,
+      "saliency_160": 0.6875,
+      "frequency_160": 0.875,
+      "jaccard_160": 0.4545
+    },
+    {
+      "layer": 14,
+      "saliency_128": 0.5312,
+      "frequency_128": 0.8438,
+      "jaccard_128": 0.4066,
+      "saliency_160": 0.625,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.4815
+    },
+    {
+      "layer": 15,
+      "saliency_128": 0.1562,
+      "frequency_128": 0.9688,
+      "jaccard_128": 0.3403,
+      "saliency_160": 0.1875,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.435
+    },
+    {
+      "layer": 16,
+      "saliency_128": 0.375,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.3128,
+      "saliency_160": 0.5625,
+      "frequency_160": 0.9062,
+      "jaccard_160": 0.4747
+    },
+    {
+      "layer": 17,
+      "saliency_128": 0.3125,
+      "frequency_128": 0.9375,
+      "jaccard_128": 0.3617,
+      "saliency_160": 0.625,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.4747
+    },
+    {
+      "layer": 18,
+      "saliency_128": 0.2812,
+      "frequency_128": 0.875,
+      "jaccard_128": 0.3617,
+      "saliency_160": 0.375,
+      "frequency_160": 0.875,
+      "jaccard_160": 0.4747
+    },
+    {
+      "layer": 19,
+      "saliency_128": 0.2188,
+      "frequency_128": 0.9688,
+      "jaccard_128": 0.3264,
+      "saliency_160": 0.375,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.4414
+    },
+    {
+      "layer": 20,
+      "saliency_128": 0.375,
+      "frequency_128": 1.0,
+      "jaccard_128": 0.2995,
+      "saliency_160": 0.375,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.4159
+    },
+    {
+      "layer": 21,
+      "saliency_128": 0.3125,
+      "frequency_128": 0.9375,
+      "jaccard_128": 0.2929,
+      "saliency_160": 0.5938,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.448
+    },
+    {
+      "layer": 22,
+      "saliency_128": 0.1562,
+      "frequency_128": 1.0,
+      "jaccard_128": 0.3333,
+      "saliency_160": 0.5,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.4747
+    },
+    {
+      "layer": 23,
+      "saliency_128": 0.375,
+      "frequency_128": 0.9688,
+      "jaccard_128": 0.3061,
+      "saliency_160": 0.5625,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.448
+    },
+    {
+      "layer": 24,
+      "saliency_128": 0.3438,
+      "frequency_128": 1.0,
+      "jaccard_128": 0.2929,
+      "saliency_160": 0.5312,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.4222
+    },
+    {
+      "layer": 25,
+      "saliency_128": 0.4375,
+      "frequency_128": 0.9375,
+      "jaccard_128": 0.3617,
+      "saliency_160": 0.5312,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.5023
+    },
+    {
+      "layer": 26,
+      "saliency_128": 0.3438,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.3128,
+      "saliency_160": 0.75,
+      "frequency_160": 0.9062,
+      "jaccard_160": 0.4286
+    },
+    {
+      "layer": 27,
+      "saliency_128": 0.375,
+      "frequency_128": 0.875,
+      "jaccard_128": 0.2929,
+      "saliency_160": 0.75,
+      "frequency_160": 0.875,
+      "jaccard_160": 0.4545
+    },
+    {
+      "layer": 28,
+      "saliency_128": 0.5,
+      "frequency_128": 0.9688,
+      "jaccard_128": 0.28,
+      "saliency_160": 0.625,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.4286
+    },
+    {
+      "layer": 29,
+      "saliency_128": 0.2812,
+      "frequency_128": 0.9375,
+      "jaccard_128": 0.3264,
+      "saliency_160": 0.5938,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.4612
+    },
+    {
+      "layer": 30,
+      "saliency_128": 0.3438,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.3264,
+      "saliency_160": 0.6875,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.4545
+    },
+    {
+      "layer": 31,
+      "saliency_128": 0.75,
+      "frequency_128": 0.9375,
+      "jaccard_128": 0.3989,
+      "saliency_160": 0.875,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.4679
+    },
+    {
+      "layer": 32,
+      "saliency_128": 0.625,
+      "frequency_128": 0.8125,
+      "jaccard_128": 0.4144,
+      "saliency_160": 0.9375,
+      "frequency_160": 0.8438,
+      "jaccard_160": 0.5023
+    },
+    {
+      "layer": 33,
+      "saliency_128": 0.6562,
+      "frequency_128": 0.6562,
+      "jaccard_128": 0.3264,
+      "saliency_160": 0.7188,
+      "frequency_160": 0.8125,
+      "jaccard_160": 0.4884
+    },
+    {
+      "layer": 34,
+      "saliency_128": 0.75,
+      "frequency_128": 0.8125,
+      "jaccard_128": 0.3061,
+      "saliency_160": 0.8438,
+      "frequency_160": 0.8125,
+      "jaccard_160": 0.448
+    },
+    {
+      "layer": 35,
+      "saliency_128": 0.6562,
+      "frequency_128": 0.875,
+      "jaccard_128": 0.3474,
+      "saliency_160": 0.6562,
+      "frequency_160": 0.9062,
+      "jaccard_160": 0.4747
+    },
+    {
+      "layer": 36,
+      "saliency_128": 0.6875,
+      "frequency_128": 0.8438,
+      "jaccard_128": 0.369,
+      "saliency_160": 0.8438,
+      "frequency_160": 0.9375,
+      "jaccard_160": 0.4884
+    },
+    {
+      "layer": 37,
+      "saliency_128": 0.6562,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.2995,
+      "saliency_160": 0.75,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.4222
+    },
+    {
+      "layer": 38,
+      "saliency_128": 0.7188,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.2929,
+      "saliency_160": 0.75,
+      "frequency_160": 0.9688,
+      "jaccard_160": 0.3913
+    },
+    {
+      "layer": 39,
+      "saliency_128": 0.8125,
+      "frequency_128": 0.9062,
+      "jaccard_128": 0.3333,
+      "saliency_160": 0.875,
+      "frequency_160": 1.0,
+      "jaccard_160": 0.4815
+    }
+  ],
+  "note": "one-shot dump has zero weights; retention is selection-count based. Small sample (10 records/layer)."
+}

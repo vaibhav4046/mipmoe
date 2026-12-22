@@ -1,0 +1,9 @@
+{
+  "tag": "cpushare10_t12",
+  "status": 200,
+  "elapsed_s": 136.13,
+  "completion_tokens": 181,
+  "tok_s": 1.33,
+  "recalled": true,
+  "ram_free_gb": 0.54
+}

@@ -1,0 +1,8 @@
+# Cap WSL2 VM so it cannot balloon RAM while gaming.
+# Applies after `wsl --shutdown` (safe; graph-node data persists on disk) or reboot.
+[wsl2]
+memory=3GB
+processors=4
+
+[experimental]
+autoMemoryReclaim=gradual

@@ -1,0 +1,67 @@
+{
+  "profiles": [
+    {
+      "id": "low_ram_dense_fallback",
+      "min_ram_gb": 0,
+      "max_ram_gb": 13.9,
+      "hf_model": "unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL",
+      "architecture": "dense",
+      "recommended_ctx": 16384,
+      "max_ctx": 32768,
+      "notes": "Dense fallback below 14 GB RAM. No expert offload needed."
+    },
+    {
+      "id": "consumer_16gb_35b_moe",
+      "min_ram_gb": 14,
+      "max_ram_gb": 21.9,
+      "hf_model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS",
+      "architecture": "moe",
+      "recommended_ctx": 16384,
+      "max_ctx": 65536,
+      "notes": "16 GB RAM + 6 GB VRAM. Bit-plane LOD + CPU T-MAC miss + QSA-MMU."
+    },
+    {
+      "id": "midrange_24gb_35b_moe",
+      "min_ram_gb": 22,
+      "max_ram_gb": 30.9,
+      "hf_model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS",
+      "architecture": "moe",
+      "recommended_ctx": 32768,
+      "max_ctx": 131072,
+      "notes": "24-30 GB RAM: 3-bit MoE, larger resident expert cache."
+    },
+    {
+      "id": "workstation_32gb_80b_moe",
+      "min_ram_gb": 31,
+      "max_ram_gb": 63.9,
+      "hf_model": "Qwen3-Next-80B-A3B",
+      "architecture": "moe",
+      "recommended_ctx": 65536,
+      "max_ctx": 262144,
+      "notes": "32-64 GB RAM: 80B-class sparse MoE or 35B IQ4_XS."
+    },
+    {
+      "id": "sovereign_out_of_core_378b_moe",
+      "min_ram_gb": 64,
+      "max_ram_gb": 1000000,
+      "hf_model": "generic-300B-378B-sparse-moe",
+      "architecture": "moe_out_of_core",
+      "recommended_ctx": 131072,
+      "max_ctx": 1048576,
+      "tiers": ["vram_gpu", "ram_cpu", "nvme_mmap"],
+      "mechanisms": ["qsa_mmu", "bitplane_lod", "cb_sec", "tmac_lut", "madvise_dontneed"],
+      "notes": "Out-of-core tiering for 300B-378B+ sparse MoE. Honest warning: NVMe-bandwidth bound; 100 tok/s non-speculative is impossible on consumer hosts."
+    }
+  ],
+  "physical_ceiling_warning": "A 35B MoE on 6 GB VRAM / 16 GB RAM cannot sustain 100 tok/s without speculative acceptance; non-speculative prose is capped by measured RAM/GDDR6 bandwidth.",
+  "verified_architecture": {
+    "source": "local GGUF metadata",
+    "block_count": 41,
+    "recurrent_layers": 30,
+    "qsa_layers": 10,
+    "context_length": 1048576,
+    "expert_count": 256,
+    "expert_used": 8,
+    "indexer_top_k_tokens": 2048
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "candidate": "cand_0002_max_tokens-64_pager_budget_tokens-16384",
+  "verifier": "mock",
+  "backend_url": "http://127.0.0.1:56189",
+  "generated_at": "2026-12-21T00:01:03+00:00",
+  "tasks": "tasks_search.jsonl",
+  "task_pass_rate": 1.0,
+  "single_stream_tok_s": 58.703,
+  "swarm_aggregate_tok_s": 169.266,
+  "mean_context_tokens": 53.89,
+  "gates": {
+    "needle_1m_recall": {
+      "value": null,
+      "pass": null,
+      "reason": "not measured: needs a 1M-context needle probe against the backend"
+    },
+    "ppl_delta_pct": {
+      "value": null,
+      "pass": null,
+      "limit": 3.0,
+      "reason": "not measured: needs llama-perplexity on held-out text"
+    },
+    "ram_gib": {
+      "value": 8.083,
+      "pass": true,
+      "limit": 13.0,
+      "source": "host used RAM (psutil.virtual_memory().used)"
+    },
+    "temp_c": {
+      "value": 47.97,
+      "pass": true,
+      "limit": 82.0
+    }
+  },
+  "gate_pass": true,
+  "per_task": [
+    {
+      "id": "t1_fifth_line",
+      "passed": true,
+      "answer": "epsilon = 5",
+      "error": null
+    },
+    {
+      "id": "t2_count_ab",
+      "passed": true,
+      "answer": "3",
+      "error": null
+    },
+    {
+      "id": "t3_off_by_one",
+      "passed": true,
+      "answer": "xs[-1]",
+      "error": null
+    }
+  ],
+  "error": null
+}

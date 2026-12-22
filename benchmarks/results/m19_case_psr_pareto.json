@@ -1,0 +1,82 @@
+{
+  "milestone": "M19",
+  "feature": "CASE expert skipping with 64-dim expert sketches, optional PSR cache prior",
+  "generated_at": "2026-12-20",
+  "source": "MEASURED on Qwen4-35B-A3B-UD-IQ2_XXS (real weights, RTX 3050 6GB, --cpu-moe + MoE cache)",
+  "env": {
+    "MIPMOE_CASE_K": "default 8 = off",
+    "MIPMOE_CASE_LAMBDA": "default 0 = off"
+  },
+  "sketches": {
+    "dims": 64,
+    "per_layer_bytes": 655360,
+    "layers": 40,
+    "total_mib": 25.0,
+    "selection": "residual dims with the largest gate/up/down weight energy (no imatrix is stored in the GGUF, only its provenance metadata)",
+    "note": "sel F32 [n_embd, 64], gate/up F32 [64, n_expert]; the down sketch norm is folded into the up sketch"
+  },
+  "ppl_command": "llama-perplexity -m tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf -f $MIPMOE_WORK_DIR\\ppl_corpus_small.txt -c 512 -t 8 --cpu-moe --moe-cache-mib 3072 -ctk q4_0 -ctv q4_0 -fa on",
+  "baseline_ppl": 4.3840,
+  "baseline_expected": 4.3840,
+  "rows": [
+    {
+      "K": 8,
+      "lambda": 0.0,
+      "ppl": 4.3840,
+      "ppl_delta": 0.0,
+      "tok_s": 0.677,
+      "tok_s_runs": [0.167, 0.677, 1.251],
+      "needle": {"tok_s": 3.071, "recalled": true, "tag": "case_8_final"}
+    },
+    {
+      "K": 6,
+      "lambda": 0.0,
+      "ppl": 4.8945,
+      "ppl_delta": 0.1165,
+      "tok_s": 0.58,
+      "tok_s_runs": [0.357, 0.58, 1.387],
+      "needle": null
+    },
+    {
+      "K": 6,
+      "lambda": 0.02,
+      "ppl": 4.6633,
+      "ppl_delta": 0.0637,
+      "tok_s": null,
+      "tok_s_runs": [],
+      "needle": null
+    },
+    {
+      "K": 6,
+      "lambda": 0.05,
+      "ppl": 4.6345,
+      "ppl_delta": 0.0571,
+      "tok_s": null,
+      "tok_s_runs": [],
+      "needle": null
+    },
+    {
+      "K": 5,
+      "lambda": 0.0,
+      "ppl": 5.2920,
+      "ppl_delta": 0.2071,
+      "tok_s": 0.93,
+      "tok_s_runs": [0.137, 1.174, 0.93],
+      "needle": null
+    },
+    {
+      "K": 4,
+      "lambda": 0.0,
+      "ppl": 6.1961,
+      "ppl_delta": 0.4134,
+      "tok_s": 0.713,
+      "tok_s_runs": [0.222, 0.713, 1.455],
+      "needle": null
+    }
+  ],
+  "tok_s_protocol": "1M-context server (start_server_ctx.ps1 -Tag case_K -Ctx 1048576 -Port 8088, defaults moe-cache 128 MiB, share 0.9), python $MIPMOE_WORK_DIR\\short_gen.py (8 completion tokens, elapsed includes the ~30-token prefill), 3 runs per K, median reported",
+  "needle_note": "only K=8 is within 1% of the baseline PPL, so only it was measured (scripts/measure_1m_port.py 8088 case_8_final)",
+  "code_accuracy": "No HumanEval harness exists in this repo, so no code-accuracy score is reported. Perplexity on the canonical corpus is the quality proxy.",
+  "conclusion": "not worth it: every K < 8 costs at least 5.7% PPL (best: K=6, lambda=0.05) and the short-generation tok/s shows no gain beyond run-to-run noise (spread 0.14-1.46 tok/s). The default stays off (K=8, lambda=0), where the behavior is identical to before.",
+  "psr_note": "the prior marks the experts resident in the MoE cache, read from the host slot map at set_input; for the in-graph lookup path the host map is one ubatch behind the device state"
+}

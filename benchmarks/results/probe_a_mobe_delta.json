@@ -1,0 +1,13 @@
+{
+  "probe": "A_mobe_delta_1bit",
+  "layer": 0,
+  "experts": 32,
+  "clusters": 2,
+  "centroid_only_cosine_median": 0.0121,
+  "centroid_plus_1bit_cosine_median": 0.53036,
+  "centroid_plus_1bit_cosine_min": 0.50618,
+  "effective_bpw": 1.263,
+  "passes_0985": false,
+  "elapsed_sec": 18.0,
+  "note": "greedy rank permutation (Hungarian surrogate); layer-0 real experts"
+}

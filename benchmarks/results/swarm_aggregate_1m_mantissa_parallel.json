@@ -1,0 +1,18 @@
+{
+  "backend": "mantissa",
+  "n_ctx": 1048576,
+  "engine_args": "--pack $MIPMOE_WORK_DIR\\mantissa_pack --native D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf --ple-gguf D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf --spec 2 --prefill auto --expert-cache 64 --max-context 1048576 --kv q4_0 --ple-io direct --ple-inflight 256 --experts-from-gguf auto --adapt-every 1 --adapt-swaps 24 --cuda-loading lazy --vram-reserve-mib 512 --mtp $MIPMOE_WORK_DIR\\mantissa_pack\\mtp --expert-profile $MIPMOE_WORK_DIR\\mantissa_pack\\expert-profile.bin --kv-resident 12288 --parallel 4",
+  "server": "tools/mantissa/serve/server.py --engine mantissa --config $MIPMOE_WORK_DIR\\mantissa_bench\\mantissa-1048576.json --port 8088",
+  "request": "four 'Write one short sentence about ...' prompts, max_tokens 32, slot_limit 4, reasoning_effort off (the config's default_effort), temperature 0",
+  "single_stream_reference_tok_s": 8.6,
+  "prompts": [
+    "Write one short sentence about a red fox.",
+    "Write one short sentence about a blue whale.",
+    "Write one short sentence about a tall pine.",
+    "Write one short sentence about a small ant."
+  ],
+  "max_tokens": 32,
+  "slot_limit": 4,
+  "supported": false,
+  "error": "server not ready in 900 s (see log)"
+}

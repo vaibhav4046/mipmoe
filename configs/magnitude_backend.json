@@ -1,0 +1,9 @@
+{
+  "backend": "magnitude",
+  "magnitude_cli_version": "0.3.27",
+  "openai_base_url": "http://127.0.0.1:10100/inference/v1",
+  "anthropic_base_url": "http://127.0.0.1:10100/inference/anthropic",
+  "mipmoe_gateway_url": "http://127.0.0.1:8080/v1",
+  "launch": "python scripts/launch.py --backend magnitude",
+  "notes": "Magnitude serves on 127.0.0.1:10100. Its model is managed by Magnitude; no weights are downloaded by MipMoE. The gateway keeps guardrails, telemetry and harness configs unchanged."
+}

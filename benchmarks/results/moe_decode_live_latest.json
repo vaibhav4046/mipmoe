@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-12T00:52:53",
+  "source": "MEASURED on this host; real layer-0 expert tensors from local GGUF",
+  "weights": {
+    "gate": [
+      2048,
+      512,
+      256
+    ],
+    "up": [
+      2048,
+      512,
+      256
+    ],
+    "down": [
+      512,
+      2048,
+      256
+    ],
+    "router": [
+      2048,
+      256
+    ]
+  },
+  "selected_experts": [
+    184,
+    132,
+    19,
+    1,
+    58,
+    60,
+    154,
+    210
+  ],
+  "deterministic": true,
+  "cosine_self": 1.0,
+  "median_ms_per_step_gguf_layout": 1011.052,
+  "median_ms_per_step_repacked_contiguous": 16.944,
+  "repack_speedup_x": 59.67,
+  "repack_numerically_equivalent": true,
+  "bytes_read_per_step_mib": 96.0,
+  "effective_bandwidth_gb_s": 0.1,
+  "note": "MoE FFN stage only (one layer, one token, FP32 reference math). No attention/sampler; NOT an end-to-end tok/s measurement."
+}

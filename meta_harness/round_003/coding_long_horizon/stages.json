@@ -1,0 +1,82 @@
+{
+  "branch": "coding_long_horizon",
+  "round_dir": "meta_harness/round_003",
+  "stages": {
+    "frame": {
+      "branch": "coding_long_horizon",
+      "routed_branch": "coding_long_horizon",
+      "routing_matches": true,
+      "rule": "coding_score 3 >= 2 and >= research_score 0",
+      "config_source": "pareto.json:branches.coding_long_horizon",
+      "fallback_reason": null,
+      "parent": "cand_0015_backend-mantissa",
+      "parent_config": {
+        "backend": "mantissa",
+        "max_tokens": 128,
+        "pager_budget_tokens": 16384,
+        "routing": "psr",
+        "swarm_slots": 4
+      }
+    },
+    "observe": {
+      "parent": "cand_0015_backend-mantissa",
+      "trace_files": [
+        "meta_harness/candidates/cand_0015_backend-mantissa/traces/task_t1_fifth_line.jsonl",
+        "meta_harness/candidates/cand_0015_backend-mantissa/traces/task_t2_count_ab.jsonl",
+        "meta_harness/candidates/cand_0015_backend-mantissa/traces/task_t3_off_by_one.jsonl"
+      ],
+      "trace_lines_read": 12,
+      "all_trace_lines_read": 244,
+      "request_lines": 9,
+      "failed_tasks": 0,
+      "truncated_requests": 2
+    },
+    "define": {
+      "hypothesis": "Short answers dominate the traces; a smaller cap trims decode time (max_tokens 128 -> 64).",
+      "prediction": "single_stream_tok_s improves or stays within noise; task_pass_rate does not fall.",
+      "objectives": [
+        "task_pass_rate",
+        "single_stream_tok_s",
+        "mean_context_tokens"
+      ],
+      "edit_budget": 1,
+      "noise_band_pct": 20.0,
+      "repeats": 3
+    },
+    "design": {
+      "parent": "cand_0015_backend-mantissa",
+      "mutation": {
+        "max_tokens": 64
+      },
+      "config": {
+        "backend": "mantissa",
+        "max_tokens": 64,
+        "pager_budget_tokens": 16384,
+        "routing": "psr",
+        "swarm_slots": 4
+      },
+      "edit_count": 1,
+      "within_edit_budget": true
+    },
+    "run": {
+      "preflight": {
+        "free_ram_gib": 4.081,
+        "pagefile_used_mib": 7495.5,
+        "gpu_mem_mib": 0.0,
+        "gpu_temp_c": 59.75
+      },
+      "status": "blocked",
+      "reason": "BLOCKED: free RAM 4.08 GiB < 8 GiB floor for a real server"
+    },
+    "analyze": {
+      "status": "skipped",
+      "reason": "blocked"
+    },
+    "evolve": {
+      "status": "skipped",
+      "reason": "blocked"
+    }
+  },
+  "verdict": null,
+  "status": "blocked"
+}

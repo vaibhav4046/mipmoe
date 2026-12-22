@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_ngram",
+  "status": 200,
+  "elapsed_s": 126.01,
+  "completion_tokens": 192,
+  "tok_s": 1.524,
+  "recalled": true,
+  "ram_free_gb": 0.72
+}

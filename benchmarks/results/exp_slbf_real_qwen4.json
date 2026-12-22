@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-12-12T03:45:40",
+  "source": "MEASURED on real Qwen4-35B-A3B layer-0 expert weights (no synthetic data)",
+  "expert_count": 256,
+  "prompts": 8,
+  "top_k_experts": 8,
+  "spectra": {
+    "gate": {
+      "top1": 0.009515,
+      "top8": 0.07283,
+      "top32": 0.218099,
+      "top64": 0.368088,
+      "spectrum_seconds": 3.92
+    },
+    "up": {
+      "top1": 0.009439,
+      "top8": 0.072019,
+      "top32": 0.214326,
+      "top64": 0.361847,
+      "spectrum_seconds": 2.49
+    },
+    "down": {
+      "top1": 0.004058,
+      "top8": 0.032365,
+      "top32": 0.128794,
+      "top64": 0.256261,
+      "spectrum_seconds": 2.43
+    }
+  },
+  "results": [
+    {
+      "budget": 0.75,
+      "rank_k": 191,
+      "actual_param_ratio": 0.7463,
+      "output_cosine_median": 0.80606,
+      "output_cosine_min": 0.7109,
+      "relative_l2_median": 0.59186,
+      "projected_full_model_gib": 9.08,
+      "fits_4_5_gib_vram": false,
+      "dense_ms_per_step": 445.46,
+      "basis_once_ms_per_step": 461.26,
+      "wall_speedup_x": 0.97
+    },
+    {
+      "budget": 0.6,
+      "rank_k": 153,
+      "actual_param_ratio": 0.5978,
+      "output_cosine_median": 0.6619,
+      "output_cosine_min": 0.55759,
+      "relative_l2_median": 0.7488,
+      "projected_full_model_gib": 7.89,
+      "fits_4_5_gib_vram": false,
+      "dense_ms_per_step": 448.45,
+      "basis_once_ms_per_step": 392.15,
+      "wall_speedup_x": 1.14
+    },
+    {
+      "budget": 0.5,
+      "rank_k": 127,
+      "actual_param_ratio": 0.4962,
+      "output_cosine_median": 0.56697,
+      "output_cosine_min": 0.48423,
+      "relative_l2_median": 0.82213,
+      "projected_full_model_gib": 7.1,
+      "fits_4_5_gib_vram": false,
+      "dense_ms_per_step": 445.69,
+      "basis_once_ms_per_step": 364.04,
+      "wall_speedup_x": 1.22
+    },
+    {
+      "budget": 0.4,
+      "rank_k": 102,
+      "actual_param_ratio": 0.3985,
+      "output_cosine_median": 0.39389,
+      "output_cosine_min": 0.26723,
+      "relative_l2_median": 0.91941,
+      "projected_full_model_gib": 6.3,
+      "fits_4_5_gib_vram": false,
+      "dense_ms_per_step": 456.02,
+      "basis_once_ms_per_step": 279.81,
+      "wall_speedup_x": 1.63
+    }
+  ],
+  "note": "Footprint projection assumes SLBF applies uniformly across 41 layers; cosine measured on layer 0 only. No full-model quality claim."
+}

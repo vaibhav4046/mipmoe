@@ -1,0 +1,218 @@
+{
+  "objectives": [
+    {
+      "name": "task_pass_rate",
+      "direction": "max"
+    },
+    {
+      "name": "single_stream_tok_s",
+      "direction": "max"
+    },
+    {
+      "name": "swarm_aggregate_tok_s",
+      "direction": "max"
+    },
+    {
+      "name": "mean_context_tokens",
+      "direction": "min"
+    }
+  ],
+  "frontier": [
+    {
+      "candidate": "cand_0006_max_tokens-128_pager_budget_tokens-8192",
+      "metrics": {
+        "task_pass_rate": 0.6667,
+        "single_stream_tok_s": 1.707,
+        "swarm_aggregate_tok_s": 1.507,
+        "mean_context_tokens": 82.0
+      }
+    },
+    {
+      "candidate": "cand_0010_pager_budget_tokens-16384_routing-psr",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 1.639,
+        "swarm_aggregate_tok_s": 1.53,
+        "mean_context_tokens": 82.0
+      }
+    },
+    {
+      "candidate": "cand_0011_pager_budget_tokens-2048",
+      "metrics": {
+        "task_pass_rate": 0.6667,
+        "single_stream_tok_s": 1.671,
+        "swarm_aggregate_tok_s": 1.516,
+        "mean_context_tokens": 82.0
+      }
+    },
+    {
+      "candidate": "cand_0012_pager_budget_tokens-4096",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 1.618,
+        "swarm_aggregate_tok_s": 1.603,
+        "mean_context_tokens": 82.0
+      }
+    },
+    {
+      "candidate": "cand_0015_backend-mantissa",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 1.761,
+        "swarm_aggregate_tok_s": 1.477,
+        "mean_context_tokens": 82.0
+      }
+    }
+  ],
+  "dropped": [
+    {
+      "candidate": "cand_0000_baseline",
+      "reason": "gate ram_gib failed (value=14.683)"
+    },
+    {
+      "candidate": "cand_0001_backend-polystrata_pager_budget_tokens-4096",
+      "reason": "gate ram_gib failed (value=14.941)"
+    },
+    {
+      "candidate": "cand_0002_max_tokens-64_pager_budget_tokens-16384",
+      "reason": "gate ram_gib failed (value=14.534)"
+    },
+    {
+      "candidate": "cand_0003_backend-mantissa_pager_budget_tokens-8192",
+      "reason": "dominated by cand_0006_max_tokens-128_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0004_max_tokens-64_pager_budget_tokens-16384",
+      "reason": "dominated by cand_0006_max_tokens-128_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0005_backend-mantissa_pager_budget_tokens-4096",
+      "reason": "dominated by cand_0003_backend-mantissa_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0007_backend-mantissa_pager_budget_tokens-4096",
+      "reason": "dominated by cand_0015_backend-mantissa"
+    },
+    {
+      "candidate": "cand_0008_backend-mantissa_swarm_slots-8",
+      "reason": "dominated by cand_0006_max_tokens-128_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0009_max_tokens-64_pager_budget_tokens-16384",
+      "reason": "dominated by cand_0003_backend-mantissa_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0013_backend-mantissa_pager_budget_tokens-8192",
+      "reason": "dominated by cand_0006_max_tokens-128_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0014_max_tokens-64_pager_budget_tokens-8192",
+      "reason": "dominated by cand_0006_max_tokens-128_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0016_swarm_slots-8",
+      "reason": "dominated by cand_0012_pager_budget_tokens-4096"
+    },
+    {
+      "candidate": "cand_0017_max_tokens-64_pager_budget_tokens-16384",
+      "reason": "dominated by cand_0003_backend-mantissa_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0018_backend-mantissa",
+      "reason": "dominated by cand_0006_max_tokens-128_pager_budget_tokens-8192"
+    },
+    {
+      "candidate": "cand_0019_swarm_slots-8",
+      "reason": "dominated by cand_0007_backend-mantissa_pager_budget_tokens-4096"
+    }
+  ],
+  "branches": {
+    "coding_long_horizon": {
+      "candidate": "cand_0015_backend-mantissa",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 1.761,
+        "swarm_aggregate_tok_s": 1.477,
+        "mean_context_tokens": 82.0
+      },
+      "selection": {
+        "pool": "frontier",
+        "order": [
+          "task_pass_rate",
+          "single_stream_tok_s",
+          "mean_context_tokens"
+        ]
+      },
+      "scope": "winner over the gated frontier by the listed metric order; tasks_search.jsonl is not split by workload, so this ranks measured metrics and is not a per-workload measurement",
+      "unverified_gates": [
+        "needle_1m_recall",
+        "ppl_delta_pct"
+      ],
+      "config": {
+        "backend": "mantissa",
+        "max_tokens": 128,
+        "pager_budget_tokens": 16384,
+        "routing": "psr",
+        "swarm_slots": 4
+      }
+    },
+    "research_1m_retrieval": {
+      "candidate": "cand_0012_pager_budget_tokens-4096",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 1.618,
+        "swarm_aggregate_tok_s": 1.603,
+        "mean_context_tokens": 82.0
+      },
+      "selection": {
+        "pool": "frontier",
+        "order": [
+          "task_pass_rate",
+          "swarm_aggregate_tok_s",
+          "mean_context_tokens"
+        ]
+      },
+      "scope": "winner over the gated frontier by the listed metric order; tasks_search.jsonl is not split by workload, so this ranks measured metrics and is not a per-workload measurement",
+      "unverified_gates": [
+        "needle_1m_recall",
+        "ppl_delta_pct"
+      ],
+      "config": {
+        "backend": "polystrata",
+        "max_tokens": 128,
+        "pager_budget_tokens": 4096,
+        "routing": "psr",
+        "swarm_slots": 4
+      }
+    },
+    "chat_fast_tools": {
+      "candidate": "cand_0015_backend-mantissa",
+      "metrics": {
+        "task_pass_rate": 1.0,
+        "single_stream_tok_s": 1.761,
+        "swarm_aggregate_tok_s": 1.477,
+        "mean_context_tokens": 82.0
+      },
+      "selection": {
+        "pool": "frontier",
+        "order": [
+          "single_stream_tok_s",
+          "task_pass_rate",
+          "mean_context_tokens"
+        ]
+      },
+      "scope": "winner over the gated frontier by the listed metric order; tasks_search.jsonl is not split by workload, so this ranks measured metrics and is not a per-workload measurement",
+      "unverified_gates": [
+        "needle_1m_recall",
+        "ppl_delta_pct"
+      ],
+      "config": {
+        "backend": "mantissa",
+        "max_tokens": 128,
+        "pager_budget_tokens": 16384,
+        "routing": "psr",
+        "swarm_slots": 4
+      }
+    }
+  }
+}

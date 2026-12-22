@@ -1,0 +1,9 @@
+{
+  "tag": "moespec_b8",
+  "status": 200,
+  "elapsed_s": 61.81,
+  "completion_tokens": 192,
+  "tok_s": 3.106,
+  "recalled": true,
+  "ram_free_gb": 0.15
+}

@@ -1,0 +1,52 @@
+{
+  "backend": "mantissa",
+  "n_ctx": 1048576,
+  "engine_args": "--pack $MIPMOE_WORK_DIR\\mantissa_pack --native D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf --ple-gguf D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf --spec 2 --prefill auto --expert-cache 64 --max-context 1048576 --kv q4_0 --ple-io direct --ple-inflight 256 --experts-from-gguf auto --adapt-every 1 --adapt-swaps 24 --cuda-loading lazy --vram-reserve-mib 512 --mtp $MIPMOE_WORK_DIR\\mantissa_pack\\mtp --expert-profile $MIPMOE_WORK_DIR\\mantissa_pack\\expert-profile.bin --kv-resident 12288",
+  "server": "tools/mantissa/serve/server.py --engine mantissa --config $MIPMOE_WORK_DIR\\mantissa_bench\\mantissa-1048576.json --port 8088",
+  "request": "four 'Write one short sentence about ...' prompts, max_tokens 32, slot_limit 4, reasoning_effort off (the config's default_effort), temperature 0",
+  "single_stream_reference_tok_s": 8.6,
+  "prompts": [
+    "Write one short sentence about a red fox.",
+    "Write one short sentence about a blue whale.",
+    "Write one short sentence about a tall pine.",
+    "Write one short sentence about a small ant."
+  ],
+  "max_tokens": 32,
+  "slot_limit": 4,
+  "supported": true,
+  "load_s": 42.4,
+  "vram_loaded_mib": 5693,
+  "vram_total_mib": 6144,
+  "wall_s": 11.67,
+  "results": [
+    {
+      "index": 0,
+      "text": "The red fox padded silently through the frost-dusted meadow, its russet coat catching the last amber light of dusk.",
+      "completion_tokens": 26
+    },
+    {
+      "index": 1,
+      "text": "The blue whale, the largest animal ever to have lived, glides silently through the deep ocean, its massive heart pumping gallons of water with every beat.",
+      "completion_tokens": 32
+    },
+    {
+      "index": 2,
+      "text": "The tall pine stood sentinel over the meadow, its dark green boughs heavy with snow.",
+      "completion_tokens": 21
+    },
+    {
+      "index": 3,
+      "text": "The ant carried a crumb three times its size across the sunbaked sidewalk.",
+      "completion_tokens": 18
+    }
+  ],
+  "aggregate": {
+    "n": 4,
+    "wall_s": 11.6684,
+    "aggregate_tok_s": 8.31
+  },
+  "n": 4,
+  "aggregate_tok_s": 8.31,
+  "errors": [],
+  "peak_vram_during_mib": 5693
+}

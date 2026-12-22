@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "index": 0,
+      "text": "A red fox pads silently through the tall grass, ears pricked for the",
+      "completion_tokens": 32
+    },
+    {
+      "index": 1,
+      "text": "The blue whale, the largest animal ever to live, filters tiny krill through its",
+      "completion_tokens": 32
+    },
+    {
+      "index": 2,
+      "text": "",
+      "completion_tokens": 32
+    },
+    {
+      "index": 3,
+      "text": "The tiny ant shouldered a crumb twice its size and",
+      "completion_tokens": 32
+    }
+  ],
+  "aggregate": {
+    "n": 4,
+    "wall_s": 43.8803,
+    "aggregate_tok_s": 2.92
+  }
+}

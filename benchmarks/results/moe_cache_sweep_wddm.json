@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-05T00:48:15",
+  "source": "live llama-server -lv 4 runs (this host)",
+  "baseline_uncached_tok_s": null,
+  "note": "sweep JSON absent until a live run is authorized with llama-server + local GGUF",
+  "results": [
+    {
+      "moe_cache_mib": 2048,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 2.56,
+      "wall_seconds": 17.83,
+      "moe_cache": {
+        "hits": 3331,
+        "misses": 1282,
+        "misses_on_cpu": 271,
+        "hit_rate_pct": 72.21,
+        "mib_uploaded": 910.48,
+        "large_batch_hit_rate_pct": 35.32
+      },
+      "peak_dedicated_vram_mb": 4267,
+      "dedicated_vram_total_mb": 6144,
+      "baseline_shared_gpu_memory_mb": 1255.11,
+      "peak_shared_gpu_memory_mb": 1255.11,
+      "shared_gpu_memory_growth_mb": 0.0,
+      "spillover_risk": false,
+      "spillover_evidence": "Dedicated VRAM vs safe cap (nvidia-smi) plus Windows 'GPU Adapter Memory\\Shared Usage' counter delta; no Task Manager reading required",
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache2048_share0.5.log",
+      "slower_than_uncached": false
+    }
+  ]
+}

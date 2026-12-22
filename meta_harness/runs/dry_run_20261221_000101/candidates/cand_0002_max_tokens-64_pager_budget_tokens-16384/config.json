@@ -1,0 +1,7 @@
+{
+  "backend": "llama",
+  "max_tokens": 64,
+  "pager_budget_tokens": 16384,
+  "routing": "none",
+  "swarm_slots": 4
+}

@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "index": 0,
+      "text": "A red fox slips through the frost-t",
+      "completion_tokens": 32
+    },
+    {
+      "index": 1,
+      "text": "The blue whale, the largest animal that has ever lived, filters tiny",
+      "completion_tokens": 32
+    },
+    {
+      "index": 2,
+      "text": "The tall pine stood straight against the sky, its branches heavy with",
+      "completion_tokens": 32
+    },
+    {
+      "index": 3,
+      "text": "A tiny ant shouldered a crumb of bread twice its size and marched home",
+      "completion_tokens": 32
+    }
+  ],
+  "aggregate": {
+    "n": 4,
+    "wall_s": 84.6817,
+    "aggregate_tok_s": 1.51
+  }
+}

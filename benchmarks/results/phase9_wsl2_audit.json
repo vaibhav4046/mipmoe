@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-12-12",
+  "default_distro": "OmniRushBox (STOPPED, broken disk: D:\\wsl\\OmniRushBox\\ext4.vhdx not found)",
+  "distros": ["OmniRushBox (stopped)", "Ubuntu-24.04 (stopped)"],
+  "gpu_via_ubuntu": "NVIDIA GeForce RTX 3050, 6144 MiB, driver 620.73.04, CUDA UMD 13.5",
+  "wsl_kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "wsl2_ram_total_gib": 2.8,
+  "wsl2_ram_free_gib": 1.9,
+  "wsl2_swap_gib": 1.0,
+  "wsl2_cpus": 4,
+  "active_wslconfig": {"memory": "3GB", "processors": 4, "autoMemoryReclaim": "gradual"},
+  "ram_cap_ok": false,
+  "ram_cap_issue": "Active 3 GB cap is far below recommended 12 GB; cannot hold 11.06 GiB shard nor 21.79 GiB total GGUF. Must be raised manually before any live 35B run.",
+  "nvcc_inside_wsl2": false,
+  "model_shards": [
+    {"path": "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf", "bytes": 11876524128},
+    {"path": "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf", "bytes": 11520258240}
+  ],
+  "total_model_gib": 21.79,
+  "recommended_config": "configs/wslconfig.recommended",
+  "action": "Write recommended config only. Active .wslconfig NOT modified (outside project scope)."
+}

@@ -1,0 +1,82 @@
+{
+  "branch": "research_1m_retrieval",
+  "round_dir": "meta_harness/round_004",
+  "stages": {
+    "frame": {
+      "branch": "research_1m_retrieval",
+      "routed_branch": "research_1m_retrieval",
+      "routing_matches": true,
+      "rule": "research_score 5 >= 2 and coding_score 0 did not win",
+      "config_source": "pareto.json:branches.research_1m_retrieval",
+      "fallback_reason": null,
+      "parent": "cand_0012_pager_budget_tokens-4096",
+      "parent_config": {
+        "backend": "polystrata",
+        "max_tokens": 128,
+        "pager_budget_tokens": 4096,
+        "routing": "psr",
+        "swarm_slots": 4
+      }
+    },
+    "observe": {
+      "parent": "cand_0012_pager_budget_tokens-4096",
+      "trace_files": [
+        "meta_harness/candidates/cand_0012_pager_budget_tokens-4096/traces/task_t1_fifth_line.jsonl",
+        "meta_harness/candidates/cand_0012_pager_budget_tokens-4096/traces/task_t2_count_ab.jsonl",
+        "meta_harness/candidates/cand_0012_pager_budget_tokens-4096/traces/task_t3_off_by_one.jsonl"
+      ],
+      "trace_lines_read": 12,
+      "all_trace_lines_read": 244,
+      "request_lines": 9,
+      "failed_tasks": 0,
+      "truncated_requests": 2
+    },
+    "define": {
+      "hypothesis": "pager_budget_tokens 4096 -> 8192 changes the context/engine cost for the research_1m_retrieval workload.",
+      "prediction": "mean_context_tokens or throughput moves beyond +/-20%; task_pass_rate does not fall.",
+      "objectives": [
+        "task_pass_rate",
+        "swarm_aggregate_tok_s",
+        "mean_context_tokens"
+      ],
+      "edit_budget": 1,
+      "noise_band_pct": 20.0,
+      "repeats": 3
+    },
+    "design": {
+      "parent": "cand_0012_pager_budget_tokens-4096",
+      "mutation": {
+        "pager_budget_tokens": 8192
+      },
+      "config": {
+        "backend": "polystrata",
+        "max_tokens": 128,
+        "pager_budget_tokens": 8192,
+        "routing": "psr",
+        "swarm_slots": 4
+      },
+      "edit_count": 1,
+      "within_edit_budget": true
+    },
+    "run": {
+      "preflight": {
+        "free_ram_gib": 3.609,
+        "pagefile_used_mib": 7491.2,
+        "gpu_mem_mib": 0.0,
+        "gpu_temp_c": 60.25
+      },
+      "status": "blocked",
+      "reason": "BLOCKED: free RAM 3.61 GiB < 8 GiB floor for a real server"
+    },
+    "analyze": {
+      "status": "skipped",
+      "reason": "blocked"
+    },
+    "evolve": {
+      "status": "skipped",
+      "reason": "blocked"
+    }
+  },
+  "verdict": null,
+  "status": "blocked"
+}

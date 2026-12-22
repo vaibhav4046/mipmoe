@@ -1,0 +1,9 @@
+{
+  "tag": "idx_timing_on",
+  "status": 200,
+  "elapsed_s": 47.69,
+  "completion_tokens": 156,
+  "tok_s": 3.271,
+  "recalled": true,
+  "ram_free_gb": 0.66
+}

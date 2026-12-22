@@ -1,0 +1,11 @@
+{
+  "tag": "baseline_clean",
+  "max_tokens": 256,
+  "completion_tokens": 256,
+  "elapsed_s": 110.89,
+  "tok_s": 2.309,
+  "sanity": {
+    "nonempty": true,
+    "chars": 863
+  }
+}

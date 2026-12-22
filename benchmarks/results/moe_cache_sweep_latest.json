@@ -1,0 +1,263 @@
+{
+  "generated_at": "2026-12-05T00:47:13",
+  "source": "parsed from actual llama-server -lv 4 logs on this host",
+  "baseline_uncached_tok_s": 4.82,
+  "configurations": 17,
+  "note": "VRAM/Shared Usage was not polled during this interrupted run",
+  "results": [
+    {
+      "moe_cache_mib": 0,
+      "cpu_share": 0.0,
+      "tok_s_from_log": 4.82,
+      "moe_cache": null,
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache0_share0.0.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": false
+    },
+    {
+      "moe_cache_mib": 0,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 2.95,
+      "moe_cache": null,
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache0_share0.5.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": false
+    },
+    {
+      "moe_cache_mib": 0,
+      "cpu_share": 0.75,
+      "tok_s_from_log": 3.48,
+      "moe_cache": null,
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache0_share0.75.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": false
+    },
+    {
+      "moe_cache_mib": 0,
+      "cpu_share": 0.95,
+      "tok_s_from_log": 3.42,
+      "moe_cache": null,
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache0_share0.95.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": false
+    },
+    {
+      "moe_cache_mib": 1024,
+      "cpu_share": 0.0,
+      "tok_s_from_log": 2.04,
+      "moe_cache": {
+        "hits": 13478,
+        "misses": 6258,
+        "misses_on_cpu": 0,
+        "hit_rate_pct": 68.29,
+        "mib_uploaded": 5523.39,
+        "large_batch_hit_rate_pct": 14.95
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache1024_share0.0.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 1024,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 1.61,
+      "moe_cache": {
+        "hits": 12656,
+        "misses": 7075,
+        "misses_on_cpu": 3209,
+        "hit_rate_pct": 64.14,
+        "mib_uploaded": 3416.8,
+        "large_batch_hit_rate_pct": 25.41
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache1024_share0.5.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 1024,
+      "cpu_share": 0.75,
+      "tok_s_from_log": 1.57,
+      "moe_cache": {
+        "hits": 11559,
+        "misses": 8174,
+        "misses_on_cpu": 5637,
+        "hit_rate_pct": 58.58,
+        "mib_uploaded": 2239.12,
+        "large_batch_hit_rate_pct": 26.36
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache1024_share0.75.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 1024,
+      "cpu_share": 0.95,
+      "tok_s_from_log": 1.71,
+      "moe_cache": {
+        "hits": 8083,
+        "misses": 11645,
+        "misses_on_cpu": 10435,
+        "hit_rate_pct": 40.97,
+        "mib_uploaded": 1060.33,
+        "large_batch_hit_rate_pct": 27.68
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache1024_share0.95.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 2048,
+      "cpu_share": 0.0,
+      "tok_s_from_log": 1.55,
+      "moe_cache": {
+        "hits": 12856,
+        "misses": 2509,
+        "misses_on_cpu": 0,
+        "hit_rate_pct": 83.67,
+        "mib_uploaded": 2276.8,
+        "large_batch_hit_rate_pct": 35.32
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache2048_share0.0.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 2048,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 1.52,
+      "moe_cache": {
+        "hits": 12341,
+        "misses": 3024,
+        "misses_on_cpu": 1143,
+        "hit_rate_pct": 80.32,
+        "mib_uploaded": 1699.37,
+        "large_batch_hit_rate_pct": 35.32
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache2048_share0.5.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 2048,
+      "cpu_share": 0.75,
+      "tok_s_from_log": 1.34,
+      "moe_cache": {
+        "hits": 11822,
+        "misses": 3543,
+        "misses_on_cpu": 2104,
+        "hit_rate_pct": 76.94,
+        "mib_uploaded": 1297.63,
+        "large_batch_hit_rate_pct": 35.32
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache2048_share0.75.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 2048,
+      "cpu_share": 0.95,
+      "tok_s_from_log": 1.42,
+      "moe_cache": {
+        "hits": 10902,
+        "misses": 4463,
+        "misses_on_cpu": 3538,
+        "hit_rate_pct": 70.95,
+        "mib_uploaded": 828.77,
+        "large_batch_hit_rate_pct": 35.32
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache2048_share0.95.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 3072,
+      "cpu_share": 0.0,
+      "tok_s_from_log": 1.79,
+      "moe_cache": {
+        "hits": 5359,
+        "misses": 662,
+        "misses_on_cpu": 0,
+        "hit_rate_pct": 89.01,
+        "mib_uploaded": 657.64,
+        "large_batch_hit_rate_pct": 34.02
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache3072_share0.0.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 3072,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 1.73,
+      "moe_cache": {
+        "hits": 5359,
+        "misses": 662,
+        "misses_on_cpu": 0,
+        "hit_rate_pct": 89.01,
+        "mib_uploaded": 657.64,
+        "large_batch_hit_rate_pct": 34.02
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache3072_share0.5.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 3072,
+      "cpu_share": 0.75,
+      "tok_s_from_log": null,
+      "moe_cache": null,
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache3072_share0.75.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": true,
+      "slower_than_uncached": false
+    },
+    {
+      "moe_cache_mib": 512,
+      "cpu_share": 0.0,
+      "tok_s_from_log": 1.41,
+      "moe_cache": {
+        "hits": 5186,
+        "misses": 4462,
+        "misses_on_cpu": 0,
+        "hit_rate_pct": 53.75,
+        "mib_uploaded": 3934.42,
+        "large_batch_hit_rate_pct": 5.09
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache512_share0.0.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 512,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 2.19,
+      "moe_cache": {
+        "hits": 4889,
+        "misses": 4763,
+        "misses_on_cpu": 2101,
+        "hit_rate_pct": 50.65,
+        "mib_uploaded": 2348.52,
+        "large_batch_hit_rate_pct": 9.61
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache512_share0.5.log",
+      "vram_telemetry": "not recorded in this run; see WDDM validation JSON",
+      "incomplete": false,
+      "slower_than_uncached": true
+    }
+  ]
+}

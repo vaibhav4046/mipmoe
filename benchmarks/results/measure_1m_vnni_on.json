@@ -1,0 +1,9 @@
+{
+  "tag": "vnni_on",
+  "status": 200,
+  "elapsed_s": 129.47,
+  "completion_tokens": 156,
+  "tok_s": 1.205,
+  "recalled": true,
+  "ram_free_gb": 0.18
+}

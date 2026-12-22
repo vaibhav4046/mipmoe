@@ -1,0 +1,51 @@
+{
+  "generated_at": "2026-12-17T19:44:31",
+  "vram_spillover_cap_mib": 5734.4,
+  "models": [
+    "D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf"
+  ],
+  "runs": [
+    {
+      "engine": "llama-server",
+      "model": "D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf",
+      "ctx": 4096,
+      "kv_type": "q4_0",
+      "spec_type": "none",
+      "spec_draft_n_max": 3,
+      "error": null,
+      "prompt_tokens": 254,
+      "completion_tokens": 128,
+      "ttft_s": 1.397,
+      "decode_wall_s": 4.2089,
+      "total_wall_s": 5.606,
+      "wall_decode_tok_s": 30.412,
+      "server_prompt_tok_s": 242.8,
+      "server_decode_tok_s": 30.17,
+      "draft_acceptance": null,
+      "offloaded_layers": "42/42",
+      "cuda_model_buf_mib": 4978.81,
+      "cpu_mapped_bufs_mib": [
+        272.81,
+        10986.57
+      ],
+      "output_chars": 440,
+      "output_head": "#1. Analyze the provided records to identify the highest checksum value. #2. Write a Python snippet to verify the checksum logic. #3. Output the summary and the",
+      "telemetry": {
+        "sample_count_10hz": 172,
+        "wddm_sample_count": 21,
+        "peak_dedicated_vram_mib": 5363.0,
+        "peak_dedicated_vram_gib": 5.237,
+        "total_vram_mib": 6144.0,
+        "peak_gpu_util_pct": 100.0,
+        "baseline_shared_gpu_memory_mb": 577.11,
+        "peak_shared_gpu_memory_mb": 613.79,
+        "shared_gpu_memory_growth_mb": 36.68,
+        "peak_ram_used_gb": 13.341,
+        "min_ram_avail_gb": 2.374,
+        "spillover_detected": false,
+        "spillover_reason": "none"
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\reap_Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002_c4096_none_n3_reap96_nographs.log"
+    }
+  ]
+}

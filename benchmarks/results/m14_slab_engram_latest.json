@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-12-16T07:10:11",
+  "source": "MEASURED on this host; seal2 layout from verified seppia constants",
+  "seal2_1m_accounting": {
+    "block_tokens": 16,
+    "blocks_1m": 65536,
+    "per_block_all_heads_bytes": 4928,
+    "bits_per_weight": 2.40625,
+    "cold_1m_kv_gib": 3.008,
+    "active_512_block_slab_mib": 6.016,
+    "vram_slab_mib": 128,
+    "note": "cold 1M KV lives in pinned RAM / NVMe; only the active slab stays in VRAM"
+  },
+  "seal2_roundtrip": {
+    "trials": 16,
+    "block_bytes": 2464,
+    "cosine_k_median": 0.94373,
+    "cosine_v_median": 0.94359,
+    "rmse_k_median": 0.33279,
+    "bits_per_weight": 2.40625
+  },
+  "engram_direct_read": {
+    "reads": 64,
+    "useful_bytes_per_read": 1440,
+    "sector_aligned_fetch_bytes": 1536,
+    "total_mib": 0.094,
+    "mib_per_s": 3.21,
+    "us_per_token_read": 455.78,
+    "hideable_behind_2_layers_ms": 0.4558,
+    "note": "unbuffered O_DIRECT-style reads; hideable if well under a decode step"
+  }
+}

@@ -1,0 +1,3326 @@
+{
+ "rows": [
+  {
+   "at": "2026-12-21T23:11:45",
+   "label": "plain-ncmoe8",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "8"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 35.68,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 27.9,
+   "same_text_as": null,
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 33.26,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 30.0,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key):\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key, value):\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        if len(self.cache) > self.capacity:\n            # Pop the least recently used item (from the front)\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3, 3)       # evicts"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 35.57,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.0,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv:\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Dave,120.00\n# 6,Bob,50.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 35.84,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 27.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and **pulls back** its transmission rate. This is a self-regulating feedback loop: the sender probes for more bandwidth, hits a bottleneck, backs off, and probes again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals to detect loss:\n\n- **Duplicate ACKs**: When a segment is lost, the receiver still sends ACKs for the same sequence number. After receiving **3 duplicate ACKs**, the sender triggers a **Fast Retransmit** without waiting for the RTO timer.\n- **Retransmission Timeout (RTO)**: If no ACKs arrive within the expected round-trip time, the sender assumes the segment is lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP doesn't send data at a fixed rate. Instead, it maintains a **con congestion window** that limits how many bytes can be in flight at once. The window grows when the network can handle more data and shrinks when it can't.\n\n---\n\n## How cwnd React"
+    },
+    "math": {
+     "tokens": 220,
+     "decode_tok_s": 35.79,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 27.8,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **\n| **\n| **\n\n## **Step-by-Step Solution**\n\n### **Step 1: Find the Net Rate**\n\nNet rate = Fill rate \u2212 Drain rate\n\nNet rate = 12 \u2212 5 = **7 litres per minute**\n\n### **Step 2: Find the Remaining Amount**\n\nRemaining = Capacity \u2212 Current\n\nRemaining = 350 \u2212 70 = **280 litres**\n\n### **Step 3: Calculate the Time**\n\nTime = Remaining \ufffd Net rate\n\nTime = 280 \ufffd 7 = **40 minutes**\n\n### **Step 4: Verification**\n\nAfter 40 minutes:\n\n70 + (7 \u00d7 40) = 70 + 280 = **350 litres** \u2713\n\n### **Final Answer**\n\nThe tank will be full in **40 minutes**.\n\n---\n\nWould you like me to add a visual timeline or a code snippet to verify this?"
+    }
+   },
+   "pagefile_delta_mib": -21.0,
+   "telemetry": {
+    "sample_count_10hz": 459,
+    "wddm_sample_count": 48,
+    "peak_dedicated_vram_mib": 5607.0,
+    "peak_dedicated_vram_gib": 5.476,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 628.4,
+    "peak_shared_gpu_memory_mb": 722.37,
+    "shared_gpu_memory_growth_mb": 93.97,
+    "peak_ram_used_gb": 14.801,
+    "min_ram_avail_gb": 0.914,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 94.0 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:12:39",
+   "label": "dflash2-q4-ncmoe10-n7",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "7"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 39.665,
+   "tokens_per_pass_median": 4.15,
+   "ms_per_pass_median": 103.6,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 52.79,
+     "drafted": 320,
+     "accepted": 209,
+     "tokens_per_pass": 5.45,
+     "ms_per_pass": 102.8,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # 1\n    lru.put(3, "
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 42.32,
+     "drafted": 384,
+     "accepted": 199,
+     "tokens_per_pass": 4.49,
+     "ms_per_pass": 105.7,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_5_customers(filepath):\n    \"\"\"Read a CSV of orders and return the top 5 customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline='') as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row['customer']] += float(row['amount'])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:5]]\n```\n\n**How it works:**\n\n1. **`csv.DictReader`** parses the CSV and gives each row as a dict with keys `id`, `customer`, `amount`.\n2. **`defaultdict(float)`** accumulates totals per customer \u2014 no need to check if a key exists first.\n3. **`sorted(..., reverse=True)`** ranks customers by their total amount.\n4. **Slicing `[:5]`** returns the top 5.\n\n**Example usage:**\n\n```python\n# orders.csv:\n# id,customer,amount\n# 1,Alice,150."
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 23.7,
+     "drafted": 702,
+     "accepted": 153,
+     "tokens_per_pass": 2.49,
+     "ms_per_pass": 104.4,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment is lost, the sender assumes the path is too full and backs off its transmission rate. This is a self-regulating feedback loop built into the protocol itself.\n\n## How Loss Is Detected\n\nTCP uses two primary mechanisms to notice loss:\n\n- **Timeout (RTO):** The sender starts a retransmission timer when a segment is sent. If the ACK doesn't arrive before the timer expires, the segment is considered lost.\n- **Triple duplicate ACKs:** When the receiver gets the same sequence number three times in a row (because a segment was lost but subsequent segments arrived out of order), it sends a duplicate ACK immediately. The sender interprets three duplicate ACKs as a loss signal without waiting for a timeout.\n\n## The Congestion Window (cwnd)\n\nTCP doesn't send data at a fixed rate. Instead it maintains a congestion window, which is the maximum amount of unacknowledged data it can have in flight at once. Think of it as a bucket of bytes: the sender fills the bucket, waits for ACKs to empty it, and refills.\n\n- **Slow"
+    },
+    "math": {
+     "tokens": 236,
+     "decode_tok_s": 37.01,
+     "drafted": 427,
+     "accepted": 174,
+     "tokens_per_pass": 3.81,
+     "ms_per_pass": 102.4,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **|\n| - Filling rate: 12 litres/min\n| - Draining rate: 5 litres/min\n| - Tank capacity: 350 litres\n| - Starting volume: 70 litres\n| ##\n\n## **Step-by-Step Solution**\n\n### **Step 1: Find the Net Rate**\n\nNet rate = Filling rate \u2212 Draining rate\n\nNet rate = 12 \u2212 5 = **7 litres/min**\n\n### **Step 2: Find the Amount to Fill**\n\nAmount needed = Capacity \u2212 Starting volume\n\nAmount needed = 350 \u2212 70 = **280 litres**\n\n### **Step 3: Calculate the Time**\n\nTime = Amount needed \ufffd Net rate\n\nTime = 280 \ufffd 7 = **40 minutes**\n\n## **Verification**\n\n| |\n| ||\n| ||\n| ||\n\n## **Answer**\n\nThe tank will be full in **40 minutes**.\n\n---\n\nWould you want a Python script to verify this?"
+    }
+   },
+   "pagefile_delta_mib": 146.5,
+   "telemetry": {
+    "sample_count_10hz": 370,
+    "wddm_sample_count": 39,
+    "peak_dedicated_vram_mib": 5875.0,
+    "peak_dedicated_vram_gib": 5.737,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 99.0,
+    "baseline_shared_gpu_memory_mb": 618.65,
+    "peak_shared_gpu_memory_mb": 727.4,
+    "shared_gpu_memory_growth_mb": 108.75,
+    "peak_ram_used_gb": 14.939,
+    "min_ram_avail_gb": 0.776,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5875.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:13:19",
+   "label": "dflash2-q4-ncmoe10-n4",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 50.16,
+   "tokens_per_pass_median": 3.65,
+   "ms_per_pass_median": 72.0,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 56.57,
+     "drafted": 248,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 71.6,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3,"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 55.9,
+     "drafted": 245,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 72.4,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Bob,120.00\n# 6,Dave,90.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```\n\n"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 33.46,
+     "drafted": 421,
+     "accepted": 149,
+     "tokens_per_pass": 2.39,
+     "ms_per_pass": 71.2,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and backs off \u2014 reducing its transmission rate until the network proves itself capable again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals:\n\n- **Duplicate ACKs**: When a receiver receives an out-of-order segment, it sends a duplicate ACK for the segment it expects next. After **3 duplicate ACKs**, the sender infers loss without a timeout \u2014 this is \"Fast Retransmit.\"\n- **Retransmission Timeout (RTO)**: If no ACK arrives within the RTO window, the sender assumes the segment was lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP maintains a **cwnd** that caps how many bytes can be \"in flight\" at once. It grows during healthy conditions and shrinks on loss.\n\n---\n\n## Phases After Loss\n\n### Slow Start\n- After connection open or after a severe loss event, cwnd starts small (1\u201310 MSS).\n- Each successfully ACKed segment increases cwnd by 1 MSS.\n"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 44.42,
+     "drafted": 311,
+     "accepted": 177,
+     "tokens_per_pass": 3.24,
+     "ms_per_pass": 72.7,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **Parameter | Value |\n| --- | --- |\n| Fill rate | 12 L/min |\n| Drain rate | 5 L/min |\n| Tank capacity | 350 L |\n| Starting volume | 70 L |\n\n##\n\n## **Step-by-Step Solution**\n\n### **Step 1: Calculate the Net Rate**\n\nThe net rate is the difference between the fill rate and the drain rate:\n\n$$\nNet Rate = Fill Rate \u2212 Drain Rate\n$$\n\n$$\nNet Rate = 12 \u2212 5 = 7 L/min\n$$\n\n### **Step 2: Calculate the Remaining Volume**\n\nThe tank starts with 70 litres, so we need to fill the remaining amount:\n\n$$\nRemaining Volume = Capacity \u2212 Starting Volume\n$$\n\n$$\nRemaining Volume = 350 \u2212 70 = 280 L\n$$\n\n### **Step 3: Calculate the Time to Fill**\n\n$$\nTime = Remaining Volume \ufffd Net Rate\n$$\n\n$$\nTime = 280 \ufffd 7 = 40 minutes\n$$\n\n##\n\n## **Final Answer**\n\n|"
+    }
+   },
+   "pagefile_delta_mib": 313.0,
+   "telemetry": {
+    "sample_count_10hz": 315,
+    "wddm_sample_count": 33,
+    "peak_dedicated_vram_mib": 5847.0,
+    "peak_dedicated_vram_gib": 5.71,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 74.0,
+    "baseline_shared_gpu_memory_mb": 611.82,
+    "peak_shared_gpu_memory_mb": 720.78,
+    "shared_gpu_memory_growth_mb": 108.96,
+    "peak_ram_used_gb": 14.331,
+    "min_ram_avail_gb": 1.384,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5847.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:14:02",
+   "label": "dflash2-q4-ncmoe10-n7-p0.5",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-draft-p-min",
+    "0.5"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 43.84,
+   "tokens_per_pass_median": 3.8,
+   "ms_per_pass_median": 86.30000000000001,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 57.7,
+     "drafted": 241,
+     "accepted": 206,
+     "tokens_per_pass": 5.12,
+     "ms_per_pass": 88.4,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # 1\n    lru.put(3, "
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 45.0,
+     "drafted": 291,
+     "accepted": 191,
+     "tokens_per_pass": 3.94,
+     "ms_per_pass": 87.2,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_5_customers(filepath):\n    \"\"\"Read a CSV of orders and return the top 5 customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:5]]\n```\n\n**How it works:**\n\n1. `csv.DictReader` parses the CSV and gives each row as a dict with keys `id`, `customer`, `amount`.\n2. `defaultdict(float)` accumulates totals per customer \u2014 no need to check for key existence.\n3. `sorted` ranks by total amount descending, and slicing `[:5]` grabs the top 5.\n\n**Usage example:**\n\n```python\n# orders.csv\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 30.24,
+     "drafted": 245,
+     "accepted": 134,
+     "tokens_per_pass": 2.1,
+     "ms_per_pass": 69.1,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and backs off \u2014 reducing its transmission rate to give the network room to recover.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals:\n\n- **Duplicate ACKs**: When a segment is lost, the receiver still sends ACKs for the last contiguous byte received. After 3 duplicate ACKs, the sender triggers a **Fast Retransmit** without waiting for the RTO timer.\n- **Retransmission Timeout (RTO)**: If no ACK arrives within the expected round-trip time window, the sender retransmits the unacknowledged segment.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP maintains a **cwnd** that limits how many segments can be \"in flight\" simultaneously. It reacts to loss in two distinct phases:\n\n### 1. Slow Start\n- After connection open or after a timeout, cwnd starts small (1\u201310 MSS).\n- Each successfully ACKed segment grows cwnd by 1 MSS per RTT.\n- On loss, cwnd is"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 42.68,
+     "drafted": 283,
+     "accepted": 186,
+     "tokens_per_pass": 3.66,
+     "ms_per_pass": 85.4,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **|\n| - Filling rate: 12 litres/min\n| - Draining rate: 5 litres/min\n| - Tank capacity: 350 litres\n| - Starting volume: 70 litres\n| ##\n\n## **Step-by-Step Solution**\n\n### **Step 1: Find the Net Rate**\n\nNet rate = Filling rate \u2212 Draining rate\n\nNet rate = 12 \u2212 5 = **7 litres/min**\n\n### **Step 2: Find the Remaining Volume**\n\nRemaining volume = Capacity \u2212 Starting volume\n\nRemaining volume = 350 \u2212 70 = **280 litres**\n\n### **Step 3: Calculate the Time**\n\nTime = Remaining volume \ufffd Net rate\n\nTime = 280 \ufffd 7 = **40 minutes**\n\n## **Verification**\n\n| |\n| - After 40 minutes: 70 + (40 \u00d7 7) = 70 + 280 = **350 litres** \u2713\n| ##\n\n## **Answer**\n\nThe tank will be full in **40 minutes**.\n\n---\n\nWould you want a"
+    }
+   },
+   "pagefile_delta_mib": -37.3,
+   "telemetry": {
+    "sample_count_10hz": 330,
+    "wddm_sample_count": 35,
+    "peak_dedicated_vram_mib": 5875.0,
+    "peak_dedicated_vram_gib": 5.737,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 99.0,
+    "baseline_shared_gpu_memory_mb": 611.8,
+    "peak_shared_gpu_memory_mb": 722.78,
+    "shared_gpu_memory_growth_mb": 110.98,
+    "peak_ram_used_gb": 14.553,
+    "min_ram_avail_gb": 1.161,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5875.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:14:57",
+   "label": "plain-ncmoe10",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 35.195,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 28.299999999999997,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 35.35,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.2,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # 1\n    lru.put(3, "
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 35.61,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.0,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_5_customers(filepath):\n    \"\"\"Read a CSV of orders and return the top 5 customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:5]]\n```\n\n**How it works:**\n\n1. **`csv.DictReader`** parses the CSV and gives each row as a dict with keys `id`, `customer`, `amount`.\n2. **`defaultdict(float)`** accumulates totals per customer \u2014 no need to check if a key exists first.\n3. **`sorted(..., reverse=True)`** ranks by total amount descending.\n4. **`[:5]`** slices to the top 5.\n\n**Usage example:**\n\n```python\n# orders.csv:\n# id,customer,amount\n# 1,Alice,150.0"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 35.04,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.4,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is too full and backs off.\n\n## How Loss Is Detected\n\n- **Duplicate ACKs**: If the receiver sends repeated ACKs for the same sequence number (typically 3 in a row), it signals that a segment was lost out of order. This is a \"fast retransmit\" without waiting for a timeout.\n- **Retransmission Timeout (RTO)**: If an ACK doesn't arrive within the expected round-trip time, the sender assumes the segment is lost and retransmits it.\n\n## The Two-Phase Response\n\nTCP congestion control splits its reaction into two distinct phases depending on how the loss was detected:\n\n### 1. Congestion Avoidance (Slow Start)\n- **On timeout loss**: The sender drops the congestion window (`cwnd`) to 1 Maximum Segment Size (MSS) and enters **Slow Start**. It ramps up linearly, adding 1 MSS per round-trip time until it reaches the previous threshold.\n- **On duplicate ACKs (Fast Retransmit)**: The sender sets `"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 34.87,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.6,
+     "text": "# Tank Filling Problem\n\n## Given Information:\n- **Tank capacity: 350 litres**\n- **Starting volume: 70 litres**\n- **Fill rate: 12 litres/minute**\n- **Drain rate: 5 litres/minute**\n\n## Step-by-Step Solution:\n\n**Step 1: Calculate the net fill rate**\n- Net rate = Fill rate \u2212 Drain rate\n- Net rate = 12 \u2212 5 = **7 litres/minute**\n\n**Step 2: Calculate the amount to fill**\n- Amount needed = Capacity \u2212 Starting volume\n- Amount needed = 350 \u2212 70 = **280 litres**\n\n**Step 3: Calculate the time**\n- Time = Amount needed \ufffd Net rate\n- Time = 280 \ufffd 7 = **40 minutes**\n\n## Answer: The tank will be full in **40 minutes**.\n\n## Verification:\n- Starting volume: 70 litres\n- After 40 minutes: 70 + (40 \u00d7 7) = 70 + 280 = **350 litres** \u2713\n\n---\n\nWould you like me to"
+    }
+   },
+   "pagefile_delta_mib": -15.4,
+   "telemetry": {
+    "sample_count_10hz": 357,
+    "wddm_sample_count": 38,
+    "peak_dedicated_vram_mib": 5401.0,
+    "peak_dedicated_vram_gib": 5.274,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 99.0,
+    "baseline_shared_gpu_memory_mb": 619.52,
+    "peak_shared_gpu_memory_mb": 710.45,
+    "shared_gpu_memory_growth_mb": 90.93,
+    "peak_ram_used_gb": 14.2,
+    "min_ram_avail_gb": 1.515,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 90.9 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:15:49",
+   "label": "dflash2-q4-ncmoe10-n3",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "3"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 46.785,
+   "tokens_per_pass_median": 3.245,
+   "ms_per_pass_median": 66.7,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 52.44,
+     "drafted": 224,
+     "accepted": 180,
+     "tokens_per_pass": 3.37,
+     "ms_per_pass": 64.0,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key):\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key, value):\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        if len(self.cache) > self.capacity:\n            # Pop the least recently used item (from the front)\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3, 3)       # evicts"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 53.7,
+     "drafted": 221,
+     "accepted": 181,
+     "tokens_per_pass": 3.41,
+     "ms_per_pass": 63.3,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv:\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Dave,120.00\n# 6,Eve,90.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 30.6,
+     "drafted": 351,
+     "accepted": 136,
+     "tokens_per_pass": 2.13,
+     "ms_per_pass": 69.4,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## Why Packet Loss Matters\n\nTCP treats packet loss as a signal that the network is congested. When a packet is dropped, it's interpreted as \"the network ran out of buffer space or bandwidth.\" This is the core assumption behind all congestion control algorithms.\n\n---\n\n## The Two-Phase Model (Classic TCP \u2014 Reno)\n\nTCP congestion control uses a **window** \u2014 the number of bytes in flight (unacknowledged data). It has two variables:\n\n- **Congestion Window (cwnd)** \u2014 tracks how much data the sender can put on the wire\n- **Slow-Start Threshold (ssthresh)** \u2014 a ceiling that switches behavior from growth to cautious probing\n\n### Slow Start (the \"fast\" phase)\n\nWhen a connection opens, cwnd starts small (typically 10 segments, or ~14 KB). Each round trip, cwnd grows by 1 segment. This lets the sender probe for available bandwidth.\n\n**What happens on loss:**\n\n1. ssthresh is set to half of the current cwnd (cwnd / 2)\n2. cwnd is reset to 1 segment\n3. The sender enters slow start again\n\nThis is"
+    },
+    "math": {
+     "tokens": 100,
+     "decode_tok_s": 41.13,
+     "drafted": 93,
+     "accepted": 68,
+     "tokens_per_pass": 3.12,
+     "ms_per_pass": 75.2,
+     "text": "# Tank fills at 12 L/min, drains at 5 L/min. Capacity = 350 L, starts at 70 L.\n\n**Net rate:** 12 \u2212 5 = 7 L/min\n\n**Remaining volume:** 350 \u2212 70 = 280 L\n\n**Time to fill:** 280 \ufffd 7 = 40 minutes\n\n**Answer:** The tank is full in **40 minutes.**"
+    }
+   },
+   "pagefile_delta_mib": -16.0,
+   "telemetry": {
+    "sample_count_10hz": 291,
+    "wddm_sample_count": 30,
+    "peak_dedicated_vram_mib": 5865.0,
+    "peak_dedicated_vram_gib": 5.728,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 99.0,
+    "baseline_shared_gpu_memory_mb": 619.5,
+    "peak_shared_gpu_memory_mb": 725.43,
+    "shared_gpu_memory_growth_mb": 105.93,
+    "peak_ram_used_gb": 15.001,
+    "min_ram_avail_gb": 0.714,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5865.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:16:33",
+   "label": "dflash2-q4-ncmoe10-n5",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "5"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 45.22,
+   "tokens_per_pass_median": 4.0,
+   "ms_per_pass_median": 81.7,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 48.43,
+     "drafted": 278,
+     "accepted": 199,
+     "tokens_per_pass": 4.49,
+     "ms_per_pass": 92.4,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3,"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 56.02,
+     "drafted": 276,
+     "accepted": 199,
+     "tokens_per_pass": 4.49,
+     "ms_per_pass": 79.9,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Bob,120.00\n# 6,Dave,90.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```\n\n"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 29.99,
+     "drafted": 521,
+     "accepted": 150,
+     "tokens_per_pass": 2.42,
+     "ms_per_pass": 80.2,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and backs off \u2014 reducing its transmission rate until the network proves itself capable again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals:\n\n- **Duplicate ACKs**: When a receiver receives an out-of-order segment, it sends a duplicate ACK for the segment it expects next. After **3 duplicate ACKs**, the sender infers loss without a timeout \u2014 this is \"Fast Retransmit.\"\n- **Retransmission Timeout (RTO)**: If no ACK arrives within the RTO window, the sender assumes the segment was lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP maintains a **cwnd** that caps how many bytes can be \"in flight\" at once. It grows during healthy conditions and shrinks on loss.\n\n---\n\n## Phases After Loss\n\n### Slow Start\n- After connection open or after a severe loss event, cwnd starts small (1\u201310 MSS).\n- Each successfully ACKed segment increases cwnd by 1 MSS.\n"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 42.01,
+     "drafted": 358,
+     "accepted": 183,
+     "tokens_per_pass": 3.51,
+     "ms_per_pass": 83.2,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **Parameter | Value |\n| --- | --- |\n| Fill rate | 12 L/min |\n| Drain rate | 5 L/min |\n| Tank capacity | 350 L |\n| Starting volume | 70 L |\n\n##\n\n## **Step-by-Step Solution**\n\n### **Step 1: Calculate the Net Rate**\n\nThe net rate is the difference between the fill rate and the drain rate:\n\n$$\nNet Rate = Fill Rate \u2212 Drain Rate\n$$\n\n$$\nNet Rate = 12 \u2212 5 = 7 L/min\n$$\n\n### **Step 2: Calculate the Remaining Volume**\n\nThe tank starts with 70 litres, so we need to fill the remaining amount:\n\n$$\nRemaining Volume = Capacity \u2212 Starting Volume\n$$\n\n$$\nRemaining Volume = 350 \u2212 70 = 280 L\n$$\n\n### **Step 3: Calculate the Time to Fill**\n\n$$\nTime = Remaining Volume \ufffd Net Rate\n$$\n\n$$\nTime = 280 \ufffd 7 = 40 minutes\n$$\n\n##\n\n## **Final Answer**\n\n|"
+    }
+   },
+   "pagefile_delta_mib": -36.4,
+   "telemetry": {
+    "sample_count_10hz": 335,
+    "wddm_sample_count": 36,
+    "peak_dedicated_vram_mib": 5849.0,
+    "peak_dedicated_vram_gib": 5.712,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 75.0,
+    "baseline_shared_gpu_memory_mb": 613.5,
+    "peak_shared_gpu_memory_mb": 796.88,
+    "shared_gpu_memory_growth_mb": 183.38,
+    "peak_ram_used_gb": 14.893,
+    "min_ram_avail_gb": 0.821,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5849.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:17:28",
+   "label": "ngram+dflash2-q4-ncmoe10-n4",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "ngram-mod,draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 35.515,
+   "tokens_per_pass_median": 3.65,
+   "ms_per_pass_median": 108.75,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 34.04,
+     "drafted": 248,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 118.9,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3,"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 41.05,
+     "drafted": 245,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 98.6,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Bob,120.00\n# 6,Dave,90.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```\n\n"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 19.41,
+     "drafted": 421,
+     "accepted": 149,
+     "tokens_per_pass": 2.39,
+     "ms_per_pass": 122.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and backs off \u2014 reducing its transmission rate until the network proves itself capable again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals:\n\n- **Duplicate ACKs**: When a receiver receives an out-of-order segment, it sends a duplicate ACK for the segment it expects next. After **3 duplicate ACKs**, the sender infers loss without a timeout \u2014 this is \"Fast Retransmit.\"\n- **Retransmission Timeout (RTO)**: If no ACK arrives within the RTO window, the sender assumes the segment was lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP maintains a **cwnd** that caps how many bytes can be \"in flight\" at once. It grows during healthy conditions and shrinks on loss.\n\n---\n\n## Phases After Loss\n\n### Slow Start\n- After connection open or after a severe loss event, cwnd starts small (1\u201310 MSS).\n- Each successfully ACKed segment increases cwnd by 1 MSS.\n"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 36.99,
+     "drafted": 311,
+     "accepted": 177,
+     "tokens_per_pass": 3.24,
+     "ms_per_pass": 87.3,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **Parameter | Value |\n| --- | --- |\n| Fill rate | 12 L/min |\n| Drain rate | 5 L/min |\n| Tank capacity | 350 L |\n| Starting volume | 70 L |\n\n##\n\n## **Step-by-Step Solution**\n\n### **Step 1: Calculate the Net Rate**\n\nThe net rate is the difference between the fill rate and the drain rate:\n\n$$\nNet Rate = Fill Rate \u2212 Drain Rate\n$$\n\n$$\nNet Rate = 12 \u2212 5 = 7 L/min\n$$\n\n### **Step 2: Calculate the Remaining Volume**\n\nThe tank starts with 70 litres, so we need to fill the remaining amount:\n\n$$\nRemaining Volume = Capacity \u2212 Starting Volume\n$$\n\n$$\nRemaining Volume = 350 \u2212 70 = 280 L\n$$\n\n### **Step 3: Calculate the Time to Fill**\n\n$$\nTime = Remaining Volume \ufffd Net Rate\n$$\n\n$$\nTime = 280 \ufffd 7 = 40 minutes\n$$\n\n##\n\n## **Final Answer**\n\n|"
+    }
+   },
+   "pagefile_delta_mib": 189.9,
+   "telemetry": {
+    "sample_count_10hz": 438,
+    "wddm_sample_count": 46,
+    "peak_dedicated_vram_mib": 5969.0,
+    "peak_dedicated_vram_gib": 5.829,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 71.0,
+    "baseline_shared_gpu_memory_mb": 613.46,
+    "peak_shared_gpu_memory_mb": 723.82,
+    "shared_gpu_memory_growth_mb": 110.36,
+    "peak_ram_used_gb": 15.226,
+    "min_ram_avail_gb": 0.488,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5969.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:19:59",
+   "label": "plain-ncmoe8",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "8"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 30.815,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 32.3,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 23.72,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 42.0,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key):\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key, value):\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        if len(self.cache) > self.capacity:\n            # Pop the least recently used item (from the front)\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3, 3)       # evicts"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 30.17,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 33.0,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv:\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Dave,120.00\n# 6,Bob,50.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 34.23,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 29.1,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and **pulls back** its transmission rate. This is a self-regulating feedback loop: the sender probes for more bandwidth, hits a bottleneck, backs off, and probes again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals to detect loss:\n\n- **Duplicate ACKs**: When a segment is lost, the receiver still sends ACKs for the same sequence number. After receiving **3 duplicate ACKs**, the sender triggers a **Fast Retransmit** without waiting for the RTO timer.\n- **Retransmission Timeout (RTO)**: If no ACKs arrive within the expected round-trip time, the sender assumes the segment is lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP doesn't send data at a fixed rate. Instead, it maintains a **con congestion window** that limits how many bytes can be in flight at once. The window grows when the network can handle more data and shrinks when it can't.\n\n---\n\n## How cwnd React"
+    },
+    "math": {
+     "tokens": 220,
+     "decode_tok_s": 31.46,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 31.6,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **\n| **\n| **\n\n## **Step-by-Step Solution**\n\n### **Step 1: Find the Net Rate**\n\nNet rate = Fill rate \u2212 Drain rate\n\nNet rate = 12 \u2212 5 = **7 litres per minute**\n\n### **Step 2: Find the Remaining Amount**\n\nRemaining = Capacity \u2212 Current\n\nRemaining = 350 \u2212 70 = **280 litres**\n\n### **Step 3: Calculate the Time**\n\nTime = Remaining \ufffd Net rate\n\nTime = 280 \ufffd 7 = **40 minutes**\n\n### **Step 4: Verification**\n\nAfter 40 minutes:\n\n70 + (7 \u00d7 40) = 70 + 280 = **350 litres** \u2713\n\n### **Final Answer**\n\nThe tank will be full in **40 minutes**.\n\n---\n\nWould you like me to add a visual timeline or a code snippet to verify this?"
+    }
+   },
+   "pagefile_delta_mib": 268.3,
+   "telemetry": {
+    "sample_count_10hz": 505,
+    "wddm_sample_count": 53,
+    "peak_dedicated_vram_mib": 5607.0,
+    "peak_dedicated_vram_gib": 5.476,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 98.0,
+    "baseline_shared_gpu_memory_mb": 718.87,
+    "peak_shared_gpu_memory_mb": 912.99,
+    "shared_gpu_memory_growth_mb": 194.12,
+    "peak_ram_used_gb": 15.377,
+    "min_ram_avail_gb": 0.337,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 194.1 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:21:12",
+   "label": "dflash2-q4-ncmoe10-n4",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 35.82,
+   "tokens_per_pass_median": 3.65,
+   "ms_per_pass_median": 88.55,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 42.68,
+     "drafted": 248,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 94.8,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3,"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 51.1,
+     "drafted": 245,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 79.2,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Bob,120.00\n# 6,Dave,90.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```\n\n"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 28.96,
+     "drafted": 421,
+     "accepted": 149,
+     "tokens_per_pass": 2.39,
+     "ms_per_pass": 82.3,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and backs off \u2014 reducing its transmission rate until the network proves itself capable again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals:\n\n- **Duplicate ACKs**: When a receiver receives an out-of-order segment, it sends a duplicate ACK for the segment it expects next. After **3 duplicate ACKs**, the sender infers loss without a timeout \u2014 this is \"Fast Retransmit.\"\n- **Retransmission Timeout (RTO)**: If no ACK arrives within the RTO window, the sender assumes the segment was lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP maintains a **cwnd** that caps how many bytes can be \"in flight\" at once. It grows during healthy conditions and shrinks on loss.\n\n---\n\n## Phases After Loss\n\n### Slow Start\n- After connection open or after a severe loss event, cwnd starts small (1\u201310 MSS).\n- Each successfully ACKed segment increases cwnd by 1 MSS.\n"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 9.91,
+     "drafted": 311,
+     "accepted": 177,
+     "tokens_per_pass": 3.24,
+     "ms_per_pass": 325.8,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **Parameter | Value |\n| --- | --- |\n| Fill rate | 12 L/min |\n| Drain rate | 5 L/min |\n| Tank capacity | 350 L |\n| Starting volume | 70 L |\n\n##\n\n## **Step-by-Step Solution**\n\n### **Step 1: Calculate the Net Rate**\n\nThe net rate is the difference between the fill rate and the drain rate:\n\n$$\nNet Rate = Fill Rate \u2212 Drain Rate\n$$\n\n$$\nNet Rate = 12 \u2212 5 = 7 L/min\n$$\n\n### **Step 2: Calculate the Remaining Volume**\n\nThe tank starts with 70 litres, so we need to fill the remaining amount:\n\n$$\nRemaining Volume = Capacity \u2212 Starting Volume\n$$\n\n$$\nRemaining Volume = 350 \u2212 70 = 280 L\n$$\n\n### **Step 3: Calculate the Time to Fill**\n\n$$\nTime = Remaining Volume \ufffd Net Rate\n$$\n\n$$\nTime = 280 \ufffd 7 = 40 minutes\n$$\n\n##\n\n## **Final Answer**\n\n|"
+    }
+   },
+   "pagefile_delta_mib": 504.8,
+   "telemetry": {
+    "sample_count_10hz": 596,
+    "wddm_sample_count": 64,
+    "peak_dedicated_vram_mib": 5869.0,
+    "peak_dedicated_vram_gib": 5.731,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 742.39,
+    "peak_shared_gpu_memory_mb": 965.31,
+    "shared_gpu_memory_growth_mb": 222.92,
+    "peak_ram_used_gb": 15.548,
+    "min_ram_avail_gb": 0.167,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5869.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:22:08",
+   "label": "plain-ncmoe8",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "8"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 32.685,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 30.45,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 30.87,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 32.3,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key):\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key, value):\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        if len(self.cache) > self.capacity:\n            # Pop the least recently used item (from the front)\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3, 3)       # evicts"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 33.39,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 29.8,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv:\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Dave,120.00\n# 6,Bob,50.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 33.28,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 29.9,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and **pulls back** its transmission rate. This is a self-regulating feedback loop: the sender probes for more bandwidth, hits a bottleneck, backs off, and probes again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals to detect loss:\n\n- **Duplicate ACKs**: When a segment is lost, the receiver still sends ACKs for the same sequence number. After receiving **3 duplicate ACKs**, the sender triggers a **Fast Retransmit** without waiting for the RTO timer.\n- **Retransmission Timeout (RTO)**: If no ACKs arrive within the expected round-trip time, the sender assumes the segment is lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP doesn't send data at a fixed rate. Instead, it maintains a **con congestion window** that limits how many bytes can be in flight at once. The window grows when the network can handle more data and shrinks when it can't.\n\n---\n\n## How cwnd React"
+    },
+    "math": {
+     "tokens": 220,
+     "decode_tok_s": 32.09,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 31.0,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **\n| **\n| **\n\n## **Step-by-Step Solution**\n\n### **Step 1: Find the Net Rate**\n\nNet rate = Fill rate \u2212 Drain rate\n\nNet rate = 12 \u2212 5 = **7 litres per minute**\n\n### **Step 2: Find the Remaining Amount**\n\nRemaining = Capacity \u2212 Current\n\nRemaining = 350 \u2212 70 = **280 litres**\n\n### **Step 3: Calculate the Time**\n\nTime = Remaining \ufffd Net rate\n\nTime = 280 \ufffd 7 = **40 minutes**\n\n### **Step 4: Verification**\n\nAfter 40 minutes:\n\n70 + (7 \u00d7 40) = 70 + 280 = **350 litres** \u2713\n\n### **Final Answer**\n\nThe tank will be full in **40 minutes**.\n\n---\n\nWould you like me to add a visual timeline or a code snippet to verify this?"
+    }
+   },
+   "pagefile_delta_mib": 72.6,
+   "telemetry": {
+    "sample_count_10hz": 443,
+    "wddm_sample_count": 47,
+    "peak_dedicated_vram_mib": 5589.0,
+    "peak_dedicated_vram_gib": 5.458,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 77.0,
+    "baseline_shared_gpu_memory_mb": 742.38,
+    "peak_shared_gpu_memory_mb": 860.71,
+    "shared_gpu_memory_growth_mb": 118.33,
+    "peak_ram_used_gb": 15.099,
+    "min_ram_avail_gb": 0.616,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 118.3 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:22:52",
+   "label": "dflash2-q4-ncmoe10-n4",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 48.105000000000004,
+   "tokens_per_pass_median": 3.65,
+   "ms_per_pass_median": 74.44999999999999,
+   "same_text_as": {
+    "label": "plain-ncmoe8",
+    "at": "2026-12-21T23:11:45",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 55.4,
+     "drafted": 248,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 73.1,
+     "text": "# LRU Cache with O(1) get and put using an OrderedDict\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # Move to end (mark as recently used)\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update value and mark as recently used\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        # Evict oldest if over capacity\n        if len(self.cache) > self.capacity:\n            self.cache.popitem(last=False)\n\n# Usage example\nif __name__ == \"__main__\":\n    lru = LRUCache(2)\n    lru.put(1, 1)\n    lru.put(2, 2)\n    print(lru.get(1))   # returns 1\n    lru.put(3,"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 55.38,
+     "drafted": 245,
+     "accepted": 193,
+     "tokens_per_pass": 4.06,
+     "ms_per_pass": 73.1,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers(filepath, n=5):\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\"\"\"\n    totals = defaultdict(float)\n\n    with open(filepath, newline=\"\") as f:\n        reader = csv.DictReader(f)\n        for row in reader:\n            totals[row[\"customer\"]] += float(row[\"amount\"])\n\n    ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)\n    return [(customer, total) for customer, total in ranked[:n]]\n```\n\n**Usage example:**\n\n```python\n# orders.csv\n# id,customer,amount\n# 1,Alice,150.00\n# 2,Bob,200.50\n# 3,Alice,75.25\n# 4,Charlie,300.00\n# 5,Bob,120.00\n# 6,Dave,90.00\n\nresult = top_customers(\"orders.csv\")\nfor customer, total in result:\n    print(f\"{customer}: ${total:.2f}\")\n```\n\n"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 31.43,
+     "drafted": 421,
+     "accepted": 149,
+     "tokens_per_pass": 2.39,
+     "ms_per_pass": 75.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats packet loss as a signal that the network is congested. When a segment goes missing, the sender assumes the path is overloaded and backs off \u2014 reducing its transmission rate until the network proves itself capable again.\n\n---\n\n## How Loss Is Detected\n\nTCP uses two primary signals:\n\n- **Duplicate ACKs**: When a receiver receives an out-of-order segment, it sends a duplicate ACK for the segment it expects next. After **3 duplicate ACKs**, the sender infers loss without a timeout \u2014 this is \"Fast Retransmit.\"\n- **Retransmission Timeout (RTO)**: If no ACK arrives within the RTO window, the sender assumes the segment was lost and retransmits it.\n\n---\n\n## The Congestion Window (cwnd)\n\nTCP maintains a **cwnd** that caps how many bytes can be \"in flight\" at once. It grows during healthy conditions and shrinks on loss.\n\n---\n\n## Phases After Loss\n\n### Slow Start\n- After connection open or after a severe loss event, cwnd starts small (1\u201310 MSS).\n- Each successfully ACKed segment increases cwnd by 1 MSS.\n"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 40.83,
+     "drafted": 311,
+     "accepted": 177,
+     "tokens_per_pass": 3.24,
+     "ms_per_pass": 79.1,
+     "text": "# Tank Filling Problem\n\n## **Given Information**\n\n| **Parameter | Value |\n| --- | --- |\n| Fill rate | 12 L/min |\n| Drain rate | 5 L/min |\n| Tank capacity | 350 L |\n| Starting volume | 70 L |\n\n##\n\n## **Step-by-Step Solution**\n\n### **Step 1: Calculate the Net Rate**\n\nThe net rate is the difference between the fill rate and the drain rate:\n\n$$\nNet Rate = Fill Rate \u2212 Drain Rate\n$$\n\n$$\nNet Rate = 12 \u2212 5 = 7 L/min\n$$\n\n### **Step 2: Calculate the Remaining Volume**\n\nThe tank starts with 70 litres, so we need to fill the remaining amount:\n\n$$\nRemaining Volume = Capacity \u2212 Starting Volume\n$$\n\n$$\nRemaining Volume = 350 \u2212 70 = 280 L\n$$\n\n### **Step 3: Calculate the Time to Fill**\n\n$$\nTime = Remaining Volume \ufffd Net Rate\n$$\n\n$$\nTime = 280 \ufffd 7 = 40 minutes\n$$\n\n##\n\n## **Final Answer**\n\n|"
+    }
+   },
+   "pagefile_delta_mib": 153.3,
+   "telemetry": {
+    "sample_count_10hz": 338,
+    "wddm_sample_count": 36,
+    "peak_dedicated_vram_mib": 5869.0,
+    "peak_dedicated_vram_gib": 5.731,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 67.0,
+    "baseline_shared_gpu_memory_mb": 676.73,
+    "peak_shared_gpu_memory_mb": 787.22,
+    "shared_gpu_memory_growth_mb": 110.49,
+    "peak_ram_used_gb": 14.947,
+    "min_ram_avail_gb": 0.768,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5869.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:25:13",
+   "label": "full-plain-ncmoe26",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 16.009999999999998,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 62.95,
+   "same_text_as": null,
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 8.1,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 122.5,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most recently used, the tail is the least recently used\n\n```python\nfrom collections import OrderedDict\n\n\nclass Node:\n    \"\"\"Doubly linked list node.\"\"\"\n    __slots__ = ['key', 'value', 'prev',"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 14.02,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 70.8,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 18.0,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 55.1,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How Loss Is Detected\n\nTCP doesn't get explicit \"your packet was dropped\" messages from routers. Instead, it infers loss through:\n\n- **Missing sequence numbers** \u2014 The receiver sends duplicate ACKs when it gets out-of-order segments, indicating a gap.\n"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 18.42,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 53.9,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 517.9,
+   "telemetry": {
+    "sample_count_10hz": 1116,
+    "wddm_sample_count": 117,
+    "peak_dedicated_vram_mib": 5525.0,
+    "peak_dedicated_vram_gib": 5.396,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 690.27,
+    "peak_shared_gpu_memory_mb": 784.55,
+    "shared_gpu_memory_growth_mb": 94.28,
+    "peak_ram_used_gb": 15.539,
+    "min_ram_avail_gb": 0.176,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 94.3 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:27:56",
+   "label": "full-dflash2-q4-ncmoe28-n4",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "28",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "decode_tok_s_median": 12.77,
+   "tokens_per_pass_median": 3.49,
+   "ms_per_pass_median": 246.10000000000002,
+   "same_text_as": {
+    "label": "full-plain-ncmoe26",
+    "at": "2026-12-21T23:25:13",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 8.46,
+     "drafted": 167,
+     "accepted": 85,
+     "tokens_per_pass": 2.98,
+     "ms_per_pass": 349.0,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding linked list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; if not"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 14.94,
+     "drafted": 117,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 274.3,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer_name, total_amount) tuples, sorted descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n    with"
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 10.6,
+     "drafted": 209,
+     "accepted": 73,
+     "tokens_per_pass": 2.33,
+     "ms_per_pass": 217.9,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is lost, TCP assumes the network is overloaded and reduces its transmission rate. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How Loss Is Detected\n\nTCP doesn't get told \"a packet was lost.\" It infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet (or subsequent packets) never arrived.\n- **Duplicate ACKs:** The receiver keeps"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 19.52,
+     "drafted": 120,
+     "accepted": 96,
+     "tokens_per_pass": 4.0,
+     "ms_per_pass": 203.3,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min, so the **net rate** is:\n\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount Still Needed\n\nThe tank holds 350 litres and currently has 70 litres:\n\n$$350 - 70 = 280 \\text{ litres needed}$$\n\n## Step 3: Calculate the Time\n\n$$\\frac{280}{7"
+    }
+   },
+   "pagefile_delta_mib": 527.3,
+   "telemetry": {
+    "sample_count_10hz": 1417,
+    "wddm_sample_count": 151,
+    "peak_dedicated_vram_mib": 5517.0,
+    "peak_dedicated_vram_gib": 5.388,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 678.98,
+    "peak_shared_gpu_memory_mb": 850.52,
+    "shared_gpu_memory_growth_mb": 171.54,
+    "peak_ram_used_gb": 15.68,
+    "min_ram_avail_gb": 0.034,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 171.5 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:30:49",
+   "label": "full-plain-ncmoe25",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "cold_decode_tok_s": [
+    {
+     "code_lru": 10.07,
+     "code_csv": 15.15,
+     "prose_tcp": 17.24,
+     "math": 19.97
+    }
+   ],
+   "decode_tok_s_median": 24.424999999999997,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 40.65,
+   "same_text_as": null,
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 25.11,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 39.5,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 25.3,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 39.2,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 23.16,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 42.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 23.74,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.8,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": -15.9,
+   "telemetry": {
+    "sample_count_10hz": 1224,
+    "wddm_sample_count": 129,
+    "peak_dedicated_vram_mib": 5775.0,
+    "peak_dedicated_vram_gib": 5.64,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 99.0,
+    "baseline_shared_gpu_memory_mb": 716.34,
+    "peak_shared_gpu_memory_mb": 983.83,
+    "shared_gpu_memory_growth_mb": 267.49,
+    "peak_ram_used_gb": 15.688,
+    "min_ram_avail_gb": 0.027,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5775.0 MiB > 5734.4 MiB"
+   },
+   "warm": "same prompts",
+   "note": "optimistic: warmed up on the measured prompts, so their expert pages were already cached"
+  },
+  {
+   "at": "2026-12-21T23:33:39",
+   "label": "full-dflash2-q4-ncmoe26-n2",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "2"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "cold_decode_tok_s": [
+    {
+     "code_lru": 10.03,
+     "code_csv": 12.14,
+     "prose_tcp": 17.05,
+     "math": 19.67
+    }
+   ],
+   "decode_tok_s_median": 24.9,
+   "tokens_per_pass_median": 2.51,
+   "ms_per_pass_median": 94.55000000000001,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 24.94,
+     "drafted": 102,
+     "accepted": 76,
+     "tokens_per_pass": 2.46,
+     "ms_per_pass": 97.9,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup.\n- **Doubly linked list**: O(1) insertion/removal at both ends. The most recently used item is at the front; the least recently used is at the tail.\n\n## Implementation\n\n```python\nfrom collections import OrderedDict\n\n\nclass Node:\n    \"\"\"Doubly linked list node.\"\"\"\n    __slots"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 30.99,
+     "drafted": 95,
+     "accepted": 79,
+     "tokens_per_pass": 2.61,
+     "ms_per_pass": 83.6,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 22.47,
+     "drafted": 121,
+     "accepted": 66,
+     "tokens_per_pass": 2.06,
+     "ms_per_pass": 91.2,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. Since IP is a \"best-effort\" protocol with no delivery guarantees, TCP uses loss as its primary feedback mechanism to infer that the network is becoming overloaded. The core idea: *if packets are being dropped, slow down.*\n\n---\n\n## The Sender's Mental Model\n\nTCP maintains a few key variables:\n\n| Variable | Purpose |\n|----------|---------|\n| **cwnd** (Congestion Window) | How many bytes the sender is allowed to have \"in flight\" at once"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 24.86,
+     "drafted": 97,
+     "accepted": 78,
+     "tokens_per_pass": 2.56,
+     "ms_per_pass": 102.2,
+     "text": "# Solving the Tank Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank is being filled and drained simultaneously:\n\n- **Filling rate:** 12 litres/minute\n- **Draining rate:** 5 litres/minute\n- **Net fill rate:** 12 \u2212 5 = **7 litres/minute**\n\n## Step 2: Determine How Much More Water Is Needed\n\n- **Tank capacity:** 350 litres\n- **Current amount:** 70 litres\n- **Water needed:** 350 \u2212 70 = **280 litres**\n\n"
+    }
+   },
+   "pagefile_delta_mib": 504.2,
+   "telemetry": {
+    "sample_count_10hz": 1493,
+    "wddm_sample_count": 159,
+    "peak_dedicated_vram_mib": 5973.0,
+    "peak_dedicated_vram_gib": 5.833,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 749.66,
+    "peak_shared_gpu_memory_mb": 1070.99,
+    "shared_gpu_memory_growth_mb": 321.33,
+    "peak_ram_used_gb": 15.701,
+    "min_ram_avail_gb": 0.013,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5973.0 MiB > 5734.4 MiB"
+   },
+   "warm": "same prompts",
+   "note": "optimistic: warmed up on the measured prompts, so their expert pages were already cached"
+  },
+  {
+   "at": "2026-12-21T23:36:06",
+   "label": "full-dflash2-q4-ncmoe26-n4",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "cold_decode_tok_s": [
+    {
+     "code_lru": 9.89,
+     "code_csv": 12.86,
+     "prose_tcp": 13.47,
+     "math": 20.45
+    }
+   ],
+   "decode_tok_s_median": 25.924999999999997,
+   "tokens_per_pass_median": 3.3,
+   "ms_per_pass_median": 128.95,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 20.2,
+     "drafted": 171,
+     "accepted": 83,
+     "tokens_per_pass": 2.84,
+     "ms_per_pass": 139.7,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used item is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; otherwise,"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 31.65,
+     "drafted": 128,
+     "accepted": 94,
+     "tokens_per_pass": 3.76,
+     "ms_per_pass": 118.0,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 17.22,
+     "drafted": 210,
+     "accepted": 74,
+     "tokens_per_pass": 2.37,
+     "ms_per_pass": 136.6,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the bottleneck router's queue is overflowing and responds by reducing how much data it sends. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. Instead, it infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 33.78,
+     "drafted": 119,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 121.3,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n$$\\text{Net rate} = 12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n$$\\text{Amount needed} = 350 - 70 = 280 \\text{ litres}$$\n\n## Step 3: Calculate the Time\n\n$$"
+    }
+   },
+   "pagefile_delta_mib": 312.8,
+   "telemetry": {
+    "sample_count_10hz": 1226,
+    "wddm_sample_count": 130,
+    "peak_dedicated_vram_mib": 5975.0,
+    "peak_dedicated_vram_gib": 5.835,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 683.59,
+    "peak_shared_gpu_memory_mb": 900.68,
+    "shared_gpu_memory_growth_mb": 217.09,
+    "peak_ram_used_gb": 15.699,
+    "min_ram_avail_gb": 0.016,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5975.0 MiB > 5734.4 MiB"
+   },
+   "warm": "same prompts",
+   "note": "optimistic: warmed up on the measured prompts, so their expert pages were already cached"
+  },
+  {
+   "at": "2026-12-21T23:39:39",
+   "label": "full-ngram-ncmoe25-8k",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "cold_decode_tok_s": [
+    {
+     "code_lru": 9.67,
+     "code_csv": 14.58,
+     "prose_tcp": 17.77,
+     "math": 17.3
+    }
+   ],
+   "decode_tok_s_median": 29.299999999999997,
+   "tokens_per_pass_median": 1.505,
+   "ms_per_pass_median": 52.15,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 34.63,
+     "drafted": 64,
+     "accepted": 58,
+     "tokens_per_pass": 1.83,
+     "ms_per_pass": 52.4,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup.\n- **Doubly linked list**: O(1) insertion/removal at both ends. The most recently used item is at the front; the least recently used is at the tail.\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used (LRU) Cache.\n\n"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 28.13,
+     "drafted": 64,
+     "accepted": 48,
+     "tokens_per_pass": 1.6,
+     "ms_per_pass": 56.4,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by total descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 20.74,
+     "drafted": 64,
+     "accepted": 10,
+     "tokens_per_pass": 1.08,
+     "ms_per_pass": 51.9,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats **packet loss as a signal of network congestion**. Since IP is a lossy, connectionless protocol with no built-in feedback, TCP uses loss as an indirect cue that routers are dropping packets because their queues are filling up. The sender's job is to **back off** when it detects loss and **probe forward** when the network seems healthy.\n\n---\n\n## How Loss Is Detected\n\nTCP has two primary mechanisms:\n\n1. **Duplicate ACKs** \u2014 The receiver gets an out-of-order segment and re-sends an ACK for the last in"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 30.47,
+     "drafted": 64,
+     "accepted": 37,
+     "tokens_per_pass": 1.41,
+     "ms_per_pass": 45.8,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net fill rate** = 12 \u2212 5 = **7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank holds 350 litres and currently has 70 litres.\n\n**Amount needed** = 350 \u2212 70 = **280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed"
+    }
+   },
+   "pagefile_delta_mib": 460.8,
+   "telemetry": {
+    "sample_count_10hz": 1395,
+    "wddm_sample_count": 158,
+    "peak_dedicated_vram_mib": 5951.0,
+    "peak_dedicated_vram_gib": 5.812,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 715.48,
+    "peak_shared_gpu_memory_mb": 859.89,
+    "shared_gpu_memory_growth_mb": 144.41,
+    "peak_ram_used_gb": 15.618,
+    "min_ram_avail_gb": 0.097,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5951.0 MiB > 5734.4 MiB"
+   },
+   "warm": "same prompts",
+   "note": "INVALID as a new-text speed: ngram-mod drafted from its own earlier answers to the same prompts"
+  },
+  {
+   "at": "2026-12-21T23:42:21",
+   "label": "full-plain-ncmoe25",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "cold_decode_tok_s": [
+    {
+     "code_lru": 9.75,
+     "code_csv": 15.08,
+     "prose_tcp": 18.55,
+     "math": 20.01
+    }
+   ],
+   "decode_tok_s_median": 26.095,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 38.0,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 26.11,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 38.0,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 25.93,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 38.3,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 26.08,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 38.0,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 26.13,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 38.0,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 366.1,
+   "telemetry": {
+    "sample_count_10hz": 1178,
+    "wddm_sample_count": 133,
+    "peak_dedicated_vram_mib": 5775.0,
+    "peak_dedicated_vram_gib": 5.64,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 679.18,
+    "peak_shared_gpu_memory_mb": 838.16,
+    "shared_gpu_memory_growth_mb": 158.98,
+    "peak_ram_used_gb": 15.645,
+    "min_ram_avail_gb": 0.07,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5775.0 MiB > 5734.4 MiB"
+   },
+   "warm": "same prompts",
+   "note": "optimistic: warmed up on the measured prompts, so their expert pages were already cached"
+  },
+  {
+   "at": "2026-12-21T23:44:39",
+   "label": "full-ngram-ncmoe25-8k",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "cold_decode_tok_s": [
+    {
+     "code_lru": 11.15,
+     "code_csv": 15.52,
+     "prose_tcp": 17.94,
+     "math": 12.8
+    }
+   ],
+   "decode_tok_s_median": 20.975,
+   "tokens_per_pass_median": 1.505,
+   "ms_per_pass_median": 67.0,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 24.52,
+     "drafted": 64,
+     "accepted": 58,
+     "tokens_per_pass": 1.83,
+     "ms_per_pass": 74.0,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup.\n- **Doubly linked list**: O(1) insertion/removal at both ends. The most recently used item is at the front; the least recently used is at the tail.\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used (LRU) Cache.\n\n"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 18.7,
+     "drafted": 64,
+     "accepted": 48,
+     "tokens_per_pass": 1.6,
+     "ms_per_pass": 84.9,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top n customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by total descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 18.48,
+     "drafted": 64,
+     "accepted": 10,
+     "tokens_per_pass": 1.08,
+     "ms_per_pass": 58.2,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Core Idea\n\nTCP treats **packet loss as a signal of network congestion**. Since IP is a lossy, connectionless protocol with no built-in feedback, TCP uses loss as an indirect cue that routers are dropping packets because their queues are filling up. The sender's job is to **back off** when it detects loss and **probe forward** when the network seems healthy.\n\n---\n\n## How Loss Is Detected\n\nTCP has two primary mechanisms:\n\n1. **Duplicate ACKs** \u2014 The receiver gets an out-of-order segment and re-sends an ACK for the last in"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 23.25,
+     "drafted": 64,
+     "accepted": 37,
+     "tokens_per_pass": 1.41,
+     "ms_per_pass": 60.0,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net fill rate** = 12 \u2212 5 = **7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank holds 350 litres and currently has 70 litres.\n\n**Amount needed** = 350 \u2212 70 = **280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed"
+    }
+   },
+   "pagefile_delta_mib": 200.7,
+   "telemetry": {
+    "sample_count_10hz": 1209,
+    "wddm_sample_count": 128,
+    "peak_dedicated_vram_mib": 5953.0,
+    "peak_dedicated_vram_gib": 5.813,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 685.82,
+    "peak_shared_gpu_memory_mb": 949.14,
+    "shared_gpu_memory_growth_mb": 263.32,
+    "peak_ram_used_gb": 15.651,
+    "min_ram_avail_gb": 0.063,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5953.0 MiB > 5734.4 MiB"
+   },
+   "warm": "same prompts",
+   "note": "INVALID as a new-text speed: ngram-mod drafted from its own earlier answers to the same prompts"
+  },
+  {
+   "at": "2026-12-21T23:46:49",
+   "label": "full-plain-ncmoe25",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 4096,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "cold_decode_tok_s": [
+    {
+     "code_lru": 11.93,
+     "code_csv": 13.37,
+     "prose_tcp": 19.44,
+     "math": 19.39
+    }
+   ],
+   "decode_tok_s_median": 24.525,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 40.45,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 25.34,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 39.2,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 24.68,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.2,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 24.37,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.7,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 23.89,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.5,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 267.3,
+   "telemetry": {
+    "sample_count_10hz": 1126,
+    "wddm_sample_count": 119,
+    "peak_dedicated_vram_mib": 5775.0,
+    "peak_dedicated_vram_gib": 5.64,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 727.62,
+    "peak_shared_gpu_memory_mb": 859.89,
+    "shared_gpu_memory_growth_mb": 132.27,
+    "peak_ram_used_gb": 15.712,
+    "min_ram_avail_gb": 0.002,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5775.0 MiB > 5734.4 MiB"
+   },
+   "warm": "same prompts",
+   "note": "optimistic: warmed up on the measured prompts, so their expert pages were already cached"
+  },
+  {
+   "at": "2026-12-21T23:49:33",
+   "label": "resident-full",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "cold_decode_tok_s": {
+    "code_heap": 8.54,
+    "code_log": 18.26,
+    "prose_dns": 16.97,
+    "math": 21.29
+   },
+   "decode_tok_s_median": 19.625,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 50.6,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 21.08,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 47.1,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 19.07,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 52.0,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 20.18,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 49.2,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 18.24,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 54.4,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 436.7,
+   "telemetry": {
+    "sample_count_10hz": 1329,
+    "wddm_sample_count": 141,
+    "peak_dedicated_vram_mib": 5921.0,
+    "peak_dedicated_vram_gib": 5.782,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 752.66,
+    "peak_shared_gpu_memory_mb": 1000.39,
+    "shared_gpu_memory_growth_mb": 247.73,
+    "peak_ram_used_gb": 15.713,
+    "min_ram_avail_gb": 0.002,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5921.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:51:57",
+   "label": "full-dflash2-q4-ncmoe26-n4",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "cold_decode_tok_s": {
+    "code_heap": 6.61,
+    "code_log": 11.88,
+    "prose_dns": 9.87,
+    "math": 25.63
+   },
+   "decode_tok_s_median": 21.685000000000002,
+   "tokens_per_pass_median": 3.3,
+   "ms_per_pass_median": 151.25,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 18.59,
+     "drafted": 171,
+     "accepted": 83,
+     "tokens_per_pass": 2.84,
+     "ms_per_pass": 151.8,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used item is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; otherwise,"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 24.78,
+     "drafted": 128,
+     "accepted": 94,
+     "tokens_per_pass": 3.76,
+     "ms_per_pass": 150.7,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 14.63,
+     "drafted": 210,
+     "accepted": 74,
+     "tokens_per_pass": 2.37,
+     "ms_per_pass": 160.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the bottleneck router's queue is overflowing and responds by reducing how much data it sends. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. Instead, it infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 27.79,
+     "drafted": 119,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 147.4,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n$$\\text{Net rate} = 12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n$$\\text{Amount needed} = 350 - 70 = 280 \\text{ litres}$$\n\n## Step 3: Calculate the Time\n\n$$"
+    }
+   },
+   "pagefile_delta_mib": 419.3,
+   "telemetry": {
+    "sample_count_10hz": 1267,
+    "wddm_sample_count": 133,
+    "peak_dedicated_vram_mib": 5993.0,
+    "peak_dedicated_vram_gib": 5.853,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 726.99,
+    "peak_shared_gpu_memory_mb": 898.63,
+    "shared_gpu_memory_growth_mb": 171.64,
+    "peak_ram_used_gb": 15.566,
+    "min_ram_avail_gb": 0.148,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5993.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:54:07",
+   "label": "resident-full",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "cold_decode_tok_s": {
+    "code_heap": 7.8,
+    "code_log": 16.82,
+    "prose_dns": 16.0,
+    "math": 20.5
+   },
+   "decode_tok_s_median": 23.67,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 41.95,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 23.29,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 42.6,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 24.05,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.3,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 24.21,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.0,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 23.23,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 42.7,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 435.8,
+   "telemetry": {
+    "sample_count_10hz": 1140,
+    "wddm_sample_count": 120,
+    "peak_dedicated_vram_mib": 5921.0,
+    "peak_dedicated_vram_gib": 5.782,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 699.77,
+    "peak_shared_gpu_memory_mb": 797.28,
+    "shared_gpu_memory_growth_mb": 97.51,
+    "peak_ram_used_gb": 15.623,
+    "min_ram_avail_gb": 0.091,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5921.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:56:28",
+   "label": "full-dflash2-q4-ncmoe26-n4",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "cold_decode_tok_s": {
+    "code_heap": 10.77,
+    "code_log": 17.99,
+    "prose_dns": 12.05,
+    "math": 24.81
+   },
+   "decode_tok_s_median": 23.165,
+   "tokens_per_pass_median": 3.3,
+   "ms_per_pass_median": 148.10000000000002,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 18.82,
+     "drafted": 171,
+     "accepted": 83,
+     "tokens_per_pass": 2.84,
+     "ms_per_pass": 150.0,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used item is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; otherwise,"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 27.51,
+     "drafted": 128,
+     "accepted": 94,
+     "tokens_per_pass": 3.76,
+     "ms_per_pass": 135.8,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 15.75,
+     "drafted": 210,
+     "accepted": 74,
+     "tokens_per_pass": 2.37,
+     "ms_per_pass": 149.3,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the bottleneck router's queue is overflowing and responds by reducing how much data it sends. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. Instead, it infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 27.89,
+     "drafted": 119,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 146.9,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n$$\\text{Net rate} = 12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n$$\\text{Amount needed} = 350 - 70 = 280 \\text{ litres}$$\n\n## Step 3: Calculate the Time\n\n$$"
+    }
+   },
+   "pagefile_delta_mib": -7.7,
+   "telemetry": {
+    "sample_count_10hz": 1233,
+    "wddm_sample_count": 131,
+    "peak_dedicated_vram_mib": 5993.0,
+    "peak_dedicated_vram_gib": 5.853,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 700.89,
+    "peak_shared_gpu_memory_mb": 889.82,
+    "shared_gpu_memory_growth_mb": 188.93,
+    "peak_ram_used_gb": 15.578,
+    "min_ram_avail_gb": 0.137,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5993.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-21T23:58:39",
+   "label": "resident-full",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "cold_decode_tok_s": {
+    "code_heap": 10.11,
+    "code_log": 17.81,
+    "prose_dns": 16.57,
+    "math": 19.94
+   },
+   "decode_tok_s_median": 21.675,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 45.8,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 22.05,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 45.0,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 21.3,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 46.6,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 21.34,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 46.5,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 22.01,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 45.1,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 145.1,
+   "telemetry": {
+    "sample_count_10hz": 1129,
+    "wddm_sample_count": 121,
+    "peak_dedicated_vram_mib": 5921.0,
+    "peak_dedicated_vram_gib": 5.782,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 700.33,
+    "peak_shared_gpu_memory_mb": 879.32,
+    "shared_gpu_memory_growth_mb": 178.99,
+    "peak_ram_used_gb": 15.617,
+    "min_ram_avail_gb": 0.098,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5921.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T00:01:04",
+   "label": "full-dflash2-q4-ncmoe26-n4",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "cold_decode_tok_s": {
+    "code_heap": 11.95,
+    "code_log": 17.73,
+    "prose_dns": 11.44,
+    "math": 23.44
+   },
+   "decode_tok_s_median": 18.325,
+   "tokens_per_pass_median": 3.3,
+   "ms_per_pass_median": 169.1,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 14.43,
+     "drafted": 171,
+     "accepted": 83,
+     "tokens_per_pass": 2.84,
+     "ms_per_pass": 195.6,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used item is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; otherwise,"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 21.22,
+     "drafted": 128,
+     "accepted": 94,
+     "tokens_per_pass": 3.76,
+     "ms_per_pass": 176.0,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 15.43,
+     "drafted": 210,
+     "accepted": 74,
+     "tokens_per_pass": 2.37,
+     "ms_per_pass": 152.4,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the bottleneck router's queue is overflowing and responds by reducing how much data it sends. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. Instead, it infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 25.26,
+     "drafted": 119,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 162.2,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n$$\\text{Net rate} = 12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n$$\\text{Amount needed} = 350 - 70 = 280 \\text{ litres}$$\n\n## Step 3: Calculate the Time\n\n$$"
+    }
+   },
+   "pagefile_delta_mib": 140.1,
+   "telemetry": {
+    "sample_count_10hz": 1230,
+    "wddm_sample_count": 130,
+    "peak_dedicated_vram_mib": 5993.0,
+    "peak_dedicated_vram_gib": 5.853,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 754.18,
+    "peak_shared_gpu_memory_mb": 946.55,
+    "shared_gpu_memory_growth_mb": 192.37,
+    "peak_ram_used_gb": 15.697,
+    "min_ram_avail_gb": 0.017,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5993.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:42:11",
+   "label": "settled-resident-full",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 23.8,
+    "code_log": 24.5,
+    "prose_dns": 24.4,
+    "math": 24.6
+   },
+   "decode_tok_s_median": 24.77,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 40.05,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 24.7,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.2,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 23.72,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.8,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 24.84,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 39.9,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 24.84,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 39.9,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 344.6,
+   "telemetry": {
+    "sample_count_10hz": 881,
+    "wddm_sample_count": 96,
+    "peak_dedicated_vram_mib": 5921.0,
+    "peak_dedicated_vram_gib": 5.782,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 813.4,
+    "peak_shared_gpu_memory_mb": 901.24,
+    "shared_gpu_memory_growth_mb": 87.84,
+    "peak_ram_used_gb": 14.825,
+    "min_ram_avail_gb": 0.889,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5921.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:43:55",
+   "label": "settled-dflash2-ncmoe26",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 28.3,
+    "code_log": 24.57,
+    "prose_dns": 17.39,
+    "math": 30.54
+   },
+   "decode_tok_s_median": 25.585,
+   "tokens_per_pass_median": 3.3,
+   "ms_per_pass_median": 130.45,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 20.04,
+     "drafted": 171,
+     "accepted": 83,
+     "tokens_per_pass": 2.84,
+     "ms_per_pass": 140.9,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used item is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; otherwise,"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 31.13,
+     "drafted": 128,
+     "accepted": 94,
+     "tokens_per_pass": 3.76,
+     "ms_per_pass": 120.0,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 16.82,
+     "drafted": 210,
+     "accepted": 74,
+     "tokens_per_pass": 2.37,
+     "ms_per_pass": 139.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the bottleneck router's queue is overflowing and responds by reducing how much data it sends. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. Instead, it infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 33.82,
+     "drafted": 119,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 121.1,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n$$\\text{Net rate} = 12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n$$\\text{Amount needed} = 350 - 70 = 280 \\text{ litres}$$\n\n## Step 3: Calculate the Time\n\n$$"
+    }
+   },
+   "pagefile_delta_mib": 91.0,
+   "telemetry": {
+    "sample_count_10hz": 823,
+    "wddm_sample_count": 89,
+    "peak_dedicated_vram_mib": 5993.0,
+    "peak_dedicated_vram_gib": 5.853,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 91.0,
+    "baseline_shared_gpu_memory_mb": 772.2,
+    "peak_shared_gpu_memory_mb": 883.64,
+    "shared_gpu_memory_growth_mb": 111.44,
+    "peak_ram_used_gb": 14.018,
+    "min_ram_avail_gb": 1.697,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5993.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:45:34",
+   "label": "settled-resident-full",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 23.55,
+    "code_log": 24.31,
+    "prose_dns": 24.24,
+    "math": 24.47
+   },
+   "decode_tok_s_median": 24.634999999999998,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 40.3,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 24.24,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.9,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 24.52,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.5,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 24.75,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.1,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 25.04,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 39.6,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 90.4,
+   "telemetry": {
+    "sample_count_10hz": 780,
+    "wddm_sample_count": 84,
+    "peak_dedicated_vram_mib": 5921.0,
+    "peak_dedicated_vram_gib": 5.782,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 761.82,
+    "peak_shared_gpu_memory_mb": 862.46,
+    "shared_gpu_memory_growth_mb": 100.64,
+    "peak_ram_used_gb": 13.765,
+    "min_ram_avail_gb": 1.95,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5921.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:47:18",
+   "label": "settled-dflash2-ncmoe26",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 28.75,
+    "code_log": 24.03,
+    "prose_dns": 17.44,
+    "math": 30.35
+   },
+   "decode_tok_s_median": 25.335,
+   "tokens_per_pass_median": 3.3,
+   "ms_per_pass_median": 131.35,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 19.93,
+     "drafted": 171,
+     "accepted": 83,
+     "tokens_per_pass": 2.84,
+     "ms_per_pass": 141.6,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used item is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; otherwise,"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 30.74,
+     "drafted": 128,
+     "accepted": 94,
+     "tokens_per_pass": 3.76,
+     "ms_per_pass": 121.5,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 16.74,
+     "drafted": 210,
+     "accepted": 74,
+     "tokens_per_pass": 2.37,
+     "ms_per_pass": 140.5,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the bottleneck router's queue is overflowing and responds by reducing how much data it sends. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. Instead, it infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 33.53,
+     "drafted": 119,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 122.2,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n$$\\text{Net rate} = 12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n$$\\text{Amount needed} = 350 - 70 = 280 \\text{ litres}$$\n\n## Step 3: Calculate the Time\n\n$$"
+    }
+   },
+   "pagefile_delta_mib": 65.2,
+   "telemetry": {
+    "sample_count_10hz": 842,
+    "wddm_sample_count": 92,
+    "peak_dedicated_vram_mib": 5993.0,
+    "peak_dedicated_vram_gib": 5.853,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 99.0,
+    "baseline_shared_gpu_memory_mb": 751.1,
+    "peak_shared_gpu_memory_mb": 866.01,
+    "shared_gpu_memory_growth_mb": 114.91,
+    "peak_ram_used_gb": 13.123,
+    "min_ram_avail_gb": 2.591,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5993.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:48:55",
+   "label": "settled-resident-full",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 23.63,
+    "code_log": 24.3,
+    "prose_dns": 24.33,
+    "math": 23.1
+   },
+   "decode_tok_s_median": 24.235,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 40.95,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 22.49,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 44.1,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 23.77,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.7,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 24.7,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.2,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 24.77,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.1,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": -84.8,
+   "telemetry": {
+    "sample_count_10hz": 768,
+    "wddm_sample_count": 82,
+    "peak_dedicated_vram_mib": 5921.0,
+    "peak_dedicated_vram_gib": 5.782,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 741.94,
+    "peak_shared_gpu_memory_mb": 1043.36,
+    "shared_gpu_memory_growth_mb": 301.42,
+    "peak_ram_used_gb": 13.289,
+    "min_ram_avail_gb": 2.426,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5921.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:50:36",
+   "label": "settled-dflash2-ncmoe26",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": true,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 28.23,
+    "code_log": 23.91,
+    "prose_dns": 17.36,
+    "math": 30.26
+   },
+   "decode_tok_s_median": 25.43,
+   "tokens_per_pass_median": 3.3,
+   "ms_per_pass_median": 130.85,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 20.02,
+     "drafted": 171,
+     "accepted": 83,
+     "tokens_per_pass": 2.84,
+     "ms_per_pass": 141.0,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- The **hash map** maps keys to their corresponding list nodes.\n- The **doubly linked list** maintains access order \u2014 the most recently used item is at the front, and the least recently used item is at the tail.\n- On `get`: move the accessed node to the front (O(1)).\n- On `put`: if the key exists, update and move to front; otherwise,"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 30.84,
+     "drafted": 128,
+     "accepted": 94,
+     "tokens_per_pass": 3.76,
+     "ms_per_pass": 121.1,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 16.75,
+     "drafted": 210,
+     "accepted": 74,
+     "tokens_per_pass": 2.37,
+     "ms_per_pass": 140.4,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the bottleneck router's queue is overflowing and responds by reducing how much data it sends. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. Instead, it infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 33.77,
+     "drafted": 119,
+     "accepted": 97,
+     "tokens_per_pass": 4.13,
+     "ms_per_pass": 121.3,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n$$\\text{Net rate} = 12 - 5 = 7 \\text{ litres per minute}$$\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n$$\\text{Amount needed} = 350 - 70 = 280 \\text{ litres}$$\n\n## Step 3: Calculate the Time\n\n$$"
+    }
+   },
+   "pagefile_delta_mib": -19.9,
+   "telemetry": {
+    "sample_count_10hz": 822,
+    "wddm_sample_count": 90,
+    "peak_dedicated_vram_mib": 5993.0,
+    "peak_dedicated_vram_gib": 5.853,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 773.77,
+    "peak_shared_gpu_memory_mb": 898.41,
+    "shared_gpu_memory_growth_mb": 124.64,
+    "peak_ram_used_gb": 13.411,
+    "min_ram_avail_gb": 2.304,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5993.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:52:35",
+   "label": "settled-ctx32768-ncmoe26",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "26",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 23.57,
+    "code_log": 24.28,
+    "prose_dns": 24.09,
+    "math": 24.25
+   },
+   "decode_tok_s_median": 24.325,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 40.8,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 24.18,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.0,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most recently used, the tail is the least recently used\n\n```python\nfrom collections import OrderedDict\n\n\nclass Node:\n    \"\"\"Doubly linked list node.\"\"\"\n    __slots__ = ['key', 'value', 'prev',"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 24.31,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.8,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 24.34,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How Loss Is Detected\n\nTCP doesn't get explicit \"your packet was dropped\" messages from routers. Instead, it infers loss through:\n\n- **Missing sequence numbers** \u2014 The receiver sends duplicate ACKs when it gets out-of-order segments, indicating a gap.\n"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 24.41,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.7,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 243.0,
+   "telemetry": {
+    "sample_count_10hz": 815,
+    "wddm_sample_count": 97,
+    "peak_dedicated_vram_mib": 5863.0,
+    "peak_dedicated_vram_gib": 5.726,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 749.25,
+    "peak_shared_gpu_memory_mb": 849.63,
+    "shared_gpu_memory_growth_mb": 100.38,
+    "peak_ram_used_gb": 13.174,
+    "min_ram_avail_gb": 2.541,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5863.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:54:16",
+   "label": "settled-ctx32768-ncmoe25",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "25",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 23.63,
+    "code_log": 24.37,
+    "prose_dns": 24.2,
+    "math": 24.32
+   },
+   "decode_tok_s_median": 24.7,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 40.2,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 4,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 24.63,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.3,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most-recently used (MRU) end, the tail is the least-recently used (LRU) end\n\n```python\nfrom collections import OrderedDict\n\n\nclass LRUCache:\n    \"\"\"\n    Least Recently Used ("
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 24.59,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.3,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns (id, customer, amount).\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 24.77,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 40.1,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## The Two Phases: Slow Start and Congestion Avoidance\n\nTCP maintains a key variable called the **Congestion Window (cwnd)** \u2014 essentially, \"how many bytes can I have in flight before I must wait for an acknowledgment?\"\n\n### Slow Start (the aggressive"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 24.84,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 39.9,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": -0.6,
+   "telemetry": {
+    "sample_count_10hz": 775,
+    "wddm_sample_count": 85,
+    "peak_dedicated_vram_mib": 5981.0,
+    "peak_dedicated_vram_gib": 5.841,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 748.05,
+    "peak_shared_gpu_memory_mb": 961.63,
+    "shared_gpu_memory_growth_mb": 213.58,
+    "peak_ram_used_gb": 13.32,
+    "min_ram_avail_gb": 2.395,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5981.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:56:24",
+   "label": "settled-ctx65536-ncmoe27",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 65536,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "27",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 21.66,
+    "code_log": 23.6,
+    "prose_dns": 23.49,
+    "math": 23.72
+   },
+   "decode_tok_s_median": 23.855,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 41.55,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 23.77,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.7,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most recently used, the tail is the least recently used\n\n```python\nfrom collections import OrderedDict\n\n\nclass Node:\n    \"\"\"Doubly linked list node.\"\"\"\n    __slots__ = ['key', 'value', 'prev',"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 24.05,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.2,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by amount descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 23.75,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.8,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. It infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is gone.\n- **"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 23.94,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 41.4,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": -11.4,
+   "telemetry": {
+    "sample_count_10hz": 786,
+    "wddm_sample_count": 87,
+    "peak_dedicated_vram_mib": 5971.0,
+    "peak_dedicated_vram_gib": 5.831,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 73.0,
+    "baseline_shared_gpu_memory_mb": 777.33,
+    "peak_shared_gpu_memory_mb": 879.02,
+    "shared_gpu_memory_growth_mb": 101.69,
+    "peak_ram_used_gb": 13.274,
+    "min_ram_avail_gb": 2.441,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5971.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T04:58:12",
+   "label": "settled-ctx131072-ncmoe29",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 131072,
+   "ubatch": 256,
+   "flags": [
+    "-cram",
+    "0",
+    "-ncmoe",
+    "29",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 128,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 22.01,
+    "code_log": 22.41,
+    "prose_dns": 22.87,
+    "math": 23.06
+   },
+   "decode_tok_s_median": 22.86,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 43.45,
+   "same_text_as": {
+    "label": "full-plain-ncmoe25",
+    "at": "2026-12-21T23:30:49",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 128,
+     "decode_tok_s": 22.94,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 43.3,
+     "text": "# LRU Cache Implementation\n\n## Approach\n\nI use a **hash map** combined with a **doubly linked list** to achieve O(1) for both `get` and `put`:\n\n- **Hash map** (`key \u2192 node`): O(1) key lookup\n- **Doubly linked list**: O(1) insertion/removal; the head is the most recently used, the tail is the least recently used\n\n```python\nfrom collections import OrderedDict\n\n\nclass Node:\n    \"\"\"Doubly linked list node.\"\"\"\n    __slots__ = ['key', 'value', 'prev',"
+    },
+    "code_csv": {
+     "tokens": 128,
+     "decode_tok_s": 23.25,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 42.7,
+     "text": "```python\nimport csv\nfrom collections import defaultdict\n\n\ndef top_customers_by_amount(filepath: str, n: int = 5) -> list[tuple[str, float]]:\n    \"\"\"Read a CSV of orders and return the top N customers by total amount.\n\n    Args:\n        filepath: Path to a CSV file with columns: id, customer, amount.\n        n: Number of top customers to return.\n\n    Returns:\n        A list of (customer, total_amount) tuples, sorted by total descending.\n    \"\"\"\n    totals: dict[str, float] = defaultdict(float)\n\n   "
+    },
+    "prose_tcp": {
+     "tokens": 128,
+     "decode_tok_s": 22.41,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 44.3,
+     "text": "# TCP Congestion Control and Packet Loss\n\n## The Big Picture\n\nTCP treats **packet loss as a signal of network congestion**. When a packet is dropped somewhere along the path, TCP assumes the network is overloaded and responds by reducing how aggressively it sends data. This is the core feedback loop that keeps the internet from collapsing under its own traffic.\n\n---\n\n## How TCP Detects Loss\n\nTCP doesn't get a direct \"your packet was dropped\" message. It infers loss through:\n\n- **Retransmission timeouts (RTO):** The sender waits too long for an ACK and assumes the packet is gone.\n- **"
+    },
+    "math": {
+     "tokens": 128,
+     "decode_tok_s": 22.78,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 43.6,
+     "text": "# Tank Filling Problem\n\n## Step 1: Find the Net Fill Rate\n\nThe tank fills at 12 L/min and drains at 5 L/min simultaneously.\n\n**Net rate = 12 \u2212 5 = 7 litres per minute**\n\n## Step 2: Find the Amount to Fill\n\nThe tank starts with 70 litres and holds 350 litres.\n\n**Amount needed = 350 \u2212 70 = 280 litres**\n\n## Step 3: Calculate the Time\n\n$$\\text{Time} = \\frac{\\text{Amount needed}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 80.2,
+   "telemetry": {
+    "sample_count_10hz": 803,
+    "wddm_sample_count": 94,
+    "peak_dedicated_vram_mib": 5989.0,
+    "peak_dedicated_vram_gib": 5.849,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 99.0,
+    "baseline_shared_gpu_memory_mb": 772.15,
+    "peak_shared_gpu_memory_mb": 996.79,
+    "shared_gpu_memory_growth_mb": 224.64,
+    "peak_ram_used_gb": 13.306,
+    "min_ram_avail_gb": 2.409,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5989.0 MiB > 5734.4 MiB"
+   }
+  }
+ ]
+}

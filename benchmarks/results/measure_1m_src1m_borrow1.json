@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_borrow1",
+  "status": 200,
+  "elapsed_s": 120.07,
+  "completion_tokens": 156,
+  "tok_s": 1.299,
+  "recalled": true,
+  "ram_free_gb": 0.1
+}

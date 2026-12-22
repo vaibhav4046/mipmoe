@@ -1,0 +1,1465 @@
+{
+  "status": "measured",
+  "generated_at": "2026-12-21T20:10:04",
+  "method": "Per-layer residual-stream taps via llama_set_embeddings_layer_inp / llama_get_embeddings_layer_inp in the local llama.cpp fork, captured by benchmarks/layer_capture.cpp. cosine_consecutive(L) = mean over prompt tokens of cos(x_L, x_L+1); block_influence(L) = 1 - cosine_consecutive(L).",
+  "model": {
+    "path": "tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+    "architecture": "qwen4exp",
+    "n_layer": 40,
+    "n_embd": 2048
+  },
+  "capture": {
+    "helper": "benchmarks/layer_capture.cpp",
+    "helper_build": "prebuilt",
+    "n_gpu_layers": 0,
+    "ctx": 512,
+    "threads": 8,
+    "prompt_tokens": {
+      "coding[0]": 23,
+      "coding[1]": 32,
+      "coding[2]": 48,
+      "coding[3]": 28,
+      "chat[0]": 26,
+      "chat[1]": 21,
+      "chat[2]": 21,
+      "chat[3]": 24,
+      "retrieval[0]": 43,
+      "retrieval[1]": 53,
+      "retrieval[2]": 44,
+      "retrieval[3]": 59
+    },
+    "prompts_per_class": 4
+  },
+  "prompt_classes": {
+    "coding": {
+      "status": "measured",
+      "n_prompts": 4,
+      "per_layer": {
+        "0": {
+          "cosine_consecutive": 0.138768,
+          "block_influence": 0.861232
+        },
+        "1": {
+          "cosine_consecutive": 0.951799,
+          "block_influence": 0.048201
+        },
+        "2": {
+          "cosine_consecutive": 0.953935,
+          "block_influence": 0.046065
+        },
+        "3": {
+          "cosine_consecutive": 0.945492,
+          "block_influence": 0.054508
+        },
+        "4": {
+          "cosine_consecutive": 0.920078,
+          "block_influence": 0.079922
+        },
+        "5": {
+          "cosine_consecutive": 0.908381,
+          "block_influence": 0.091619
+        },
+        "6": {
+          "cosine_consecutive": 0.973011,
+          "block_influence": 0.026989
+        },
+        "7": {
+          "cosine_consecutive": 0.978501,
+          "block_influence": 0.021499
+        },
+        "8": {
+          "cosine_consecutive": 0.965059,
+          "block_influence": 0.034941
+        },
+        "9": {
+          "cosine_consecutive": 0.957081,
+          "block_influence": 0.042919
+        },
+        "10": {
+          "cosine_consecutive": 0.953058,
+          "block_influence": 0.046942
+        },
+        "11": {
+          "cosine_consecutive": 0.942263,
+          "block_influence": 0.057737
+        },
+        "12": {
+          "cosine_consecutive": 0.934878,
+          "block_influence": 0.065122
+        },
+        "13": {
+          "cosine_consecutive": 0.924108,
+          "block_influence": 0.075892
+        },
+        "14": {
+          "cosine_consecutive": 0.819097,
+          "block_influence": 0.180903
+        },
+        "15": {
+          "cosine_consecutive": 0.972241,
+          "block_influence": 0.027759
+        },
+        "16": {
+          "cosine_consecutive": 0.952995,
+          "block_influence": 0.047005
+        },
+        "17": {
+          "cosine_consecutive": 0.929133,
+          "block_influence": 0.070867
+        },
+        "18": {
+          "cosine_consecutive": 0.884806,
+          "block_influence": 0.115194
+        },
+        "19": {
+          "cosine_consecutive": 0.984974,
+          "block_influence": 0.015026
+        },
+        "20": {
+          "cosine_consecutive": 0.972823,
+          "block_influence": 0.027177
+        },
+        "21": {
+          "cosine_consecutive": 0.924013,
+          "block_influence": 0.075987
+        },
+        "22": {
+          "cosine_consecutive": 0.872362,
+          "block_influence": 0.127638
+        },
+        "23": {
+          "cosine_consecutive": 0.911414,
+          "block_influence": 0.088586
+        },
+        "24": {
+          "cosine_consecutive": 0.949309,
+          "block_influence": 0.050691
+        },
+        "25": {
+          "cosine_consecutive": 0.827318,
+          "block_influence": 0.172682
+        },
+        "26": {
+          "cosine_consecutive": 0.888114,
+          "block_influence": 0.111886
+        },
+        "27": {
+          "cosine_consecutive": 0.986515,
+          "block_influence": 0.013485
+        },
+        "28": {
+          "cosine_consecutive": 0.974278,
+          "block_influence": 0.025722
+        },
+        "29": {
+          "cosine_consecutive": 0.912437,
+          "block_influence": 0.087563
+        },
+        "30": {
+          "cosine_consecutive": 0.983932,
+          "block_influence": 0.016068
+        },
+        "31": {
+          "cosine_consecutive": 0.985538,
+          "block_influence": 0.014462
+        },
+        "32": {
+          "cosine_consecutive": 0.980422,
+          "block_influence": 0.019578
+        },
+        "33": {
+          "cosine_consecutive": 0.874736,
+          "block_influence": 0.125264
+        },
+        "34": {
+          "cosine_consecutive": 0.987389,
+          "block_influence": 0.012611
+        },
+        "35": {
+          "cosine_consecutive": 0.986667,
+          "block_influence": 0.013333
+        },
+        "36": {
+          "cosine_consecutive": 0.909517,
+          "block_influence": 0.090483
+        },
+        "37": {
+          "cosine_consecutive": 0.970988,
+          "block_influence": 0.029012
+        },
+        "38": {
+          "cosine_consecutive": 0.981545,
+          "block_influence": 0.018455
+        },
+        "39": {
+          "cosine_consecutive": null,
+          "block_influence": null
+        }
+      }
+    },
+    "chat": {
+      "status": "measured",
+      "n_prompts": 4,
+      "per_layer": {
+        "0": {
+          "cosine_consecutive": 0.068465,
+          "block_influence": 0.931535
+        },
+        "1": {
+          "cosine_consecutive": 0.962214,
+          "block_influence": 0.037786
+        },
+        "2": {
+          "cosine_consecutive": 0.958544,
+          "block_influence": 0.041456
+        },
+        "3": {
+          "cosine_consecutive": 0.970583,
+          "block_influence": 0.029417
+        },
+        "4": {
+          "cosine_consecutive": 0.919534,
+          "block_influence": 0.080466
+        },
+        "5": {
+          "cosine_consecutive": 0.941706,
+          "block_influence": 0.058294
+        },
+        "6": {
+          "cosine_consecutive": 0.975573,
+          "block_influence": 0.024427
+        },
+        "7": {
+          "cosine_consecutive": 0.984999,
+          "block_influence": 0.015001
+        },
+        "8": {
+          "cosine_consecutive": 0.976862,
+          "block_influence": 0.023138
+        },
+        "9": {
+          "cosine_consecutive": 0.96255,
+          "block_influence": 0.03745
+        },
+        "10": {
+          "cosine_consecutive": 0.962832,
+          "block_influence": 0.037168
+        },
+        "11": {
+          "cosine_consecutive": 0.945421,
+          "block_influence": 0.054579
+        },
+        "12": {
+          "cosine_consecutive": 0.954716,
+          "block_influence": 0.045284
+        },
+        "13": {
+          "cosine_consecutive": 0.936976,
+          "block_influence": 0.063024
+        },
+        "14": {
+          "cosine_consecutive": 0.899964,
+          "block_influence": 0.100036
+        },
+        "15": {
+          "cosine_consecutive": 0.976128,
+          "block_influence": 0.023872
+        },
+        "16": {
+          "cosine_consecutive": 0.964176,
+          "block_influence": 0.035824
+        },
+        "17": {
+          "cosine_consecutive": 0.919748,
+          "block_influence": 0.080252
+        },
+        "18": {
+          "cosine_consecutive": 0.91135,
+          "block_influence": 0.08865
+        },
+        "19": {
+          "cosine_consecutive": 0.986865,
+          "block_influence": 0.013135
+        },
+        "20": {
+          "cosine_consecutive": 0.978492,
+          "block_influence": 0.021508
+        },
+        "21": {
+          "cosine_consecutive": 0.932255,
+          "block_influence": 0.067745
+        },
+        "22": {
+          "cosine_consecutive": 0.861308,
+          "block_influence": 0.138692
+        },
+        "23": {
+          "cosine_consecutive": 0.914966,
+          "block_influence": 0.085034
+        },
+        "24": {
+          "cosine_consecutive": 0.959227,
+          "block_influence": 0.040773
+        },
+        "25": {
+          "cosine_consecutive": 0.84202,
+          "block_influence": 0.15798
+        },
+        "26": {
+          "cosine_consecutive": 0.894566,
+          "block_influence": 0.105434
+        },
+        "27": {
+          "cosine_consecutive": 0.987639,
+          "block_influence": 0.012361
+        },
+        "28": {
+          "cosine_consecutive": 0.972651,
+          "block_influence": 0.027349
+        },
+        "29": {
+          "cosine_consecutive": 0.915648,
+          "block_influence": 0.084352
+        },
+        "30": {
+          "cosine_consecutive": 0.985006,
+          "block_influence": 0.014994
+        },
+        "31": {
+          "cosine_consecutive": 0.976632,
+          "block_influence": 0.023368
+        },
+        "32": {
+          "cosine_consecutive": 0.987201,
+          "block_influence": 0.012799
+        },
+        "33": {
+          "cosine_consecutive": 0.873866,
+          "block_influence": 0.126134
+        },
+        "34": {
+          "cosine_consecutive": 0.989061,
+          "block_influence": 0.010939
+        },
+        "35": {
+          "cosine_consecutive": 0.99226,
+          "block_influence": 0.00774
+        },
+        "36": {
+          "cosine_consecutive": 0.936123,
+          "block_influence": 0.063877
+        },
+        "37": {
+          "cosine_consecutive": 0.969285,
+          "block_influence": 0.030715
+        },
+        "38": {
+          "cosine_consecutive": 0.985603,
+          "block_influence": 0.014397
+        },
+        "39": {
+          "cosine_consecutive": null,
+          "block_influence": null
+        }
+      }
+    },
+    "retrieval": {
+      "status": "measured",
+      "n_prompts": 4,
+      "per_layer": {
+        "0": {
+          "cosine_consecutive": 0.184154,
+          "block_influence": 0.815846
+        },
+        "1": {
+          "cosine_consecutive": 0.937757,
+          "block_influence": 0.062243
+        },
+        "2": {
+          "cosine_consecutive": 0.955649,
+          "block_influence": 0.044351
+        },
+        "3": {
+          "cosine_consecutive": 0.956082,
+          "block_influence": 0.043918
+        },
+        "4": {
+          "cosine_consecutive": 0.930147,
+          "block_influence": 0.069853
+        },
+        "5": {
+          "cosine_consecutive": 0.904364,
+          "block_influence": 0.095636
+        },
+        "6": {
+          "cosine_consecutive": 0.968135,
+          "block_influence": 0.031865
+        },
+        "7": {
+          "cosine_consecutive": 0.974987,
+          "block_influence": 0.025013
+        },
+        "8": {
+          "cosine_consecutive": 0.961485,
+          "block_influence": 0.038515
+        },
+        "9": {
+          "cosine_consecutive": 0.950502,
+          "block_influence": 0.049498
+        },
+        "10": {
+          "cosine_consecutive": 0.949058,
+          "block_influence": 0.050942
+        },
+        "11": {
+          "cosine_consecutive": 0.944043,
+          "block_influence": 0.055957
+        },
+        "12": {
+          "cosine_consecutive": 0.928647,
+          "block_influence": 0.071353
+        },
+        "13": {
+          "cosine_consecutive": 0.906946,
+          "block_influence": 0.093054
+        },
+        "14": {
+          "cosine_consecutive": 0.806206,
+          "block_influence": 0.193794
+        },
+        "15": {
+          "cosine_consecutive": 0.966437,
+          "block_influence": 0.033563
+        },
+        "16": {
+          "cosine_consecutive": 0.951174,
+          "block_influence": 0.048826
+        },
+        "17": {
+          "cosine_consecutive": 0.906822,
+          "block_influence": 0.093178
+        },
+        "18": {
+          "cosine_consecutive": 0.882414,
+          "block_influence": 0.117586
+        },
+        "19": {
+          "cosine_consecutive": 0.987107,
+          "block_influence": 0.012893
+        },
+        "20": {
+          "cosine_consecutive": 0.978616,
+          "block_influence": 0.021384
+        },
+        "21": {
+          "cosine_consecutive": 0.922264,
+          "block_influence": 0.077736
+        },
+        "22": {
+          "cosine_consecutive": 0.851322,
+          "block_influence": 0.148678
+        },
+        "23": {
+          "cosine_consecutive": 0.896763,
+          "block_influence": 0.103237
+        },
+        "24": {
+          "cosine_consecutive": 0.955237,
+          "block_influence": 0.044763
+        },
+        "25": {
+          "cosine_consecutive": 0.821636,
+          "block_influence": 0.178364
+        },
+        "26": {
+          "cosine_consecutive": 0.891769,
+          "block_influence": 0.108231
+        },
+        "27": {
+          "cosine_consecutive": 0.986177,
+          "block_influence": 0.013823
+        },
+        "28": {
+          "cosine_consecutive": 0.974068,
+          "block_influence": 0.025932
+        },
+        "29": {
+          "cosine_consecutive": 0.906773,
+          "block_influence": 0.093227
+        },
+        "30": {
+          "cosine_consecutive": 0.987639,
+          "block_influence": 0.012361
+        },
+        "31": {
+          "cosine_consecutive": 0.983546,
+          "block_influence": 0.016454
+        },
+        "32": {
+          "cosine_consecutive": 0.983137,
+          "block_influence": 0.016863
+        },
+        "33": {
+          "cosine_consecutive": 0.864508,
+          "block_influence": 0.135492
+        },
+        "34": {
+          "cosine_consecutive": 0.98533,
+          "block_influence": 0.01467
+        },
+        "35": {
+          "cosine_consecutive": 0.988017,
+          "block_influence": 0.011983
+        },
+        "36": {
+          "cosine_consecutive": 0.903897,
+          "block_influence": 0.096103
+        },
+        "37": {
+          "cosine_consecutive": 0.96489,
+          "block_influence": 0.03511
+        },
+        "38": {
+          "cosine_consecutive": 0.979073,
+          "block_influence": 0.020927
+        },
+        "39": {
+          "cosine_consecutive": null,
+          "block_influence": null
+        }
+      }
+    }
+  },
+  "per_prompt_cosine": {
+    "coding": [
+      [
+        0.108322,
+        0.947084,
+        0.943535,
+        0.947752,
+        0.887748,
+        0.93602,
+        0.977867,
+        0.983828,
+        0.975798,
+        0.968572,
+        0.962368,
+        0.954411,
+        0.946186,
+        0.93713,
+        0.875303,
+        0.980091,
+        0.962903,
+        0.934769,
+        0.900957,
+        0.98845,
+        0.973672,
+        0.940693,
+        0.872765,
+        0.911637,
+        0.94979,
+        0.840919,
+        0.889579,
+        0.988795,
+        0.976645,
+        0.919498,
+        0.984271,
+        0.984656,
+        0.982399,
+        0.881612,
+        0.989575,
+        0.991225,
+        0.927463,
+        0.974055,
+        0.986699,
+        null
+      ],
+      [
+        0.1387,
+        0.961281,
+        0.95388,
+        0.938841,
+        0.935116,
+        0.881276,
+        0.969035,
+        0.971854,
+        0.962518,
+        0.952166,
+        0.953124,
+        0.946291,
+        0.932294,
+        0.928667,
+        0.804239,
+        0.966281,
+        0.954704,
+        0.927209,
+        0.875554,
+        0.986653,
+        0.973683,
+        0.912415,
+        0.871836,
+        0.909405,
+        0.937376,
+        0.82622,
+        0.886563,
+        0.986917,
+        0.973361,
+        0.911093,
+        0.985241,
+        0.984111,
+        0.984146,
+        0.872069,
+        0.990092,
+        0.980178,
+        0.911404,
+        0.972341,
+        0.987084,
+        null
+      ],
+      [
+        0.176504,
+        0.946451,
+        0.959082,
+        0.937606,
+        0.929317,
+        0.896907,
+        0.969492,
+        0.976527,
+        0.957465,
+        0.95893,
+        0.95001,
+        0.940765,
+        0.928042,
+        0.910146,
+        0.76869,
+        0.966889,
+        0.955792,
+        0.922159,
+        0.875523,
+        0.982808,
+        0.968282,
+        0.918629,
+        0.870921,
+        0.905011,
+        0.951682,
+        0.810581,
+        0.889395,
+        0.98333,
+        0.971135,
+        0.906429,
+        0.980921,
+        0.984529,
+        0.979468,
+        0.864393,
+        0.980556,
+        0.985104,
+        0.880327,
+        0.965832,
+        0.971456,
+        null
+      ],
+      [
+        0.131547,
+        0.952379,
+        0.959242,
+        0.95777,
+        0.928131,
+        0.919321,
+        0.975652,
+        0.981796,
+        0.964456,
+        0.948655,
+        0.946731,
+        0.927584,
+        0.932989,
+        0.92049,
+        0.828157,
+        0.975701,
+        0.938582,
+        0.932395,
+        0.887188,
+        0.981983,
+        0.975655,
+        0.924315,
+        0.873926,
+        0.919602,
+        0.958388,
+        0.831554,
+        0.886919,
+        0.987018,
+        0.975969,
+        0.912731,
+        0.985296,
+        0.988854,
+        0.975675,
+        0.880869,
+        0.989331,
+        0.990162,
+        0.918873,
+        0.971724,
+        0.98094,
+        null
+      ]
+    ],
+    "chat": [
+      [
+        0.070183,
+        0.968282,
+        0.968221,
+        0.969809,
+        0.926028,
+        0.941941,
+        0.978924,
+        0.986974,
+        0.977737,
+        0.958322,
+        0.965559,
+        0.946866,
+        0.960559,
+        0.937138,
+        0.899658,
+        0.978637,
+        0.962495,
+        0.913469,
+        0.910854,
+        0.990149,
+        0.974821,
+        0.933377,
+        0.866524,
+        0.913515,
+        0.965509,
+        0.843476,
+        0.905286,
+        0.98796,
+        0.972181,
+        0.918881,
+        0.988842,
+        0.990759,
+        0.988136,
+        0.869601,
+        0.990845,
+        0.991908,
+        0.939602,
+        0.972944,
+        0.987167,
+        null
+      ],
+      [
+        0.064345,
+        0.958383,
+        0.948732,
+        0.964145,
+        0.890445,
+        0.943564,
+        0.971363,
+        0.986321,
+        0.979604,
+        0.967727,
+        0.965949,
+        0.948702,
+        0.959523,
+        0.94473,
+        0.913061,
+        0.975076,
+        0.967061,
+        0.919953,
+        0.915216,
+        0.985093,
+        0.980891,
+        0.93806,
+        0.866545,
+        0.913748,
+        0.955191,
+        0.846912,
+        0.892463,
+        0.988373,
+        0.973729,
+        0.914874,
+        0.9843,
+        0.98282,
+        0.986728,
+        0.876889,
+        0.988644,
+        0.992017,
+        0.933593,
+        0.965033,
+        0.985314,
+        null
+      ],
+      [
+        0.065061,
+        0.956468,
+        0.957208,
+        0.97701,
+        0.940571,
+        0.942834,
+        0.975419,
+        0.981718,
+        0.975811,
+        0.95801,
+        0.962632,
+        0.942191,
+        0.94863,
+        0.931012,
+        0.900368,
+        0.975777,
+        0.967812,
+        0.91932,
+        0.913037,
+        0.985944,
+        0.98225,
+        0.931254,
+        0.848249,
+        0.912596,
+        0.955442,
+        0.837141,
+        0.888238,
+        0.98516,
+        0.972082,
+        0.916602,
+        0.983337,
+        0.946781,
+        0.988874,
+        0.877502,
+        0.989095,
+        0.993312,
+        0.936207,
+        0.97287,
+        0.985625,
+        null
+      ],
+      [
+        0.074269,
+        0.965723,
+        0.960017,
+        0.971367,
+        0.921093,
+        0.938484,
+        0.976585,
+        0.984981,
+        0.974297,
+        0.96614,
+        0.957188,
+        0.943927,
+        0.950152,
+        0.935025,
+        0.886769,
+        0.975021,
+        0.959336,
+        0.926252,
+        0.906292,
+        0.986273,
+        0.976005,
+        0.92633,
+        0.863916,
+        0.920003,
+        0.960765,
+        0.840551,
+        0.892276,
+        0.989062,
+        0.972615,
+        0.912235,
+        0.983543,
+        0.98617,
+        0.985064,
+        0.87147,
+        0.987661,
+        0.991801,
+        0.935089,
+        0.966292,
+        0.984305,
+        null
+      ]
+    ],
+    "retrieval": [
+      [
+        0.154566,
+        0.943258,
+        0.957039,
+        0.965712,
+        0.918873,
+        0.932708,
+        0.976029,
+        0.981757,
+        0.972502,
+        0.960008,
+        0.963666,
+        0.945408,
+        0.94314,
+        0.923662,
+        0.831724,
+        0.968662,
+        0.957075,
+        0.919188,
+        0.880137,
+        0.98769,
+        0.980862,
+        0.924045,
+        0.849827,
+        0.884418,
+        0.955905,
+        0.831233,
+        0.886369,
+        0.983077,
+        0.977123,
+        0.90687,
+        0.987022,
+        0.984751,
+        0.982943,
+        0.863939,
+        0.985628,
+        0.986252,
+        0.904391,
+        0.965436,
+        0.977015,
+        null
+      ],
+      [
+        0.214217,
+        0.926967,
+        0.949741,
+        0.954866,
+        0.929947,
+        0.895187,
+        0.968285,
+        0.970169,
+        0.958784,
+        0.948094,
+        0.947116,
+        0.941466,
+        0.920917,
+        0.901116,
+        0.781574,
+        0.969195,
+        0.947728,
+        0.907642,
+        0.881525,
+        0.988058,
+        0.981151,
+        0.923839,
+        0.856818,
+        0.905385,
+        0.951708,
+        0.817586,
+        0.897465,
+        0.98819,
+        0.975675,
+        0.907688,
+        0.990018,
+        0.985359,
+        0.983928,
+        0.862971,
+        0.986752,
+        0.988734,
+        0.902117,
+        0.963694,
+        0.980219,
+        null
+      ],
+      [
+        0.153626,
+        0.953139,
+        0.960457,
+        0.951715,
+        0.937418,
+        0.894694,
+        0.968019,
+        0.978203,
+        0.962419,
+        0.946074,
+        0.943751,
+        0.948086,
+        0.93746,
+        0.911071,
+        0.823573,
+        0.962361,
+        0.947723,
+        0.90015,
+        0.892844,
+        0.985513,
+        0.974545,
+        0.92073,
+        0.85056,
+        0.900686,
+        0.956932,
+        0.823691,
+        0.887496,
+        0.988106,
+        0.969714,
+        0.906646,
+        0.984629,
+        0.980523,
+        0.986617,
+        0.868607,
+        0.985683,
+        0.989316,
+        0.915534,
+        0.967341,
+        0.982666,
+        null
+      ],
+      [
+        0.214208,
+        0.927667,
+        0.955357,
+        0.952034,
+        0.934351,
+        0.894869,
+        0.960208,
+        0.969819,
+        0.952234,
+        0.947832,
+        0.9417,
+        0.941212,
+        0.913073,
+        0.891935,
+        0.787954,
+        0.965529,
+        0.952172,
+        0.900307,
+        0.875151,
+        0.987165,
+        0.977905,
+        0.920443,
+        0.848083,
+        0.896563,
+        0.956404,
+        0.814036,
+        0.895745,
+        0.985336,
+        0.973762,
+        0.905887,
+        0.988887,
+        0.983552,
+        0.979059,
+        0.862515,
+        0.983255,
+        0.987766,
+        0.893546,
+        0.96309,
+        0.976392,
+        null
+      ]
+    ]
+  },
+  "middle_band": {
+    "start": 10,
+    "end": 29
+  },
+  "middle_layers_ranked": [
+    {
+      "layer": 27,
+      "mean_block_influence": 0.013223,
+      "per_class_block_influence": {
+        "coding": 0.013485,
+        "chat": 0.012361,
+        "retrieval": 0.013823
+      }
+    },
+    {
+      "layer": 19,
+      "mean_block_influence": 0.013685,
+      "per_class_block_influence": {
+        "coding": 0.015026,
+        "chat": 0.013135,
+        "retrieval": 0.012893
+      }
+    },
+    {
+      "layer": 20,
+      "mean_block_influence": 0.023356,
+      "per_class_block_influence": {
+        "coding": 0.027177,
+        "chat": 0.021508,
+        "retrieval": 0.021384
+      }
+    },
+    {
+      "layer": 28,
+      "mean_block_influence": 0.026334,
+      "per_class_block_influence": {
+        "coding": 0.025722,
+        "chat": 0.027349,
+        "retrieval": 0.025932
+      }
+    },
+    {
+      "layer": 15,
+      "mean_block_influence": 0.028398,
+      "per_class_block_influence": {
+        "coding": 0.027759,
+        "chat": 0.023872,
+        "retrieval": 0.033563
+      }
+    },
+    {
+      "layer": 16,
+      "mean_block_influence": 0.043885,
+      "per_class_block_influence": {
+        "coding": 0.047005,
+        "chat": 0.035824,
+        "retrieval": 0.048826
+      }
+    },
+    {
+      "layer": 10,
+      "mean_block_influence": 0.045017,
+      "per_class_block_influence": {
+        "coding": 0.046942,
+        "chat": 0.037168,
+        "retrieval": 0.050942
+      }
+    },
+    {
+      "layer": 24,
+      "mean_block_influence": 0.045409,
+      "per_class_block_influence": {
+        "coding": 0.050691,
+        "chat": 0.040773,
+        "retrieval": 0.044763
+      }
+    },
+    {
+      "layer": 11,
+      "mean_block_influence": 0.056091,
+      "per_class_block_influence": {
+        "coding": 0.057737,
+        "chat": 0.054579,
+        "retrieval": 0.055957
+      }
+    },
+    {
+      "layer": 12,
+      "mean_block_influence": 0.060586,
+      "per_class_block_influence": {
+        "coding": 0.065122,
+        "chat": 0.045284,
+        "retrieval": 0.071353
+      }
+    },
+    {
+      "layer": 21,
+      "mean_block_influence": 0.073823,
+      "per_class_block_influence": {
+        "coding": 0.075987,
+        "chat": 0.067745,
+        "retrieval": 0.077736
+      }
+    },
+    {
+      "layer": 13,
+      "mean_block_influence": 0.077323,
+      "per_class_block_influence": {
+        "coding": 0.075892,
+        "chat": 0.063024,
+        "retrieval": 0.093054
+      }
+    },
+    {
+      "layer": 17,
+      "mean_block_influence": 0.081432,
+      "per_class_block_influence": {
+        "coding": 0.070867,
+        "chat": 0.080252,
+        "retrieval": 0.093178
+      }
+    },
+    {
+      "layer": 29,
+      "mean_block_influence": 0.088381,
+      "per_class_block_influence": {
+        "coding": 0.087563,
+        "chat": 0.084352,
+        "retrieval": 0.093227
+      }
+    },
+    {
+      "layer": 23,
+      "mean_block_influence": 0.092286,
+      "per_class_block_influence": {
+        "coding": 0.088586,
+        "chat": 0.085034,
+        "retrieval": 0.103237
+      }
+    },
+    {
+      "layer": 18,
+      "mean_block_influence": 0.107143,
+      "per_class_block_influence": {
+        "coding": 0.115194,
+        "chat": 0.08865,
+        "retrieval": 0.117586
+      }
+    },
+    {
+      "layer": 26,
+      "mean_block_influence": 0.108517,
+      "per_class_block_influence": {
+        "coding": 0.111886,
+        "chat": 0.105434,
+        "retrieval": 0.108231
+      }
+    },
+    {
+      "layer": 22,
+      "mean_block_influence": 0.138336,
+      "per_class_block_influence": {
+        "coding": 0.127638,
+        "chat": 0.138692,
+        "retrieval": 0.148678
+      }
+    },
+    {
+      "layer": 14,
+      "mean_block_influence": 0.158244,
+      "per_class_block_influence": {
+        "coding": 0.180903,
+        "chat": 0.100036,
+        "retrieval": 0.193794
+      }
+    },
+    {
+      "layer": 25,
+      "mean_block_influence": 0.169675,
+      "per_class_block_influence": {
+        "coding": 0.172682,
+        "chat": 0.15798,
+        "retrieval": 0.178364
+      }
+    }
+  ],
+  "failures": [],
+  "caveats": [
+    "Block influence and consecutive-layer cosine are the same pair of vectors: the residual output of block L is the input of block L+1.",
+    "The last layer has no block_influence entry: the post-stack residual is not exposed by the layer-input API.",
+    "One decode per prompt, no sampling loop; values are for prefill activations.",
+    "Mean over tokens within a prompt, then mean over prompts within a class."
+  ],
+  "elapsed_s": 534.5,
+  "analysis": {
+    "n_prompts": 12,
+    "prompts_per_class": 4,
+    "mean_block_influence_per_layer_1_to_38": [
+      0.04941,
+      0.04396,
+      0.04261,
+      0.07675,
+      0.08185,
+      0.02776,
+      0.0205,
+      0.0322,
+      0.04329,
+      0.04502,
+      0.05609,
+      0.06059,
+      0.07732,
+      0.15824,
+      0.0284,
+      0.04389,
+      0.08143,
+      0.10714,
+      0.01368,
+      0.02336,
+      0.07382,
+      0.13834,
+      0.09229,
+      0.04541,
+      0.16968,
+      0.10852,
+      0.01322,
+      0.02633,
+      0.08838,
+      0.01447,
+      0.01809,
+      0.01641,
+      0.12896,
+      0.01274,
+      0.01102,
+      0.08349,
+      0.03161,
+      0.01793
+    ],
+    "layer0_block_influence_mean": 0.87,
+    "layers_below_threshold": {
+      "0.02": [
+        19,
+        27,
+        30,
+        31,
+        32,
+        34,
+        35,
+        38
+      ],
+      "0.03": [
+        6,
+        7,
+        15,
+        19,
+        20,
+        27,
+        28,
+        30,
+        31,
+        32,
+        34,
+        35,
+        38
+      ],
+      "0.05": [
+        1,
+        2,
+        3,
+        6,
+        7,
+        8,
+        9,
+        10,
+        15,
+        16,
+        19,
+        20,
+        24,
+        27,
+        28,
+        30,
+        31,
+        32,
+        34,
+        35,
+        37,
+        38
+      ]
+    },
+    "contiguous_runs_below_threshold": {
+      "0.02": [
+        [
+          19,
+          19
+        ],
+        [
+          27,
+          27
+        ],
+        [
+          30,
+          32
+        ],
+        [
+          34,
+          35
+        ],
+        [
+          38,
+          38
+        ]
+      ],
+      "0.03": [
+        [
+          6,
+          7
+        ],
+        [
+          15,
+          15
+        ],
+        [
+          19,
+          20
+        ],
+        [
+          27,
+          28
+        ],
+        [
+          30,
+          32
+        ],
+        [
+          34,
+          35
+        ],
+        [
+          38,
+          38
+        ]
+      ],
+      "0.05": [
+        [
+          1,
+          3
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          15,
+          16
+        ],
+        [
+          19,
+          20
+        ],
+        [
+          24,
+          24
+        ],
+        [
+          27,
+          28
+        ],
+        [
+          30,
+          32
+        ],
+        [
+          34,
+          35
+        ],
+        [
+          37,
+          38
+        ]
+      ]
+    },
+    "longest_contiguous_run_below_0.03": 3,
+    "sum_block_influence_from_layer": {
+      "20": 1.114,
+      "25": 0.741,
+      "28": 0.449,
+      "30": 0.335,
+      "33": 0.286
+    },
+    "class_correlation_of_layer_profiles": [
+      [
+        1.0,
+        0.938,
+        0.989
+      ],
+      [
+        0.938,
+        1.0,
+        0.939
+      ],
+      [
+        0.989,
+        0.939,
+        1.0
+      ]
+    ]
+  },
+  "verdict": {
+    "prototype_built": false,
+    "decision": "Depth-Flux early-exit self-speculative prototype NOT built: the measured numbers do not justify it",
+    "reasons": [
+      "redundancy is scattered, not a skippable tail: layers with mean BI < 0.03 are interleaved with high-BI layers (22, 25, 26, 33, 36 at 0.08-0.17); an early exit at layer L must skip every layer after L, including those",
+      "the three prompt classes agree (the per-layer profiles correlate strongly), so there is no coding-specific shallow exit to exploit",
+      "BI is residual-stream cosine only. It does not give the draft acceptance rate, which is what decides self-speculation; measuring it needs the final logits and a head applied to intermediate states, and this GGUF carries output_hc_down/up/norm tensors (a hyper-connection style output head), so a plain norm+lm_head logit lens on the 2048-d taps would not be a valid measurement",
+      "the MoE literature cited in docs/DEPTH_FLUX_STUDY.md reports less early-exit headroom for MoE than dense models; nothing measured here contradicts that",
+      "PolyStrata already runs a trained MTP draft block (MTP window 8 in the engine log); an untrained early-exit drafter would have to beat it",
+      "recorded closed levers on this host: naive ngram speculation was slower; MTP at raw 1M OOMs on draft KV"
+    ],
+    "what_would_change_this": "a logit-lens/acceptance measurement with engine support for the output head, on a model trained for early exit (LayerSkip style)"
+  }
+}

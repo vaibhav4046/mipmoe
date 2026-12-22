@@ -1,0 +1,12 @@
+{
+  "mode": "synthetic_smoke_test",
+  "rank": 8,
+  "steps": 60,
+  "accepted_len_before": 0.0703,
+  "accepted_len_after": 1.5234,
+  "accepted_len_gain": 1.4531,
+  "final_mse": 0.551944,
+  "mse_decreased": true,
+  "verification_lossless": true,
+  "note": "synthetic adapter; no real 395M drafter or weights loaded"
+}

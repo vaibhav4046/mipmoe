@@ -1,0 +1,10 @@
+{
+  "name": "mipmoe-skills",
+  "version": "3.0.0",
+  "defaults": { "targetAgents": ["opencode", "claude-code", "cursor"] },
+  "skills": {
+    "mipmoe-reverse-engineer": "./mipmoe-reverse-engineer",
+    "mipmoe-kernel-optimizer": "./mipmoe-kernel-optimizer",
+    "mipmoe-self-heal-eval": "./mipmoe-self-heal-eval"
+  }
+}

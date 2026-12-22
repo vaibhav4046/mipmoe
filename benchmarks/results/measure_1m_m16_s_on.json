@@ -1,0 +1,9 @@
+{
+  "tag": "m16_s_on",
+  "status": 200,
+  "elapsed_s": 159.55,
+  "completion_tokens": 192,
+  "tok_s": 1.203,
+  "recalled": false,
+  "ram_free_gb": 0.18
+}

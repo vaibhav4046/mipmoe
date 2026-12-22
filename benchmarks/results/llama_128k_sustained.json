@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-14T02:48:41",
+  "source": "MEASURED live llama-server b13002, real Qwen4 GGUF, ctx=131072, q4_0 KV",
+  "context_cap": 131072,
+  "prompt_tokens": 9240,
+  "completion_tokens": 1000,
+  "elapsed_s": 84.39,
+  "sustained_completion_tok_s": 11.85,
+  "vram_before": {
+    "used_mib": 5993.0,
+    "total_mib": 6144.0,
+    "free_mib": 151.0
+  },
+  "vram_after": {
+    "used_mib": 5993.0,
+    "total_mib": 6144.0,
+    "free_mib": 151.0
+  },
+  "ram_free_before_gb": 0.147,
+  "ram_free_after_gb": 0.143,
+  "sanity": {
+    "nonempty": true,
+    "chars": 3970,
+    "head": "The user is asking about \"Mixture of Experts caching\" \u2014 repeated many times. This is a legitimate technical question abo"
+  }
+}

@@ -1,0 +1,564 @@
+{
+  "generated_at": "2026-12-21T20:26:49",
+  "runs_per_config": 3,
+  "format": "2-bit codes {-1,0,+1} = 2.0 bits/weight in memory (the 1.585-bit entropy floor is not reached); one fp32 scale per row; int8 activations",
+  "cpu_avx2": {
+    "toolchain": "MSVC cl /O2 /arch:AVX2 /openmp",
+    "built": true,
+    "by_threads": {
+      "1": {
+        "exit_codes": [
+          0,
+          0,
+          0
+        ],
+        "shapes": [
+          {
+            "threads": 1,
+            "n": 1024,
+            "k": 2048,
+            "tag": "0.5 MiB (cache)",
+            "packed_mib": 0.5,
+            "bit_exact": true,
+            "lut_ms": 0.045,
+            "lut_ms_runs": [
+              0.0452,
+              0.0452,
+              0.046
+            ],
+            "lut_gbs": 11.6,
+            "lut_gbs_runs": [
+              11.6,
+              11.6,
+              11.4
+            ],
+            "sub_ms": 0.045,
+            "sub_ms_runs": [
+              0.0452,
+              0.0455,
+              0.0454
+            ],
+            "sub_gbs": 11.55,
+            "sub_gbs_runs": [
+              11.6,
+              11.52,
+              11.55
+            ],
+            "stream_sum_ms": 0.007,
+            "stream_sum_ms_runs": [
+              0.0083,
+              0.0068,
+              0.0067
+            ],
+            "stream_sum_gbs": 77.1,
+            "stream_sum_gbs_runs": [
+              63.17,
+              77.1,
+              78.25
+            ]
+          },
+          {
+            "threads": 1,
+            "n": 4096,
+            "k": 4096,
+            "tag": "4 MiB (cache)",
+            "packed_mib": 4.0,
+            "bit_exact": true,
+            "lut_ms": 0.38,
+            "lut_ms_runs": [
+              0.4842,
+              0.3583,
+              0.3797
+            ],
+            "lut_gbs": 11.05,
+            "lut_gbs_runs": [
+              8.66,
+              11.71,
+              11.05
+            ],
+            "sub_ms": 0.383,
+            "sub_ms_runs": [
+              0.4247,
+              0.3546,
+              0.3827
+            ],
+            "sub_gbs": 10.96,
+            "sub_gbs_runs": [
+              9.88,
+              11.83,
+              10.96
+            ],
+            "stream_sum_ms": 0.089,
+            "stream_sum_ms_runs": [
+              0.0888,
+              0.0811,
+              0.0982
+            ],
+            "stream_sum_gbs": 47.23,
+            "stream_sum_gbs_runs": [
+              47.23,
+              51.72,
+              42.71
+            ]
+          },
+          {
+            "threads": 1,
+            "n": 8192,
+            "k": 8192,
+            "tag": "16 MiB (L3/DRAM)",
+            "packed_mib": 16.0,
+            "bit_exact": true,
+            "lut_ms": 1.63,
+            "lut_ms_runs": [
+              1.6304,
+              1.582,
+              1.6925
+            ],
+            "lut_gbs": 10.29,
+            "lut_gbs_runs": [
+              10.29,
+              10.61,
+              9.91
+            ],
+            "sub_ms": 1.661,
+            "sub_ms_runs": [
+              1.5828,
+              1.696,
+              1.6607
+            ],
+            "sub_gbs": 10.1,
+            "sub_gbs_runs": [
+              10.6,
+              9.89,
+              10.1
+            ],
+            "stream_sum_ms": 0.693,
+            "stream_sum_ms_runs": [
+              0.6859,
+              0.6928,
+              0.6933
+            ],
+            "stream_sum_gbs": 24.22,
+            "stream_sum_gbs_runs": [
+              24.46,
+              24.22,
+              24.2
+            ]
+          },
+          {
+            "threads": 1,
+            "n": 32768,
+            "k": 8192,
+            "tag": "64 MiB (DRAM)",
+            "packed_mib": 64.0,
+            "bit_exact": true,
+            "lut_ms": 7.019,
+            "lut_ms_runs": [
+              7.0187,
+              6.6417,
+              7.3139
+            ],
+            "lut_gbs": 9.56,
+            "lut_gbs_runs": [
+              9.56,
+              10.1,
+              9.18
+            ],
+            "sub_ms": 6.918,
+            "sub_ms_runs": [
+              6.9183,
+              6.9268,
+              6.8828
+            ],
+            "sub_gbs": 9.7,
+            "sub_gbs_runs": [
+              9.7,
+              9.69,
+              9.75
+            ],
+            "stream_sum_ms": 3.455,
+            "stream_sum_ms_runs": [
+              3.7428,
+              3.4304,
+              3.4549
+            ],
+            "stream_sum_gbs": 19.42,
+            "stream_sum_gbs_runs": [
+              17.93,
+              19.56,
+              19.42
+            ]
+          },
+          {
+            "threads": 1,
+            "n": 65536,
+            "k": 8192,
+            "tag": "128 MiB (DRAM)",
+            "packed_mib": 128.0,
+            "bit_exact": true,
+            "lut_ms": 38.405,
+            "lut_ms_runs": [
+              39.5257,
+              34.1706,
+              38.4052
+            ],
+            "lut_gbs": 3.49,
+            "lut_gbs_runs": [
+              3.4,
+              3.93,
+              3.49
+            ],
+            "sub_ms": 38.138,
+            "sub_ms_runs": [
+              38.1375,
+              40.8082,
+              34.2661
+            ],
+            "sub_gbs": 3.52,
+            "sub_gbs_runs": [
+              3.52,
+              3.29,
+              3.92
+            ],
+            "stream_sum_ms": 11.703,
+            "stream_sum_ms_runs": [
+              11.7028,
+              17.2076,
+              11.6476
+            ],
+            "stream_sum_gbs": 11.47,
+            "stream_sum_gbs_runs": [
+              11.47,
+              7.8,
+              11.52
+            ]
+          }
+        ]
+      },
+      "8": {
+        "exit_codes": [
+          0,
+          0,
+          0
+        ],
+        "shapes": [
+          {
+            "threads": 8,
+            "n": 1024,
+            "k": 2048,
+            "tag": "0.5 MiB (cache)",
+            "packed_mib": 0.5,
+            "bit_exact": true,
+            "lut_ms": 0.018,
+            "lut_ms_runs": [
+              0.0199,
+              0.0183,
+              0.0184
+            ],
+            "lut_gbs": 28.49,
+            "lut_gbs_runs": [
+              26.35,
+              28.65,
+              28.49
+            ],
+            "sub_ms": 0.018,
+            "sub_ms_runs": [
+              0.0192,
+              0.0177,
+              0.0178
+            ],
+            "sub_gbs": 29.45,
+            "sub_gbs_runs": [
+              27.31,
+              29.62,
+              29.45
+            ],
+            "stream_sum_ms": 0.004,
+            "stream_sum_ms_runs": [
+              0.0054,
+              0.0037,
+              0.0029
+            ],
+            "stream_sum_gbs": 141.7,
+            "stream_sum_gbs_runs": [
+              97.09,
+              141.7,
+              180.79
+            ]
+          },
+          {
+            "threads": 8,
+            "n": 4096,
+            "k": 4096,
+            "tag": "4 MiB (cache)",
+            "packed_mib": 4.0,
+            "bit_exact": true,
+            "lut_ms": 0.14,
+            "lut_ms_runs": [
+              0.14,
+              0.1403,
+              0.0878
+            ],
+            "lut_gbs": 29.96,
+            "lut_gbs_runs": [
+              29.96,
+              29.9,
+              47.77
+            ],
+            "sub_ms": 0.136,
+            "sub_ms_runs": [
+              0.1357,
+              0.136,
+              0.0874
+            ],
+            "sub_gbs": 30.91,
+            "sub_gbs_runs": [
+              30.91,
+              30.84,
+              47.99
+            ],
+            "stream_sum_ms": 0.016,
+            "stream_sum_ms_runs": [
+              0.0156,
+              0.0154,
+              0.0168
+            ],
+            "stream_sum_gbs": 268.87,
+            "stream_sum_gbs_runs": [
+              268.87,
+              272.36,
+              249.66
+            ]
+          },
+          {
+            "threads": 8,
+            "n": 8192,
+            "k": 8192,
+            "tag": "16 MiB (L3/DRAM)",
+            "packed_mib": 16.0,
+            "bit_exact": true,
+            "lut_ms": 0.665,
+            "lut_ms_runs": [
+              1.228,
+              0.5671,
+              0.6646
+            ],
+            "lut_gbs": 25.24,
+            "lut_gbs_runs": [
+              13.66,
+              29.58,
+              25.24
+            ],
+            "sub_ms": 0.549,
+            "sub_ms_runs": [
+              0.5814,
+              0.549,
+              0.3571
+            ],
+            "sub_gbs": 30.56,
+            "sub_gbs_runs": [
+              28.86,
+              30.56,
+              46.98
+            ],
+            "stream_sum_ms": 0.162,
+            "stream_sum_ms_runs": [
+              0.1446,
+              0.1827,
+              0.1622
+            ],
+            "stream_sum_gbs": 103.44,
+            "stream_sum_gbs_runs": [
+              116.03,
+              91.83,
+              103.44
+            ]
+          },
+          {
+            "threads": 8,
+            "n": 32768,
+            "k": 8192,
+            "tag": "64 MiB (DRAM)",
+            "packed_mib": 64.0,
+            "bit_exact": true,
+            "lut_ms": 2.292,
+            "lut_ms_runs": [
+              2.2921,
+              2.2926,
+              2.2785
+            ],
+            "lut_gbs": 29.28,
+            "lut_gbs_runs": [
+              29.28,
+              29.27,
+              29.45
+            ],
+            "sub_ms": 2.228,
+            "sub_ms_runs": [
+              2.2298,
+              2.2231,
+              2.2283
+            ],
+            "sub_gbs": 30.12,
+            "sub_gbs_runs": [
+              30.1,
+              30.19,
+              30.12
+            ],
+            "stream_sum_ms": 1.24,
+            "stream_sum_ms_runs": [
+              1.2398,
+              1.1733,
+              1.2592
+            ],
+            "stream_sum_gbs": 54.13,
+            "stream_sum_gbs_runs": [
+              54.13,
+              57.2,
+              53.29
+            ]
+          },
+          {
+            "threads": 8,
+            "n": 65536,
+            "k": 8192,
+            "tag": "128 MiB (DRAM)",
+            "packed_mib": 128.0,
+            "bit_exact": true,
+            "lut_ms": 4.594,
+            "lut_ms_runs": [
+              4.5943,
+              3.902,
+              4.6715
+            ],
+            "lut_gbs": 29.21,
+            "lut_gbs_runs": [
+              29.21,
+              34.4,
+              28.73
+            ],
+            "sub_ms": 4.471,
+            "sub_ms_runs": [
+              4.462,
+              4.4711,
+              4.5169
+            ],
+            "sub_gbs": 30.02,
+            "sub_gbs_runs": [
+              30.08,
+              30.02,
+              29.71
+            ],
+            "stream_sum_ms": 2.744,
+            "stream_sum_ms_runs": [
+              2.7348,
+              2.9396,
+              2.7437
+            ],
+            "stream_sum_gbs": 48.92,
+            "stream_sum_gbs_runs": [
+              49.08,
+              45.66,
+              48.92
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cuda_sm86": {
+    "toolchain": "nvcc -arch=sm_86",
+    "nvcc_version": [
+      "Cuda compilation tools, release 13.5, V13.5.37",
+      "Build cuda_13.5.r13.5/compiler.39125733_0"
+    ],
+    "note": "nvcc is installed on this host (CLAUDE.md's 'nvcc is NOT installed' is stale); built and run here",
+    "vram_used_mib_before": 0,
+    "built": true,
+    "exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "shapes": [
+      {
+        "n": 4096,
+        "k": 4096,
+        "packed_mib": 4.0,
+        "bit_exact": true,
+        "ms": 0.034,
+        "ms_runs": [
+          0.0338,
+          0.0358,
+          0.0338
+        ],
+        "gbs": 124.12,
+        "gbs_runs": [
+          124.12,
+          117.03,
+          124.12
+        ]
+      },
+      {
+        "n": 8192,
+        "k": 8192,
+        "packed_mib": 16.0,
+        "bit_exact": true,
+        "ms": 0.112,
+        "ms_runs": [
+          0.1116,
+          0.1116,
+          0.1115
+        ],
+        "gbs": 150.31,
+        "gbs_runs": [
+          150.31,
+          150.31,
+          150.44
+        ]
+      },
+      {
+        "n": 32768,
+        "k": 8192,
+        "packed_mib": 64.0,
+        "bit_exact": true,
+        "ms": 0.424,
+        "ms_runs": [
+          0.425,
+          0.4229,
+          0.4239
+        ],
+        "gbs": 158.3,
+        "gbs_runs": [
+          157.92,
+          158.68,
+          158.3
+        ]
+      }
+    ],
+    "peak_gbs_reference": 163.54
+  },
+  "projection": {
+    "active_bytes": {
+      "source": "benchmarks/results/p0_byte_audit.json active_per_token (IQ2_XXS bytes)",
+      "routed_experts_gb": 0.305135616,
+      "all_weights_gb": 2.120248832,
+      "ternary_scale_vs_iq2_xxs": 0.9697,
+      "routed_experts_ternary_gb": 0.2958890821818182,
+      "all_weights_ternary_gb": 2.0559988673939396
+    },
+    "kind": "bytes / measured GB/s ceiling for the matrix-vector traffic only; not a decode prediction (no KV, indexer, router, launch or sync cost). No ternary Qwen4 checkpoint exists locally.",
+    "cpu_dram_gbs_used": 29.28,
+    "cpu_routed_experts_only_ms_per_token": 10.11,
+    "cpu_all_weights_tok_s_ceiling": 14.24,
+    "gpu_gbs_used": 158.3,
+    "gpu_all_weights_resident_tok_s_ceiling": 76.99,
+    "gpu_note": "weights do not fit 6 GiB VRAM resident (22.3 GiB model); this ceiling assumes they did"
+  },
+  "host": {
+    "ram_available_mib_before": 4912,
+    "ram_available_mib_after": 4539,
+    "pagefile_delta_mib": -5,
+    "variance_note": "run-to-run variance on this host is about +/-20%; medians of 3 runs each, per-run values stored"
+  }
+}

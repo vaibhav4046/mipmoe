@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_run1",
+  "status": 200,
+  "elapsed_s": 187.54,
+  "completion_tokens": 189,
+  "tok_s": 1.008,
+  "recalled": true,
+  "ram_free_gb": 0.09
+}

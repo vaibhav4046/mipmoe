@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-05T00:28:34",
+  "source": "live llama-server -lv 4 runs (this host)",
+  "baseline_uncached_tok_s": 3.16,
+  "note": "sweep JSON absent until a live run is authorized with llama-server + local GGUF",
+  "results": [
+    {
+      "moe_cache_mib": 0,
+      "cpu_share": 0.0,
+      "tok_s_from_log": 3.19,
+      "wall_seconds": 13.9,
+      "moe_cache": null,
+      "peak_dedicated_vram_mb": 4225,
+      "dedicated_vram_total_mb": 6144,
+      "spillover_risk": false,
+      "spillover_evidence": "inferred from dedicated VRAM exceeding safe cap; confirm actual Windows Shared GPU Memory in Task Manager",
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache0_share0.0.log",
+      "slower_than_uncached": false
+    },
+    {
+      "moe_cache_mib": 0,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 3.16,
+      "wall_seconds": 15.77,
+      "moe_cache": null,
+      "peak_dedicated_vram_mb": 4225,
+      "dedicated_vram_total_mb": 6144,
+      "spillover_risk": false,
+      "spillover_evidence": "inferred from dedicated VRAM exceeding safe cap; confirm actual Windows Shared GPU Memory in Task Manager",
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache0_share0.5.log",
+      "slower_than_uncached": false
+    },
+    {
+      "moe_cache_mib": 512,
+      "cpu_share": 0.0,
+      "tok_s_from_log": 1.41,
+      "wall_seconds": 34.19,
+      "moe_cache": {
+        "hits": 5186,
+        "misses": 4462,
+        "misses_on_cpu": 0,
+        "hit_rate_pct": 53.75,
+        "mib_uploaded": 3934.42,
+        "large_batch_hit_rate_pct": 5.09
+      },
+      "peak_dedicated_vram_mb": 4257,
+      "dedicated_vram_total_mb": 6144,
+      "spillover_risk": false,
+      "spillover_evidence": "inferred from dedicated VRAM exceeding safe cap; confirm actual Windows Shared GPU Memory in Task Manager",
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache512_share0.0.log",
+      "slower_than_uncached": true
+    },
+    {
+      "moe_cache_mib": 512,
+      "cpu_share": 0.5,
+      "tok_s_from_log": 2.19,
+      "wall_seconds": 19.75,
+      "moe_cache": {
+        "hits": 4889,
+        "misses": 4763,
+        "misses_on_cpu": 2101,
+        "hit_rate_pct": 50.65,
+        "mib_uploaded": 2348.52,
+        "large_batch_hit_rate_pct": 9.61
+      },
+      "peak_dedicated_vram_mb": 4263,
+      "dedicated_vram_total_mb": 6144,
+      "spillover_risk": false,
+      "spillover_evidence": "inferred from dedicated VRAM exceeding safe cap; confirm actual Windows Shared GPU Memory in Task Manager",
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\sweep_cache512_share0.5.log",
+      "slower_than_uncached": true
+    }
+  ]
+}

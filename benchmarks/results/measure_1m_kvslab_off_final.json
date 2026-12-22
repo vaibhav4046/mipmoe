@@ -1,0 +1,9 @@
+{
+  "tag": "kvslab_off_final",
+  "status": 200,
+  "elapsed_s": 63.47,
+  "completion_tokens": 192,
+  "tok_s": 3.025,
+  "recalled": true,
+  "ram_free_gb": 0.31
+}

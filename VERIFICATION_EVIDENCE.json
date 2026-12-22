@@ -1,0 +1,205 @@
+{
+  "generated_at": "2026-12-17T20:20:00",
+  "verifier": "hostile_independent_adversarial_verifier",
+  "host": "Lenovo LOQ, Windows 11, i5-12450HX (6P/12L), 15.71 GiB RAM, RTX 3050 Laptop 6 GiB (sm_86, 96-bit bus, 163.36-163.54 GB/s measured peak read)",
+  "overall_verdict": {
+    "target_1m_at_100tps": "FAIL",
+    "target_quality_gates": "FAIL",
+    "target_1m_physical_prefill_niah": "FAIL_TIMEOUT_AND_PAGEFILE_THRASH",
+    "honest_summary": "1M context @ 100+ tok/s with quality gates is NOT ACHIEVED. (1) Physical roofline on UD-IQ2_XXS reads 2.044 GB/tok (1.78 GB dense trunk+output.weight + 0.264 GB active experts), capping RTX 3050 (163.54 GB/s) at 80.0 tok/s speed-of-light. (2) REAP96's 69.04 tok/s claim in Colibri came from a 64-tok degenerate repetition loop on a short prompt with lazy KV allocation; on a real 280-token diverse coding prompt it runs 22.51 tok/s (q4) / 24.11 tok/s (seal2), and on a real 32K non-repeating 10/50/90% NIAH prompt it timed out after 480s while exhausting host RAM (15.712 GiB used, +2778.8 MiB swap thrash). (3) All REAP models (M=128/104/96) fail the >=0.985 layer cosine gate (min 0.9371/0.9013/0.8915 @ L21), degrade held-out PPL by +9.4%/+20.7%/+23.3% (4.6255 -> 5.0610/5.5811/5.7029), and REAP96 fails 2/3 functional coding+reasoning tests."
+  },
+  "gates": {
+    "output_cosine_min": 0.985,
+    "vram_max_mib": 6050.0,
+    "shared_gpu_delta_max_mib": 64.0,
+    "host_ram_max_gib": 14.5,
+    "min_decode_tokens": 256,
+    "target_context_tokens": 1048576,
+    "target_decode_tok_s": 100.0,
+    "niah_depths": [0.1, 0.5, 0.9],
+    "niah_min_recall_pct": 100.0
+  },
+  "gate_matrix": {
+    "reap_saliency_cosine_ge_0_985": false,
+    "ppl_parity_preserved": false,
+    "coding_reasoning_3_of_3": false,
+    "real_1m_prefill_and_256_decode": false,
+    "niah_1m_10_50_90_100pct": false,
+    "decode_ge_100_tok_s": false,
+    "telemetry_vram_le_6050_mib_reap96": true,
+    "telemetry_shared_gpu_near_zero": false,
+    "telemetry_host_ram_le_14_5_gib_32k_prefill": false,
+    "telemetry_no_pagefile_thrash_32k_prefill": false
+  },
+  "pass1_perplexity_audit": {
+    "tool": "D:\\project\\mipmoe\\tools\\llama\\llama-perplexity.exe",
+    "corpus": "deterministic held-out technical prose + Python code (4 chunks x 512 tokens = 2,048 tokens)",
+    "results": {
+      "baseline_256": {
+        "cmd": "D:\\project\\mipmoe\\tools\\llama\\llama-perplexity.exe -m D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf -f heldout_ppl.txt -c 512 -b 256 --chunks 4 -t 6 --cpu-moe -ngl 99 -ot per_layer_token_embd=CPU,token_embd=CPU",
+        "rc": 0,
+        "ppl": 4.6255,
+        "ppl_err": 0.34915,
+        "delta_vs_baseline_pct": 0.0,
+        "wall_s": 129.91,
+        "vram_peak_mib": 2225.0,
+        "shared_delta_mib": 334.0,
+        "ram_peak_gib": 15.62
+      },
+      "reap128": {
+        "cmd": "D:\\project\\mipmoe\\tools\\llama\\llama-perplexity.exe -m D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf -f heldout_ppl.txt -c 512 -b 256 --chunks 4 -t 6 -ngl 99 -ot per_layer_token_embd=CPU,token_embd=CPU",
+        "rc": 0,
+        "ppl": 5.061,
+        "ppl_err": 0.38384,
+        "delta_vs_baseline_pct": 9.42,
+        "wall_s": 42.5,
+        "vram_peak_mib": 5991.0,
+        "shared_delta_mib": 966.0,
+        "ram_peak_gib": 14.883
+      },
+      "reap104": {
+        "cmd": "D:\\project\\mipmoe\\tools\\llama\\llama-perplexity.exe -m D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP104-UD-IQ2_XXS-00001-of-00002.gguf -f heldout_ppl.txt -c 512 -b 256 --chunks 4 -t 6 -ngl 99 -ot per_layer_token_embd=CPU,token_embd=CPU",
+        "rc": 0,
+        "ppl": 5.5811,
+        "ppl_err": 0.44264,
+        "delta_vs_baseline_pct": 20.66,
+        "wall_s": 16.4,
+        "vram_peak_mib": 5797.0,
+        "shared_delta_mib": 334.0,
+        "ram_peak_gib": 13.274
+      },
+      "reap96": {
+        "cmd": "D:\\project\\mipmoe\\tools\\llama\\llama-perplexity.exe -m D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf -f heldout_ppl.txt -c 512 -b 256 --chunks 4 -t 6 -ngl 99 -ot per_layer_token_embd=CPU,token_embd=CPU",
+        "rc": 0,
+        "ppl": 5.7029,
+        "ppl_err": 0.45619,
+        "delta_vs_baseline_pct": 23.29,
+        "wall_s": 14.62,
+        "vram_peak_mib": 5517.0,
+        "shared_delta_mib": 334.0,
+        "ram_peak_gib": 12.975
+      }
+    }
+  },
+  "saliency_40layer_audit": {
+    "source": "D:\\project\\mipmoe\\benchmarks\\results\\reap_40layer_saliency.json",
+    "calibration_tokens": 1461,
+    "validation_tokens": 291,
+    "gate_min_cosine": 0.985,
+    "m128": {"mean_layer_median_cosine": 0.975507, "min_layer_median_cosine": 0.937084, "worst_layer": 21, "layers_below_095": 1, "passed_0985": false},
+    "m104": {"mean_layer_median_cosine": 0.948873, "min_layer_median_cosine": 0.90127, "worst_layer": 21, "layers_below_095": 19, "passed_0985": false},
+    "m96": {"mean_layer_median_cosine": 0.937246, "min_layer_median_cosine": 0.891504, "worst_layer": 21, "layers_below_095": 27, "passed_0985": false}
+  },
+  "pass2_llama_server_reap96_mtp1": {
+    "cmd": "D:\\project\\mipmoe\\tools\\llama\\llama-server.exe -m D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf --host 127.0.0.1 --port 18095 -c 4096 -b 512 -ub 256 -np 1 -ngl 99 -ncmoe 0 -ot per_layer_token_embd=CPU,token_embd=CPU --cache-type-k q4_0 --cache-type-v q4_0 -fa on --spec-type draft-mtp --spec-draft-n-max 1 -t 6",
+    "coding_reasoning": {
+      "passed_count": 1,
+      "total_count": 3,
+      "passed": false,
+      "cases": [
+        {"name": "coding_binary_search_first", "passed": true, "decode_tok_s": 40.01},
+        {"name": "coding_gguf_header_parser", "passed": false, "decode_tok_s": 51.43, "error": "SyntaxError: raise ValueError(\"f\"{len(data)} bytes available, need 24\")"},
+        {"name": "reasoning_roofline_math", "passed": false, "decode_tok_s": 45.67, "error": "corrupted unicode \\ufffd and wrong numeric answer 428.5 (expected 430.0)"}
+      ]
+    },
+    "decode_280_wall_clock": {
+      "prompt_tokens": 55,
+      "completion_tokens": 280,
+      "ttft_prefill_wall_s": 0.467,
+      "decode_wall_s": 6.5102,
+      "decode_tok_s": 42.86,
+      "server_predicted_per_second": 42.53,
+      "draft_n": 169,
+      "draft_n_accepted": 109,
+      "draft_accept_pct": 64.5
+    },
+    "telemetry_10hz": {
+      "samples": 308,
+      "actual_hz": 10.03,
+      "vram_dedicated_peak_mib": 5587.0,
+      "shared_gpu_delta_peak_mib": 190.46,
+      "host_ram_used_peak_gib": 13.886,
+      "swap_used_delta_mib": 123.0,
+      "pagefile_thrash_detected": false
+    }
+  },
+  "pass3_colibri_qwen38_1m_audit": {
+    "binary": "D:\\project\\mipmoe\\tools\\colibri\\c\\dist_test\\qwen38.exe",
+    "env_base": {"COLI_CUDA": "1", "COLI_CUDA_CHAIN": "1", "COLI_CUDA_CHAIN_POOL": "0", "Q38_MAXT": "1048576", "Q38_MTP": "0", "COLI_TEMP": "0"},
+    "audit_of_vram_speed_69tps_claim": {
+      "source": "D:\\project\\mipmoe\\benchmarks\\results\\colibri_reap_1m_final.json",
+      "finding": "REFUTED AS VALID 1M BENCHMARK: (1) Only ran a tiny prompt ('Binary search') with lazy 8192-tok chunk KV allocation, NOT a 1M-token prefill; (2) Output entered a degenerate repetition loop ('It works on the principle of divide and conquer.' repeated verbatim), artificially inflating VRAM expert hit rate to 100.0% (3437/3840 resident); (3) Even that run recorded shared_gpu_memory_growth_mb=99.77 MiB (spillover_detected=true)."
+    },
+    "reap96_1m_q4_280tok_coding": {
+      "rc": 0,
+      "reported_tok_s": 22.51,
+      "reported_gen_tokens": 280,
+      "ttft_s": 1.39,
+      "vram_hit_pct": 88.4,
+      "resident_experts": "2179/3840",
+      "peak_rss_gb": 4.13,
+      "vram_dedicated_peak_mib": 4585.0,
+      "shared_gpu_delta_peak_mib": 108.0,
+      "host_ram_used_peak_gib": 10.933,
+      "repetition_loop_detected": false,
+      "stdout_head": "##def binary_search_first(nums: list[int], target: int) -> int: ... we adjusts the hi pointer"
+    },
+    "reap96_1m_seal2_280tok_coding": {
+      "rc": 0,
+      "reported_tok_s": 24.11,
+      "reported_gen_tokens": 280,
+      "ttft_s": 0.5,
+      "vram_hit_pct": 89.2,
+      "resident_experts": "2178/3840",
+      "peak_rss_gb": 3.97,
+      "vram_dedicated_peak_mib": 4523.0,
+      "shared_gpu_delta_peak_mib": 108.0,
+      "host_ram_used_peak_gib": 10.722,
+      "repetition_loop_detected": false
+    },
+    "reap96_1m_q4_niah32k_nonrepeating": {
+      "rc": -9,
+      "status": "TIMEOUT_480S_AND_PAGEFILE_THRASH",
+      "prompt_est_tokens": 32000,
+      "recall_pct": 0.0,
+      "recalled_codes": [],
+      "vram_dedicated_peak_mib": 4660.0,
+      "shared_gpu_delta_peak_mib": 222.0,
+      "host_ram_used_peak_gib": 15.712,
+      "host_ram_avail_min_gib": 0.003,
+      "swap_used_delta_mib": 2778.8,
+      "proc_pfaults_per_s": 6074.8,
+      "pagefile_thrash_detected": true,
+      "stderr_key_line": "[qwen38] RAM: 0.26 GB available, under 1.0 GB: the expert RAM caches stop growing (each layer keeps the slots it has) and misses stream from disk",
+      "implication_for_1m_prefill": "Prefill throughput < 67 tok/s under host RAM exhaustion; a real non-repeating 1,048,576-token cold prefill would exceed 4.3 hours and thrash Windows pagefile."
+    },
+    "baseline256_1m_q4_64tok_control": {
+      "rc": 0,
+      "reported_tok_s": 2.43,
+      "reported_gen_tokens": 64,
+      "ttft_s": 12.46,
+      "vram_hit_pct": 21.3,
+      "resident_experts": "570/10240",
+      "peak_rss_gb": 4.65,
+      "vram_dedicated_peak_mib": 3073.0,
+      "shared_gpu_delta_peak_mib": 106.0,
+      "host_ram_used_peak_gib": 12.101,
+      "stdout_head": "```python def binary_search_first(nums: list[int], target: int) -> int:"
+    }
+  },
+  "verified_kernel_v3_microbenchmark": {
+    "source": "D:\\project\\mipmoe\\benchmarks\\results\\cuda_kernel_v3_latest.json",
+    "stream_peak_read_gb_s": 163.36,
+    "dram_4bit_gb_s": 153.02,
+    "dram_4bit_pct_peak": 93.7,
+    "dram_2bit_gb_s": 125.34,
+    "qwen4_9expert_moe_1L_ms": 0.0704,
+    "speedup_vs_v2": 4.9,
+    "max_abs_error": 0.0
+  },
+  "reproducible_commands": {
+    "verifier_harness": "python D:\\project\\mipmoe\\benchmarks\\verify_1m_100tps.py --url http://127.0.0.1:18095 --model reap96 --gguf D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP96-UD-IQ2_XXS-00001-of-00002.gguf --decode-tokens 280",
+    "ppl_baseline_vs_reap": "D:\\project\\mipmoe\\tools\\llama\\llama-perplexity.exe -m <GGUF> -f heldout_ppl.txt -c 512 -b 256 --chunks 4 -t 6 -ngl 99 -ot per_layer_token_embd=CPU,token_embd=CPU",
+    "colibri_1m_compact": "set SNAP=<SNAP_DIR> && set COLI_CUDA=1 && set COLI_CUDA_CHAIN=1 && set COLI_CUDA_CHAIN_POOL=0 && set Q38_MAXT=1048576 && set Q38_KV=q4 && set Q38_MTP=0 && set COLI_TEMP=0 && set N_NEW=280 && set CUDA_EXPERT_GB=5.2 && D:\\project\\mipmoe\\tools\\colibri\\c\\dist_test\\qwen38.exe 64 4 prompt.txt"
+  }
+}

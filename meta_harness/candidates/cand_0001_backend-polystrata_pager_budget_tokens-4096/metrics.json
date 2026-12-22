@@ -1,0 +1,57 @@
+{
+  "candidate": "cand_0001_backend-polystrata_pager_budget_tokens-4096",
+  "verifier": "real",
+  "backend_url": "http://127.0.0.1:8088",
+  "generated_at": "2026-12-21T00:24:58+00:00",
+  "tasks": "tasks_search.jsonl",
+  "task_pass_rate": 0.6667,
+  "single_stream_tok_s": 1.585,
+  "swarm_aggregate_tok_s": 1.511,
+  "mean_context_tokens": 82.0,
+  "gates": {
+    "needle_1m_recall": {
+      "value": null,
+      "pass": null,
+      "reason": "not measured: needs a 1M-context needle probe against the backend"
+    },
+    "ppl_delta_pct": {
+      "value": null,
+      "pass": null,
+      "limit": 3.0,
+      "reason": "not measured: needs llama-perplexity on held-out text"
+    },
+    "ram_gib": {
+      "value": 14.941,
+      "pass": false,
+      "limit": 13.0,
+      "source": "host used RAM (psutil.virtual_memory().used)"
+    },
+    "temp_c": {
+      "value": 73.12,
+      "pass": true,
+      "limit": 82.0
+    }
+  },
+  "gate_pass": false,
+  "per_task": [
+    {
+      "id": "t1_fifth_line",
+      "passed": true,
+      "answer": "epsilon = 5",
+      "error": null
+    },
+    {
+      "id": "t2_count_ab",
+      "passed": false,
+      "answer": "**3**\n\nThe substring \"ab\" appears at indices 0\u20131, 3\u20134, and 5\u20136.",
+      "error": null
+    },
+    {
+      "id": "t3_off_by_one",
+      "passed": true,
+      "answer": "xs[len(xs)-1]",
+      "error": null
+    }
+  ],
+  "error": null
+}

@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-06T13:08:55",
+  "source": "live llama-server b13002 sweep 2026-12-06; values transcribed from executed run output",
+  "model": "D:/project/mipmoe/tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+  "peak_observed_decode_tok_s_prior_session": 11.21,
+  "repeat_current_best_after_thermal_load": {
+    "prefill": 0.75,
+    "decode": 2.06
+  },
+  "results": [
+    {
+      "name": "current_best",
+      "prompt_eval_tok_s": 2.1,
+      "decode_tok_s": 2.95,
+      "error": ""
+    },
+    {
+      "name": "kv_q4",
+      "prompt_eval_tok_s": 0.76,
+      "decode_tok_s": 1.9,
+      "error": ""
+    },
+    {
+      "name": "ub4096",
+      "prompt_eval_tok_s": 0.75,
+      "decode_tok_s": 1.63,
+      "error": ""
+    },
+    {
+      "name": "ub8192",
+      "prompt_eval_tok_s": 0.84,
+      "decode_tok_s": 2.31,
+      "error": ""
+    },
+    {
+      "name": "threads4",
+      "prompt_eval_tok_s": 0.84,
+      "decode_tok_s": 1.75,
+      "error": ""
+    },
+    {
+      "name": "threads6",
+      "prompt_eval_tok_s": 0.71,
+      "decode_tok_s": 2.21,
+      "error": ""
+    },
+    {
+      "name": "threads12",
+      "prompt_eval_tok_s": 0.79,
+      "decode_tok_s": 2.86,
+      "error": ""
+    },
+    {
+      "name": "no_prompt_cache",
+      "prompt_eval_tok_s": 0.76,
+      "decode_tok_s": 2.72,
+      "error": ""
+    },
+    {
+      "name": "load_mode_none",
+      "prompt_eval_tok_s": null,
+      "decode_tok_s": null,
+      "error": "server not healthy"
+    },
+    {
+      "name": "partial_gpu_experts",
+      "prompt_eval_tok_s": 0.79,
+      "decode_tok_s": 2.35,
+      "error": ""
+    }
+  ]
+}

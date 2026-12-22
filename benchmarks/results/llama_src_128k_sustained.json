@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-18T15:18:12",
+  "source": "MEASURED live llama-server b13002, real Qwen4 GGUF, ctx=131072, q4_0 KV",
+  "context_cap": 131072,
+  "prompt_tokens": 9240,
+  "completion_tokens": 1000,
+  "elapsed_s": 257.83,
+  "sustained_completion_tok_s": 3.879,
+  "vram_before": {
+    "used_mib": 5465.0,
+    "total_mib": 6144.0,
+    "free_mib": 679.0
+  },
+  "vram_after": {
+    "used_mib": 5493.0,
+    "total_mib": 6144.0,
+    "free_mib": 651.0
+  },
+  "ram_free_before_gb": 4.592,
+  "ram_free_after_gb": 3.204,
+  "sanity": {
+    "nonempty": true,
+    "chars": 3923,
+    "head": "The user has repeated the same request many times. I should just answer the question thoroughly: explain Mixture of Expe"
+  }
+}

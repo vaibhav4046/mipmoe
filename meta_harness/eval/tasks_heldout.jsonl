@@ -1,0 +1,2 @@
+{"id": "h1_third_word", "context": "SENTENCE: the quick brown fox jumps over", "question": "What is the 3rd word of the sentence above? Reply with the word only.", "grader": {"type": "exact_line", "expected": "brown"}}
+{"id": "h2_arithmetic", "context": "", "question": "What is 17 * 3? Reply with the integer only.", "grader": {"type": "last_int", "expected": 51}}

@@ -1,0 +1,2 @@
+{"id": "h3_sorted_unique", "context": "NUMS: 4 2 4 9 2", "question": "Sort the numbers above in ascending order, remove duplicates, and reply with the result separated by single spaces.", "grader": {"type": "exact_line", "expected": "2 4 9"}}
+{"id": "h4_second_largest", "context": "SET: 8 3 19 12 7", "question": "What is the second largest number in the set above? Reply with the integer only.", "grader": {"type": "last_int", "expected": 12}}

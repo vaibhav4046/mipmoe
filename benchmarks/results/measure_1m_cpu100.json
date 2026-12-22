@@ -1,0 +1,9 @@
+{
+  "tag": "cpu100",
+  "status": 200,
+  "elapsed_s": 113.88,
+  "completion_tokens": 182,
+  "tok_s": 1.598,
+  "recalled": true,
+  "ram_free_gb": 0.1
+}

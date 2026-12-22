@@ -1,0 +1,30 @@
+{
+  "source": "MEASURED llama-perplexity b13002 on real Qwen4 IQ2_XXS, 6 chunks x 2048 ctx, cpu-moe, project docs corpus 35,662 B",
+  "f16_kv": {
+    "ppl": 4.8982,
+    "stderr": 0.14443,
+    "per_chunk": [
+      3.6057,
+      4.1908,
+      4.7518,
+      5.2829,
+      4.8074,
+      4.8982
+    ]
+  },
+  "q4_0_kv": {
+    "ppl": 4.8899,
+    "stderr": 0.1438,
+    "per_chunk": [
+      3.597,
+      4.175,
+      4.7433,
+      5.2911,
+      4.8082,
+      4.8899
+    ]
+  },
+  "delta_ppl": -0.0083,
+  "delta_pct": -0.169,
+  "verdict": "q4_0 KV costs no measurable perplexity (within stderr); quality-safe"
+}

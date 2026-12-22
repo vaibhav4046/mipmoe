@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_ub1",
+  "status": 200,
+  "elapsed_s": 147.58,
+  "completion_tokens": 177,
+  "tok_s": 1.199,
+  "recalled": true,
+  "ram_free_gb": 0.15
+}

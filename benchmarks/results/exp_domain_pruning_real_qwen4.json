@@ -1,0 +1,212 @@
+{
+  "experiment": "M12_DCEP",
+  "layer": 0,
+  "n_experts": 256,
+  "verdict": "PARTIAL_GO_MIN_M_32",
+  "best_passing_m": 32,
+  "top64_jaccard": 0.67188,
+  "enterprise_sparsity": {
+    "dead_experts": 20,
+    "active_experts": 236,
+    "normalized_mass_entropy": 0.51029,
+    "experts_for_90pct_mass": 52,
+    "experts_for_95pct_mass": 87,
+    "top128_mass_share": 0.977
+  },
+  "general_sparsity": {
+    "dead_experts": 34,
+    "active_experts": 222,
+    "normalized_mass_entropy": 0.60639,
+    "experts_for_90pct_mass": 85,
+    "experts_for_95pct_mass": 121,
+    "top128_mass_share": 0.95726
+  },
+  "sweep": [
+    {
+      "keep_m": 256,
+      "domain_masked_reroute": {
+        "median": 1.0,
+        "p10": 1.0,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 1.0,
+        "p10": 1.0,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 1.0,
+        "p10": 1.0,
+        "pass_0985": true
+      },
+      "general_cross_domain": {
+        "median": 1.0,
+        "p10": 1.0,
+        "pass_0985": true
+      }
+    },
+    {
+      "keep_m": 192,
+      "domain_masked_reroute": {
+        "median": 1.0,
+        "p10": 0.99988,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 1.0,
+        "p10": 0.99993,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 0.99721,
+        "p10": 0.8499,
+        "pass_0985": true
+      },
+      "general_cross_domain": {
+        "median": 1.0,
+        "p10": 0.9273,
+        "pass_0985": true
+      }
+    },
+    {
+      "keep_m": 160,
+      "domain_masked_reroute": {
+        "median": 1.0,
+        "p10": 0.98836,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 1.0,
+        "p10": 0.99065,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 0.95304,
+        "p10": 0.48149,
+        "pass_0985": false
+      },
+      "general_cross_domain": {
+        "median": 1.0,
+        "p10": 0.90387,
+        "pass_0985": true
+      }
+    },
+    {
+      "keep_m": 128,
+      "domain_masked_reroute": {
+        "median": 1.0,
+        "p10": 0.96641,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 1.0,
+        "p10": 0.98283,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 0.27083,
+        "p10": 0.00182,
+        "pass_0985": false
+      },
+      "general_cross_domain": {
+        "median": 0.99791,
+        "p10": 0.85495,
+        "pass_0985": true
+      }
+    },
+    {
+      "keep_m": 96,
+      "domain_masked_reroute": {
+        "median": 1.0,
+        "p10": 0.95596,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 1.0,
+        "p10": 0.96872,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 0.96235,
+        "p10": 0.43133,
+        "pass_0985": false
+      },
+      "general_cross_domain": {
+        "median": 0.99416,
+        "p10": 0.65964,
+        "pass_0985": true
+      }
+    },
+    {
+      "keep_m": 64,
+      "domain_masked_reroute": {
+        "median": 1.0,
+        "p10": 0.88238,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 1.0,
+        "p10": 0.9053,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 0.05486,
+        "p10": -0.00103,
+        "pass_0985": false
+      },
+      "general_cross_domain": {
+        "median": 0.98441,
+        "p10": 0.52898,
+        "pass_0985": false
+      }
+    },
+    {
+      "keep_m": 48,
+      "domain_masked_reroute": {
+        "median": 0.99997,
+        "p10": 0.82126,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 0.99997,
+        "p10": 0.84707,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 0.06097,
+        "p10": -0.01028,
+        "pass_0985": false
+      },
+      "general_cross_domain": {
+        "median": 0.95555,
+        "p10": 0.3613,
+        "pass_0985": false
+      }
+    },
+    {
+      "keep_m": 32,
+      "domain_masked_reroute": {
+        "median": 0.99974,
+        "p10": 0.65716,
+        "pass_0985": true
+      },
+      "domain_zero_drop": {
+        "median": 0.9998,
+        "p10": 0.68728,
+        "pass_0985": true
+      },
+      "random_control": {
+        "median": 0.02245,
+        "p10": -0.02676,
+        "pass_0985": false
+      },
+      "general_cross_domain": {
+        "median": 0.92449,
+        "p10": 0.19566,
+        "pass_0985": false
+      }
+    }
+  ],
+  "elapsed_sec": 24.82,
+  "source": "real Qwen4 GGUF router/embeddings + real experts_layer0.npz"
+}

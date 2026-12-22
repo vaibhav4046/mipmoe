@@ -1,0 +1,102 @@
+{
+  "task": "w2_kvqsa_64m",
+  "date": "2026-12-21",
+  "upstream": {
+    "repo": "github.com/kvmem/kvqsa",
+    "fetched": true,
+    "fetch_method": "webfetch (web search not required; the repository and raw files were directly reachable)",
+    "sources": [
+      "https://github.com/kvmem/kvqsa (README)",
+      "https://raw.githubusercontent.com/kvmem/kvqsa/main/engine/patches/qsa_glimmer_engine.patch",
+      "https://raw.githubusercontent.com/kvmem/kvqsa/main/pipeline/4_pack/pack_qsa_glimmer_gguf.py"
+    ],
+    "license": {
+      "status": "no license granted by the kvqsa repository (checked 2026-12-21)",
+      "evidence": [
+        "GET api.github.com/repos/kvmem/kvqsa/license -> 404 Not Found; repos/kvmem/kvqsa .license = null",
+        "raw.githubusercontent.com/kvmem/kvqsa/main/{LICENSE,LICENSE.md,COPYING} -> 404 each",
+        "root listing: .gitignore README.md docs engine eval models paper pipeline reports (no license file); README has no license statement",
+        "sibling repos in the kvmem org: kvmem and kvmem-qw3 are Apache-2.0 (GitHub license API), kvqsa is not covered by either file"
+      ],
+      "consequence": "all rights reserved by default: no code from qsa_glimmer_engine.patch, the packer or the distillation script is copied into this repo. engine/runtime/kvqsa_64m.h is written from the derived arithmetic (block ratio 4, 128-dim F16, 256 B per block) and the file's own tests; facts and numbers are not copyrightable but verbatim code is.",
+      "action": "if verbatim upstream code is ever wanted, ask the kvmem maintainers for an explicit license on kvqsa first"
+    }
+  },
+  "indexer": {
+    "description": "4-token NoPE QSA indexer: 128-dim F16 keys, one KV head, block ratio 4, mean pooling + RMSNorm, top_k 2048 blocks scored",
+    "entry_bytes": 256,
+    "kib_per_token_claimed": 0.0625,
+    "kib_per_token_measured": 0.0625,
+    "footprint_at_1m_tokens_mib": 64.000244140625,
+    "footprint_at_1m_tokens_bytes": 67109120,
+    "footprint_at_1m_tokens_padded_mib": 64.0078125,
+    "footprint_at_1m_tokens_padded_bytes": 67117056,
+    "gpu_indexer_limit_mib": 80,
+    "within_limit": true,
+    "note": "the 0.0625 KiB/token and ~64 MiB figures apply to the pooled 4-token block index; the raw per-token index keys are 0.25 KiB/token (256 MiB at 1M) and live with the KV cache"
+  },
+  "pinned_window": {
+    "pin_recent_tokens": 12288,
+    "pinned_token_bytes": 3145728,
+    "pinned_block_bytes": 786432,
+    "zero_overlap_verified": true
+  },
+  "test": {
+    "name": "kvqsa_64m_test",
+    "source": "engine/runtime/kvqsa_64m_test.cpp",
+    "build": "cmake -S engine -B $MIPMOE_WORK_DIR\\engine_build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMIPMOE_ENABLE_CUDA=OFF; cmake --build ... --target kvqsa_64m_test",
+    "result": "pass",
+    "exit_code": 0,
+    "checks": [
+      "exact 1M footprint (67109120 B logical, 67117056 B padded) and <= 80 MiB",
+      "0.0625 KiB/token exact",
+      "full-domain F16 half -> float -> half round trip",
+      "exact F16 round trip for representable values, error bound and byte idempotence for arbitrary values",
+      "pin plan geometry at 1M: 512 selected + 3072 pinned blocks, pin0 = 246928, mask width 14592",
+      "pinned-window routing (recent from the pinned ring, older from host), wraparound, and block-level variant"
+    ]
+  },
+  "rea": {
+    "verified_from_fetched_text": [
+      "indexer key is 128-dim F16 with one KV head and NoPE (rope_type NONE)",
+      "block ratio 4 with mean pooling then RMSNorm",
+      "4 query heads, top_k 2048, 512 selected blocks",
+      "13 global layers, 52 tensors, +106 MiB FP16 (packer shapes: q_proj F16 [6656,512], k_proj F16 [6656,128], q_norm/k_norm F32 [128])",
+      "PIN_RECENT: n_pin = pin_recent/4, pin0 = own - n_pin, blocks below pin0 are top-k eligible (zero overlap), tail = 3072 pinned + own block",
+      "selection mask: first (n_sel + n_pin) * 4 = 14336 cells visible, own block visible for pos % 4 + 1 cells",
+      "fast mode requires cell0 / 4 >= n_sel + n_pin (14336 cached tokens)",
+      "indexer caches follow the KV offload flag and are included in memory_breakdown"
+    ],
+    "derived_by_arithmetic": [
+      "0.0625 KiB/token: 256 B per 4-token block",
+      "64 MiB at 1M tokens: 262144 blocks x 256 B (64.0002 MiB with the +1 guard block, 64.0078 MiB padded to 32)"
+    ],
+    "unconfirmed": [
+      "license",
+      "STUDY_KV_LOCATION / STUDY_HOST_MAP behavior (README only; not referenced in either named file)",
+      "exact RMSNorm epsilon",
+      "reported speedups (5.18x, 48.89x) are vendor-reported in the README and were not reproduced"
+    ]
+  },
+  "checks_closed": {
+    "date": "2026-12-21",
+    "STUDY_KV_LOCATION": {
+      "status": "documented, not confirmed in source",
+      "documented": "engine/README.md table: STUDY_KV_LOCATION default 'gpu', 'host' recommended for 8-16 GB GPUs: offload KV cache to pinned host RAM; STUDY_HOST_MAP default 0, '1' with host: zero-copy pinned host mapping. The 49x figure is vendor-reported (README / TECHNICAL_REPORT 4.2: 512K dense 0.37 tok/s vs 18.09 tok/s).",
+      "source_search": "string absent from qsa_glimmer_engine.patch and from all 946 text files of kvmem/kvmem (master); only read by eval/long_context/run_8gpu_benchmarks.py (sets {'STUDY_KV_LOCATION':'host','STUDY_HOST_MAP':'1'}) in kvqsa; the reader lives in KVmem's llama.cpp KV layer outside the published text",
+      "discrepancy": "docs/figures/HostKV_49x_Speedup.svg says 'Main KV in Host RAM, Index in GPU'; the patch creates the indexer caches (idx_/blk_) with the same offload flag as the base KV cache, so the indexer follows the KV location. Not resolvable from text.",
+      "local_behavior": "not measured: this repo's own host KV tier (MIPMOE_KV_TIER) is a different implementation with its own artifacts; no kvmem engine was built or run here"
+    },
+    "rmsnorm_epsilon": {
+      "status": "resolved for the engine path, mismatch found in the trainer",
+      "engine_patch": "build_norm with hparams.f_norm_rms_eps read from GGUF key LLM_KV_ATTENTION_LAYERNORM_RMS_EPS (the model's own value)",
+      "upstream_trainer": "pipeline/2_distill/distill_glimmer_qsa.py: RMS_EPS = 1e-5",
+      "our_model_gguf": "qwen4exp.attention.layer_norm_rms_epsilon = 1e-06 (gguf reader on the local Qwen4-35B-A3B-UD-IQ2_XXS)",
+      "change": "engine/runtime/kvqsa_64m.h pool_block default eps 1e-5 -> kModelRmsEps = 1e-6f (the model's value); kvqsa_64m_test rebuilt with MSVC /std:c++17 and PASS (the test does not exercise pool_block, so this is a constant change, not a measured quality change)"
+    },
+    "recall_vs_exact_scan_on_real_indexer_keys": {
+      "status": "not measured (blocked)",
+      "reason": "needs Qwen4's real indexer keys: the model must run a prefill and expose k_proj output at the 10 QSA layers (+ MTP block). The layer-input tap (benchmarks/layer_capture.cpp) exposes residual inputs only, not indexer keys, and the host had 3.3 GiB of free RAM when this was attempted (see w2_layer_redundancy.json). A synthetic-key recall number would not be about this model and is not reported."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "tag": "idx_on_gpu_nospec",
+  "status": 200,
+  "elapsed_s": 218.89,
+  "completion_tokens": 156,
+  "tok_s": 0.713,
+  "recalled": true,
+  "ram_free_gb": 0.53
+}

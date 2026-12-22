@@ -1,0 +1,98 @@
+{
+  "branch": "research_1m_retrieval",
+  "round_dir": "meta_harness/round_005",
+  "stages": {
+    "frame": {
+      "branch": "research_1m_retrieval",
+      "routed_branch": "research_1m_retrieval",
+      "routing_matches": true,
+      "rule": "research_score 5 >= 2 and coding_score 0 did not win",
+      "config_source": "pareto.json:branches.research_1m_retrieval",
+      "fallback_reason": null,
+      "parent": "cand_0012_pager_budget_tokens-4096",
+      "parent_config": {
+        "backend": "polystrata",
+        "max_tokens": 128,
+        "pager_budget_tokens": 4096,
+        "routing": "psr",
+        "swarm_slots": 4
+      }
+    },
+    "observe": {
+      "parent": "cand_0012_pager_budget_tokens-4096",
+      "trace_files": [
+        "meta_harness/candidates/cand_0012_pager_budget_tokens-4096/traces/task_t1_fifth_line.jsonl",
+        "meta_harness/candidates/cand_0012_pager_budget_tokens-4096/traces/task_t2_count_ab.jsonl",
+        "meta_harness/candidates/cand_0012_pager_budget_tokens-4096/traces/task_t3_off_by_one.jsonl"
+      ],
+      "trace_lines_read": 12,
+      "all_trace_lines_read": 244,
+      "request_lines": 9,
+      "failed_tasks": 0,
+      "truncated_requests": 2
+    },
+    "define": {
+      "hypothesis": "pager_budget_tokens 4096 -> 8192 changes the context/engine cost for the research_1m_retrieval workload.",
+      "prediction": "mean_context_tokens or throughput moves beyond +/-20%; task_pass_rate does not fall.",
+      "objectives": [
+        "task_pass_rate",
+        "swarm_aggregate_tok_s",
+        "mean_context_tokens"
+      ],
+      "edit_budget": 1,
+      "noise_band_pct": 20.0,
+      "repeats": 3
+    },
+    "design": {
+      "parent": "cand_0012_pager_budget_tokens-4096",
+      "mutation": {
+        "pager_budget_tokens": 8192
+      },
+      "config": {
+        "backend": "polystrata",
+        "max_tokens": 128,
+        "pager_budget_tokens": 8192,
+        "routing": "psr",
+        "swarm_slots": 4
+      },
+      "edit_count": 1,
+      "within_edit_budget": true
+    },
+    "run": {
+      "preflight": {
+        "free_ram_gib": 1.005,
+        "pagefile_used_mib": 7518.4,
+        "gpu_mem_mib": 2377.0,
+        "gpu_temp_c": 57.56
+      },
+      "candidate": "cand_0021_pager_budget_tokens-8192",
+      "validator": {
+        "exit": 0,
+        "tail": "VALID D:\\project\\mipmoe\\meta_harness\\candidates\\cand_0021_pager_budget_tokens-8192"
+      },
+      "pytest": {
+        "passed": true,
+        "tail": "o avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\" warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))"
+      },
+      "status": "aborted",
+      "reason": "parent re-run: eval crashed (exit -9) on run 1: ABORTED: available RAM 0.93 GiB < 1 GiB",
+      "live": {
+        "min_avail_gib": 0.927,
+        "max_temp_c": 58.0,
+        "pagefile_base_mib": 7596.3,
+        "max_pagefile_delta_mib": 0.0,
+        "abort_reason": "available RAM 0.93 GiB < 1 GiB"
+      }
+    },
+    "analyze": {
+      "status": "skipped",
+      "reason": "aborted"
+    },
+    "evolve": {
+      "status": "skipped",
+      "reason": "aborted"
+    }
+  },
+  "verdict": null,
+  "status": "aborted"
+}

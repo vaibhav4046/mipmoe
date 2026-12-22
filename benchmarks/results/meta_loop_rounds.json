@@ -1,0 +1,110 @@
+{
+  "verifier": "synthetic",
+  "rounds": [
+    {
+      "round": 1,
+      "mutation": {
+        "backend": "mantissa"
+      },
+      "config": {
+        "backend": "mantissa",
+        "moe_cache_mib": 128,
+        "kv_tier": false,
+        "ram_keep_gib": 6.0,
+        "swarm_slots": 4,
+        "routing": "none"
+      },
+      "metrics": {
+        "tok_s": 10.2,
+        "ttft_ms": 99.6,
+        "cache_pct": 44.0,
+        "vram_mib": 4288.0,
+        "ram_mib": 14144.0,
+        "temp_c": 58.16,
+        "pytest_ok": null,
+        "needle": null
+      },
+      "decision": "kept",
+      "reason": "first candidate with passing quality",
+      "flat_rounds": 0,
+      "best_tok_s": 10.2,
+      "verifier": "synthetic"
+    },
+    {
+      "round": 2,
+      "mutation": {
+        "backend": "polystrata"
+      },
+      "config": {
+        "backend": "polystrata",
+        "moe_cache_mib": 128,
+        "kv_tier": false,
+        "ram_keep_gib": 6.0,
+        "swarm_slots": 4,
+        "routing": "none"
+      },
+      "metrics": {
+        "tok_s": 9.6,
+        "ttft_ms": 100.8,
+        "cache_pct": 44.0,
+        "vram_mib": 4288.0,
+        "ram_mib": 14144.0,
+        "temp_c": 57.68,
+        "pytest_ok": null,
+        "needle": null
+      },
+      "decision": "rolled_back",
+      "reason": "tok_s 9.6 <= best 10.2",
+      "flat_rounds": 1,
+      "best_tok_s": 10.2,
+      "verifier": "synthetic"
+    },
+    {
+      "round": 3,
+      "mutation": {
+        "backend": "strata"
+      },
+      "config": {
+        "backend": "strata",
+        "moe_cache_mib": 128,
+        "kv_tier": false,
+        "ram_keep_gib": 6.0,
+        "swarm_slots": 4,
+        "routing": "none"
+      },
+      "metrics": {
+        "tok_s": 10.1,
+        "ttft_ms": 99.8,
+        "cache_pct": 44.0,
+        "vram_mib": 4288.0,
+        "ram_mib": 14144.0,
+        "temp_c": 58.08,
+        "pytest_ok": null,
+        "needle": null
+      },
+      "decision": "rolled_back",
+      "reason": "tok_s 10.1 <= best 10.2",
+      "flat_rounds": 2,
+      "best_tok_s": 10.2,
+      "verifier": "synthetic"
+    }
+  ],
+  "best_config": {
+    "backend": "mantissa",
+    "moe_cache_mib": 128,
+    "kv_tier": false,
+    "ram_keep_gib": 6.0,
+    "swarm_slots": 4,
+    "routing": "none"
+  },
+  "best_metrics": {
+    "tok_s": 10.2,
+    "ttft_ms": 99.6,
+    "cache_pct": 44.0,
+    "vram_mib": 4288.0,
+    "ram_mib": 14144.0,
+    "temp_c": 58.16,
+    "pytest_ok": null,
+    "needle": null
+  }
+}

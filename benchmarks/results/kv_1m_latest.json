@@ -1,0 +1,218 @@
+{
+  "generated_at": "2026-12-16T10:57:52",
+  "source": "byte formulas + real os.pread gathers on this host",
+  "geometry": {
+    "block_tokens": 4,
+    "qsa_layers": 10,
+    "kv_heads": 2,
+    "head_dim": 256,
+    "top_k_blocks": 512,
+    "indexer_bytes_per_token": 320
+  },
+  "memory_breakdown": [
+    {
+      "context_tokens": 16384,
+      "quant": "bf16",
+      "kv_gib": 0.312,
+      "indexer_mib": 5.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 16384,
+      "quant": "q8_0",
+      "kv_gib": 0.166,
+      "indexer_mib": 5.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 16384,
+      "quant": "q4_0",
+      "kv_gib": 0.088,
+      "indexer_mib": 5.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 131072,
+      "quant": "bf16",
+      "kv_gib": 2.5,
+      "indexer_mib": 40.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 131072,
+      "quant": "q8_0",
+      "kv_gib": 1.328,
+      "indexer_mib": 40.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 131072,
+      "quant": "q4_0",
+      "kv_gib": 0.703,
+      "indexer_mib": 40.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 262144,
+      "quant": "bf16",
+      "kv_gib": 5.0,
+      "indexer_mib": 80.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 262144,
+      "quant": "q8_0",
+      "kv_gib": 2.656,
+      "indexer_mib": 80.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 262144,
+      "quant": "q4_0",
+      "kv_gib": 1.406,
+      "indexer_mib": 80.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 1048576,
+      "quant": "bf16",
+      "kv_gib": 20.0,
+      "indexer_mib": 320.0,
+      "fits_host_ram_raw_kv": false
+    },
+    {
+      "context_tokens": 1048576,
+      "quant": "q8_0",
+      "kv_gib": 10.625,
+      "indexer_mib": 320.0,
+      "fits_host_ram_raw_kv": true
+    },
+    {
+      "context_tokens": 1048576,
+      "quant": "q4_0",
+      "kv_gib": 5.625,
+      "indexer_mib": 320.0,
+      "fits_host_ram_raw_kv": true
+    }
+  ],
+  "pool_accounting": {
+    "quant": "q4_0",
+    "uncached_reads": false,
+    "total_context_tokens": 139808,
+    "total_blocks": 34952,
+    "block_tokens": 4,
+    "n_qsa_layers": 10,
+    "n_kv_heads": 2,
+    "head_dim": 256,
+    "bytes_per_token": 5760,
+    "bytes_per_block": 23040,
+    "ram_bytes": 25344000,
+    "ram_hot_blocks": 460,
+    "pinned_blocks": 0,
+    "nvme_bytes": 805294080,
+    "vram_indexer_bytes": 44738560,
+    "gdn_state_bytes": 62914560,
+    "kv_bytes_full": 805294080,
+    "block_hit_rate": 0.716146,
+    "nvme_bytes_read_per_step": 130590720,
+    "gather_latency_ms": 1.5572,
+    "gather_count": 19968
+  },
+  "gathers": [
+    {
+      "requested_hit_rate": 0.5,
+      "measured_hit_rate": 0.5,
+      "median_gather_ms": 11.7431,
+      "nvme_bytes_read_per_step": 5898240,
+      "effective_mb_per_s": 502.27,
+      "tokens_per_step": 2048
+    },
+    {
+      "requested_hit_rate": 0.75,
+      "measured_hit_rate": 0.75,
+      "median_gather_ms": 6.395,
+      "nvme_bytes_read_per_step": 2949120,
+      "effective_mb_per_s": 461.16,
+      "tokens_per_step": 2048
+    },
+    {
+      "requested_hit_rate": 0.9,
+      "measured_hit_rate": 0.8984,
+      "median_gather_ms": 5.2736,
+      "nvme_bytes_read_per_step": 1198080,
+      "effective_mb_per_s": 227.18,
+      "tokens_per_step": 2048
+    }
+  ],
+  "prefill_wall_clock_note": "measured 2.04 tok/s prompt-eval on this host -> 142.8 h cold 1M prefill; an unverified 300-500 tok/s external claim would imply 35-58 min",
+  "budget_examples": {
+    "16384": {
+      "context_tokens": 16384,
+      "quant": "q4_0",
+      "kv_bytes": 94371840,
+      "kv_gib": 0.088,
+      "indexer_bytes": 5242880,
+      "indexer_mib": 5.0,
+      "gdn_state_bytes": 62914560,
+      "ram_required_bytes": 34454110208,
+      "ram_available_bytes": 16868484055.04,
+      "ram_fits": false,
+      "vram_required_bytes": 336592896,
+      "vram_available_bytes": 6442450944,
+      "vram_fits": true,
+      "stock_eager_kv_fits": false,
+      "recommendation": "stock llama-server allocates KV eagerly; use chunked persistent slots and the QSA NVMe pager above 32K on this host"
+    },
+    "131072": {
+      "context_tokens": 131072,
+      "quant": "q4_0",
+      "kv_bytes": 754974720,
+      "kv_gib": 0.703,
+      "indexer_bytes": 41943040,
+      "indexer_mib": 40.0,
+      "gdn_state_bytes": 62914560,
+      "ram_required_bytes": 35114713088,
+      "ram_available_bytes": 16868484055.04,
+      "ram_fits": false,
+      "vram_required_bytes": 373293056,
+      "vram_available_bytes": 6442450944,
+      "vram_fits": true,
+      "stock_eager_kv_fits": false,
+      "recommendation": "stock llama-server allocates KV eagerly; use chunked persistent slots and the QSA NVMe pager above 32K on this host"
+    },
+    "262144": {
+      "context_tokens": 262144,
+      "quant": "q4_0",
+      "kv_bytes": 1509949440,
+      "kv_gib": 1.406,
+      "indexer_bytes": 83886080,
+      "indexer_mib": 80.0,
+      "gdn_state_bytes": 62914560,
+      "ram_required_bytes": 35869687808,
+      "ram_available_bytes": 16868484055.04,
+      "ram_fits": false,
+      "vram_required_bytes": 415236096,
+      "vram_available_bytes": 6442450944,
+      "vram_fits": true,
+      "stock_eager_kv_fits": false,
+      "recommendation": "stock llama-server allocates KV eagerly; use chunked persistent slots and the QSA NVMe pager above 32K on this host"
+    },
+    "1048576": {
+      "context_tokens": 1048576,
+      "quant": "q4_0",
+      "kv_bytes": 6039797760,
+      "kv_gib": 5.625,
+      "indexer_bytes": 335544320,
+      "indexer_mib": 320.0,
+      "gdn_state_bytes": 62914560,
+      "ram_required_bytes": 35970351104.0,
+      "ram_available_bytes": 16868484055.04,
+      "ram_fits": false,
+      "vram_required_bytes": 666894336,
+      "vram_available_bytes": 6442450944,
+      "vram_fits": true,
+      "stock_eager_kv_fits": false,
+      "recommendation": "stock llama-server allocates KV eagerly; use chunked persistent slots and the QSA NVMe pager above 32K on this host"
+    }
+  }
+}

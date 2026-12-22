@@ -1,0 +1,345 @@
+{
+  "source": "/root/routing_real.bin",
+  "records_total": 400,
+  "layers_seen": 40,
+  "per_layer": [
+    {
+      "layer": 0,
+      "records": 10,
+      "active_experts": 39,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.475,
+      "normalized_entropy": 0.6106
+    },
+    {
+      "layer": 1,
+      "records": 10,
+      "active_experts": 25,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.2125,
+      "normalized_entropy": 0.5117
+    },
+    {
+      "layer": 2,
+      "records": 10,
+      "active_experts": 27,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3875,
+      "normalized_entropy": 0.5257
+    },
+    {
+      "layer": 3,
+      "records": 10,
+      "active_experts": 29,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.4,
+      "normalized_entropy": 0.5412
+    },
+    {
+      "layer": 4,
+      "records": 10,
+      "active_experts": 23,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3875,
+      "normalized_entropy": 0.5103
+    },
+    {
+      "layer": 5,
+      "records": 10,
+      "active_experts": 23,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3625,
+      "normalized_entropy": 0.5065
+    },
+    {
+      "layer": 6,
+      "records": 10,
+      "active_experts": 21,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.5,
+      "normalized_entropy": 0.5064
+    },
+    {
+      "layer": 7,
+      "records": 10,
+      "active_experts": 31,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3125,
+      "normalized_entropy": 0.5632
+    },
+    {
+      "layer": 8,
+      "records": 10,
+      "active_experts": 23,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.15,
+      "normalized_entropy": 0.4979
+    },
+    {
+      "layer": 9,
+      "records": 10,
+      "active_experts": 20,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.525,
+      "normalized_entropy": 0.4977
+    },
+    {
+      "layer": 10,
+      "records": 10,
+      "active_experts": 19,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.2625,
+      "normalized_entropy": 0.4779
+    },
+    {
+      "layer": 11,
+      "records": 10,
+      "active_experts": 22,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.1625,
+      "normalized_entropy": 0.4977
+    },
+    {
+      "layer": 12,
+      "records": 10,
+      "active_experts": 19,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.2625,
+      "normalized_entropy": 0.4871
+    },
+    {
+      "layer": 13,
+      "records": 10,
+      "active_experts": 20,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.5625,
+      "normalized_entropy": 0.486
+    },
+    {
+      "layer": 14,
+      "records": 10,
+      "active_experts": 23,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.475,
+      "normalized_entropy": 0.5176
+    },
+    {
+      "layer": 15,
+      "records": 10,
+      "active_experts": 19,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.1375,
+      "normalized_entropy": 0.4725
+    },
+    {
+      "layer": 16,
+      "records": 10,
+      "active_experts": 21,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.4125,
+      "normalized_entropy": 0.484
+    },
+    {
+      "layer": 17,
+      "records": 10,
+      "active_experts": 20,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.425,
+      "normalized_entropy": 0.4971
+    },
+    {
+      "layer": 18,
+      "records": 10,
+      "active_experts": 18,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.325,
+      "normalized_entropy": 0.4761
+    },
+    {
+      "layer": 19,
+      "records": 10,
+      "active_experts": 21,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.2375,
+      "normalized_entropy": 0.492
+    },
+    {
+      "layer": 20,
+      "records": 10,
+      "active_experts": 17,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3875,
+      "normalized_entropy": 0.4676
+    },
+    {
+      "layer": 21,
+      "records": 10,
+      "active_experts": 20,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3125,
+      "normalized_entropy": 0.4859
+    },
+    {
+      "layer": 22,
+      "records": 10,
+      "active_experts": 16,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.2,
+      "normalized_entropy": 0.4473
+    },
+    {
+      "layer": 23,
+      "records": 10,
+      "active_experts": 18,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.35,
+      "normalized_entropy": 0.4869
+    },
+    {
+      "layer": 24,
+      "records": 10,
+      "active_experts": 13,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3625,
+      "normalized_entropy": 0.4392
+    },
+    {
+      "layer": 25,
+      "records": 10,
+      "active_experts": 18,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.4125,
+      "normalized_entropy": 0.4712
+    },
+    {
+      "layer": 26,
+      "records": 10,
+      "active_experts": 22,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.3875,
+      "normalized_entropy": 0.4831
+    },
+    {
+      "layer": 27,
+      "records": 10,
+      "active_experts": 17,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.4375,
+      "normalized_entropy": 0.4641
+    },
+    {
+      "layer": 28,
+      "records": 10,
+      "active_experts": 15,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.5125,
+      "normalized_entropy": 0.4239
+    },
+    {
+      "layer": 29,
+      "records": 10,
+      "active_experts": 21,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.4125,
+      "normalized_entropy": 0.4947
+    },
+    {
+      "layer": 30,
+      "records": 10,
+      "active_experts": 19,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.325,
+      "normalized_entropy": 0.4655
+    },
+    {
+      "layer": 31,
+      "records": 10,
+      "active_experts": 15,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.675,
+      "normalized_entropy": 0.4358
+    },
+    {
+      "layer": 32,
+      "records": 10,
+      "active_experts": 23,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.6125,
+      "normalized_entropy": 0.5009
+    },
+    {
+      "layer": 33,
+      "records": 10,
+      "active_experts": 29,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.725,
+      "normalized_entropy": 0.5576
+    },
+    {
+      "layer": 34,
+      "records": 10,
+      "active_experts": 25,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.7875,
+      "normalized_entropy": 0.5254
+    },
+    {
+      "layer": 35,
+      "records": 10,
+      "active_experts": 24,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.625,
+      "normalized_entropy": 0.5055
+    },
+    {
+      "layer": 36,
+      "records": 10,
+      "active_experts": 28,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.7125,
+      "normalized_entropy": 0.5393
+    },
+    {
+      "layer": 37,
+      "records": 10,
+      "active_experts": 17,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.7125,
+      "normalized_entropy": 0.4656
+    },
+    {
+      "layer": 38,
+      "records": 10,
+      "active_experts": 24,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.7125,
+      "normalized_entropy": 0.5212
+    },
+    {
+      "layer": 39,
+      "records": 10,
+      "active_experts": 20,
+      "metric": "reap128_selection_retention",
+      "reap128_retention": 0.725,
+      "normalized_entropy": 0.483
+    }
+  ],
+  "layer_21": {
+    "layer": 21,
+    "records": 10,
+    "active_experts": 20,
+    "metric": "reap128_selection_retention",
+    "reap128_retention": 0.3125,
+    "normalized_entropy": 0.4859
+  },
+  "worst_layer": {
+    "layer": 15,
+    "records": 10,
+    "active_experts": 19,
+    "metric": "reap128_selection_retention",
+    "reap128_retention": 0.1375,
+    "normalized_entropy": 0.4725
+  },
+  "mean_reap128_retention": 0.4341,
+  "note": "one-shot --dump-routing writes zero weights (generate.cpp:1740-1750), so retention is measured on selection counts"
+}

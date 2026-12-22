@@ -1,0 +1,104 @@
+{
+  "runs": [
+    {
+      "label": "reap96_32k_q4_nomtp",
+      "max_t": 32768,
+      "kv": "q4",
+      "mtp": 0,
+      "rc": 0,
+      "wall_s": 10.614,
+      "stdout_tail": "\n\nBinary search is a searching algorithm that is used to find the position of a given element in a sorted array. It is used to divide the array into two halves and then search the first half and the second half. It is used to find the middle element of the array and then compare it with the given element.",
+      "stderr_tail": "1.78 GB)\n[qtier] VRAM hit rate: 52.0 % | swaps 0 (0 in place)\nExpert cache hit rate: 0.0% (hit=0 miss=0)\nSpeed: 19.94 tok/s (3.2s for 64 tokens)\n[chain] qwen38: 62 forwards, 688 frames (101177 ops, 39990 matmuls), 159.7 ms waiting for the device, 650.0 ms of routed experts on the host, 813.4 MiB on the device; per decode step 2.58 ms waiting, 10.48 ms of experts (62 steps)\n[chain] qwen38: 2480 layer steps with the routed experts in the frame, 1399 of them hybrid (6886 slots on the host in 650.0 ms, 0.0 ms waiting for the device's routes), 11524 slots from the host pool\n[chain] qwen38: 1 hybrid layer steps without a slot of the host's: the device went on without its word (COLI_CUDA_CHAIN_HOST_SKIP=0: it waits)\n[chain] qwen38: a decode step's pooled experts on the CPU, as 1 measures found (the last: 38.06 ms a step with the CPU's, 41.80 over the bus; COLI_CUDA_CHAIN_POOL_READ=1 the bus, 0 the CPU)\n[chain] qwen38: the pool's server (8 threads): 1399 layer steps, 6886 pooled slots (6045 experts' groups) in 650.0 ms (94.4 us a slot)\n[chain] qwen38: 6886 of a decode step's slots from the host pool on the CPU in 650.0 ms (94.4 us a slot; COLI_CUDA_CHAIN_POOL_READ=1: the device reads them over the bus)\n[chain] qwen38: 67 greedy rows picked on the card, no logits down (COLI_CUDA_CHAIN_GREEDY_CARD=0: the logits)\n[STATS] 24000 selections across 2340 distinct experts -> ~\\.gemini\\antigravity\\brain\\ecc65b9d-26c3-4309-ba94-f08414f85ff9\\scratch\\qwen4-reap96-colibri/.coli_usage\n",
+      "telemetry": {
+        "sample_count_10hz": 85,
+        "wddm_sample_count": 10,
+        "peak_dedicated_vram_mib": 4771.0,
+        "peak_dedicated_vram_gib": 4.659,
+        "total_vram_mib": 6144.0,
+        "peak_gpu_util_pct": 88.0,
+        "baseline_shared_gpu_memory_mb": 527.57,
+        "peak_shared_gpu_memory_mb": 2151.57,
+        "shared_gpu_memory_growth_mb": 1624.0,
+        "peak_ram_used_gb": 11.039,
+        "min_ram_avail_gb": 4.676,
+        "spillover_detected": true,
+        "spillover_reason": "Shared GPU Memory grew by 1624.0 MiB"
+      }
+    },
+    {
+      "label": "reap96_1m_q4_nomtp",
+      "max_t": 1048576,
+      "kv": "q4",
+      "mtp": 0,
+      "rc": 0,
+      "wall_s": 7.091,
+      "stdout_tail": "\n\nBinary search is a searching algorithm that is used to find the position of a given element in a sorted array. It works by repeatedly dividing the search interval in half. If the value of the search key is less than the item in the middle of the interval, the search is the lower half of the interval. Otherwise",
+      "stderr_tail": "0: the recording thread's)\n[qwen38] decode rows' routed experts grouped by expert, one parallel region a layer (Q38_MOE_GROUPED=0: one expert at a time)\n\nTTFT: 0.21 s (time to first token)\n[qwen38 spec gate] run: T(1) 37.4 ms, rows 2:1.39, rho 0.44, acceptance by position 0.33 0.50 0.50 0.50 0.50\n[qwen38 lookup] run: 1.00 tokens/forward (63 forwards per 63 tokens) | acceptance 0.0% (0/1 drafts in 1 verifies) | gate on, 5 declined, 1 probes\n\nPEAK RSS: 2.83 GB\n[qtier] resident 2087/3840 experts | uploads 2142 | miss(CPU) 863 | q_skips 0\n[qtier]   dev 0: hits 22177 | 645 tensors, 1.59 GB VRAM used (2.26 GB trunk + experts, budget 1.78 GB)\n[qtier] VRAM hit rate: 96.3 % | swaps 55 (55 in place)\nExpert cache hit rate: 49.2% (hit=420 miss=434)\nSpeed: 26.92 tok/s (2.4s for 64 tokens)\n[chain] qwen38: 64 forwards, 753 frames (110043 ops, 41280 matmuls), 154.3 ms waiting for the device, 525.9 ms of routed experts on the host, 731.4 MiB on the device; per decode step 2.41 ms waiting, 8.22 ms of experts (64 steps)\n[chain] qwen38: 2560 layer steps with the routed experts in the frame, 2560 of them hybrid (862 slots on the host in 525.9 ms, 662.9 ms waiting for the device's routes), 0 slots from the host pool\n[chain] qwen38: 64 greedy rows picked on the card, no logits down (COLI_CUDA_CHAIN_GREEDY_CARD=0: the logits)\n[STATS] 47040 selections across 2553 distinct experts -> ~\\.gemini\\antigravity\\brain\\ecc65b9d-26c3-4309-ba94-f08414f85ff9\\scratch\\qwen4-reap96-colibri/.coli_usage\n",
+      "telemetry": {
+        "sample_count_10hz": 50,
+        "wddm_sample_count": 7,
+        "peak_dedicated_vram_mib": 4685.0,
+        "peak_dedicated_vram_gib": 4.575,
+        "total_vram_mib": 6144.0,
+        "peak_gpu_util_pct": 87.0,
+        "baseline_shared_gpu_memory_mb": 511.75,
+        "peak_shared_gpu_memory_mb": 617.89,
+        "shared_gpu_memory_growth_mb": 106.14,
+        "peak_ram_used_gb": 9.987,
+        "min_ram_avail_gb": 5.728,
+        "spillover_detected": true,
+        "spillover_reason": "Shared GPU Memory grew by 106.1 MiB"
+      }
+    },
+    {
+      "label": "reap96_1m_seal2_nomtp",
+      "max_t": 1048576,
+      "kv": "seal2",
+      "mtp": 0,
+      "rc": 0,
+      "wall_s": 5.325,
+      "stdout_tail": "\n\nBinary search is a searching algorithm that is used to find the position of a given element in a sorted array. It is used to divide the array into two halves and then search the first half and the second half. It is used to find the position of the element in the array. It is used to find the",
+      "stderr_tail": " recording thread's)\n[qwen38] decode rows' routed experts grouped by expert, one parallel region a layer (Q38_MOE_GROUPED=0: one expert at a time)\n\nTTFT: 0.18 s (time to first token)\n[qwen38 spec gate] run: T(1) 30.8 ms, rows 2:1.28 3:1.75, rho 0.32, acceptance by position 0.64 0.50 0.50 0.50 0.50\n[qwen38 lookup] run: 1.11 tokens/forward (57 forwards per 63 tokens) | acceptance 60.0% (6/10 drafts in 9 verifies) | gate on, 3 declined, 2 probes\n\nPEAK RSS: 2.74 GB\n[qtier] resident 2090/3840 experts | uploads 2091 | miss(CPU) 455 | q_skips 0\n[qtier]   dev 0: hits 23545 | 645 tensors, 1.59 GB VRAM used (2.26 GB trunk + experts, budget 1.78 GB)\n[qtier] VRAM hit rate: 98.1 % | swaps 1 (1 in place)\nExpert cache hit rate: 24.4% (hit=107 miss=332)\nSpeed: 32.23 tok/s (2.0s for 64 tokens)\n[chain] qwen38: 58 forwards, 642 frames (99788 ops, 37410 matmuls), 138.7 ms waiting for the device, 296.1 ms of routed experts on the host, 796.8 MiB on the device; per decode step 2.39 ms waiting, 5.10 ms of experts (58 steps)\n[chain] qwen38: 2320 layer steps with the routed experts in the frame, 2320 of them hybrid (454 slots on the host in 296.1 ms, 659.4 ms waiting for the device's routes), 0 slots from the host pool\n[chain] qwen38: 67 greedy rows picked on the card, no logits down (COLI_CUDA_CHAIN_GREEDY_CARD=0: the logits)\n[STATS] 71040 selections across 2612 distinct experts -> ~\\.gemini\\antigravity\\brain\\ecc65b9d-26c3-4309-ba94-f08414f85ff9\\scratch\\qwen4-reap96-colibri/.coli_usage\n",
+      "telemetry": {
+        "sample_count_10hz": 41,
+        "wddm_sample_count": 5,
+        "peak_dedicated_vram_mib": 4753.0,
+        "peak_dedicated_vram_gib": 4.642,
+        "total_vram_mib": 6144.0,
+        "peak_gpu_util_pct": 89.0,
+        "baseline_shared_gpu_memory_mb": 503.65,
+        "peak_shared_gpu_memory_mb": 603.03,
+        "shared_gpu_memory_growth_mb": 99.38,
+        "peak_ram_used_gb": 9.863,
+        "min_ram_avail_gb": 5.851,
+        "spillover_detected": true,
+        "spillover_reason": "Shared GPU Memory grew by 99.4 MiB"
+      }
+    },
+    {
+      "label": "reap96_1m_q4_mtp1",
+      "max_t": 1048576,
+      "kv": "q4",
+      "mtp": 1,
+      "rc": 0,
+      "wall_s": 5.836,
+      "stdout_tail": "\n\nBinary search is a searching algorithm that works on the principle of divide and conquer. It is a searching algorithm that works on the principle of divide and conquer. It is a searching algorithm that works on the principle of divide and conquer. It is a searching algorithm that works on the principle of divide and conquer. It is",
+      "stderr_tail": "on average, 100.0% of picks inside, 0 ids appended, 0 rebuilds\n\nPEAK RSS: 3.12 GB\n[qtier] resident 1736/3840 experts | uploads 1845 | miss(CPU) 1852 | q_skips 0\n[qtier]   dev 0: hits 23748 | 665 tensors, 1.62 GB VRAM used (2.56 GB trunk + experts, budget 1.48 GB)\n[qtier] VRAM hit rate: 92.8 % | swaps 109 (108 in place)\nExpert cache hit rate: 56.6% (hit=929 miss=712)\nSpeed: 33.60 tok/s (1.9s for 64 tokens)\n[chain] qwen38: 33 forwards, 523 frames (61138 ops, 22518 matmuls), 100.0 ms waiting for the device, 681.4 ms of routed experts on the host, 950.7 MiB on the device; per decode step 3.03 ms waiting, 20.65 ms of experts (33 steps)\n[chain] qwen38: 1320 layer steps with the routed experts in the frame, 1320 of them hybrid (1848 slots on the host in 681.4 ms, 516.1 ms waiting for the device's routes), 0 slots from the host pool\n[chain] qwen38: 57 drafts from the draft list's lm_head rows on the card\n[chain] qwen38: 96 MTP head rows with their routed experts on the card (Q2_0)\n[chain] qwen38: 96 MTP head rows and 57 drafts' logits on the card\n[chain] qwen38: 72 greedy rows picked on the card, no logits down (COLI_CUDA_CHAIN_GREEDY_CARD=0: the logits)\n[STATS] 96640 selections across 2772 distinct experts -> ~\\.gemini\\antigravity\\brain\\ecc65b9d-26c3-4309-ba94-f08414f85ff9\\scratch\\qwen4-reap96-colibri/.coli_usage\n[STATS] 71 tokens across 23 distinct -> ~\\.gemini\\antigravity\\brain\\ecc65b9d-26c3-4309-ba94-f08414f85ff9\\scratch\\qwen4-reap96-colibri/.coli_vocab\n",
+      "telemetry": {
+        "sample_count_10hz": 45,
+        "wddm_sample_count": 6,
+        "peak_dedicated_vram_mib": 4667.0,
+        "peak_dedicated_vram_gib": 4.558,
+        "total_vram_mib": 6144.0,
+        "peak_gpu_util_pct": 90.0,
+        "baseline_shared_gpu_memory_mb": 503.65,
+        "peak_shared_gpu_memory_mb": 607.65,
+        "shared_gpu_memory_growth_mb": 104.0,
+        "peak_ram_used_gb": 10.29,
+        "min_ram_avail_gb": 5.425,
+        "spillover_detected": true,
+        "spillover_reason": "Shared GPU Memory grew by 104.0 MiB"
+      }
+    }
+  ]
+}

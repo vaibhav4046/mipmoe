@@ -1,0 +1,9 @@
+{
+  "tag": "src128k_ctx",
+  "status": 200,
+  "elapsed_s": 83.16,
+  "completion_tokens": 189,
+  "tok_s": 2.273,
+  "recalled": true,
+  "ram_free_gb": 0.34
+}

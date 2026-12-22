@@ -1,0 +1,98 @@
+{
+  "branch": "coding_long_horizon",
+  "round_dir": "meta_harness/round_005",
+  "stages": {
+    "frame": {
+      "branch": "coding_long_horizon",
+      "routed_branch": "coding_long_horizon",
+      "routing_matches": true,
+      "rule": "coding_score 3 >= 2 and >= research_score 0",
+      "config_source": "pareto.json:branches.coding_long_horizon",
+      "fallback_reason": null,
+      "parent": "cand_0015_backend-mantissa",
+      "parent_config": {
+        "backend": "mantissa",
+        "max_tokens": 128,
+        "pager_budget_tokens": 16384,
+        "routing": "psr",
+        "swarm_slots": 4
+      }
+    },
+    "observe": {
+      "parent": "cand_0015_backend-mantissa",
+      "trace_files": [
+        "meta_harness/candidates/cand_0015_backend-mantissa/traces/task_t1_fifth_line.jsonl",
+        "meta_harness/candidates/cand_0015_backend-mantissa/traces/task_t2_count_ab.jsonl",
+        "meta_harness/candidates/cand_0015_backend-mantissa/traces/task_t3_off_by_one.jsonl"
+      ],
+      "trace_lines_read": 12,
+      "all_trace_lines_read": 244,
+      "request_lines": 9,
+      "failed_tasks": 0,
+      "truncated_requests": 2
+    },
+    "define": {
+      "hypothesis": "2 request(s) in the parent's raw traces stopped at the max_tokens cap, so raising it should keep pass rate while costing wall time (max_tokens 128 -> 256).",
+      "prediction": "task_pass_rate does not fall; single_stream_tok_s within +/-20%.",
+      "objectives": [
+        "task_pass_rate",
+        "single_stream_tok_s",
+        "mean_context_tokens"
+      ],
+      "edit_budget": 1,
+      "noise_band_pct": 20.0,
+      "repeats": 3
+    },
+    "design": {
+      "parent": "cand_0015_backend-mantissa",
+      "mutation": {
+        "max_tokens": 256
+      },
+      "config": {
+        "backend": "mantissa",
+        "max_tokens": 256,
+        "pager_budget_tokens": 16384,
+        "routing": "psr",
+        "swarm_slots": 4
+      },
+      "edit_count": 1,
+      "within_edit_budget": true
+    },
+    "run": {
+      "preflight": {
+        "free_ram_gib": 3.295,
+        "pagefile_used_mib": 7480.3,
+        "gpu_mem_mib": 2357.0,
+        "gpu_temp_c": 56.88
+      },
+      "candidate": "cand_0021_max_tokens-256",
+      "validator": {
+        "exit": 0,
+        "tail": "VALID D:\\project\\mipmoe\\meta_harness\\candidates\\cand_0021_max_tokens-256"
+      },
+      "pytest": {
+        "passed": true,
+        "tail": "o avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\" warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))"
+      },
+      "status": "aborted",
+      "reason": "parent re-run: eval crashed (exit -9) on run 1: ABORTED: pagefile grew 38.6 MiB (>0)",
+      "live": {
+        "min_avail_gib": 1.01,
+        "max_temp_c": 58.12,
+        "pagefile_base_mib": 7479.8,
+        "max_pagefile_delta_mib": 38.6,
+        "abort_reason": "pagefile grew 38.6 MiB (>0)"
+      }
+    },
+    "analyze": {
+      "status": "skipped",
+      "reason": "aborted"
+    },
+    "evolve": {
+      "status": "skipped",
+      "reason": "aborted"
+    }
+  },
+  "verdict": null,
+  "status": "aborted"
+}

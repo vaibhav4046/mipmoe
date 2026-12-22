@@ -1,0 +1,2104 @@
+{
+  "schema_version": 1,
+  "checked": "2026-12-21",
+  "fit_rule": {
+    "summary": "Fit hints are estimates from GGUF file size, assuming 16 GB system RAM and an NVMe SSD. They are not speed claims.",
+    "classes": {
+      "full-gpu": "size_gib * 1.15 <= VRAM GiB: weights, KV cache and buffers fit in VRAM",
+      "gpu+ram": "size_gib <= VRAM GiB + 12 GiB: weights fit in VRAM plus free RAM (16 GB minus about 4 GiB for the OS)",
+      "ssd-paged": "larger than VRAM plus free RAM: runs memory-mapped from the SSD, slowest class"
+    },
+    "headroom": 1.15,
+    "ram_for_weights_gib": 12,
+    "basis": "'estimate' = derived from this rule only; 'benchmark' = a run on that VRAM size is recorded in the cited artifact under benchmarks/results/"
+  },
+  "models": [
+    {
+      "id": "qwen4-35b-a3b",
+      "name": "Qwen4-35B-A3B",
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "context_length": 1048576,
+      "variants": [
+        {
+          "name": "UD-IQ2_XXS",
+          "quant": "UD-IQ2_XXS",
+          "file": "UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+          "files": [
+            {
+              "path": "UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+              "size_bytes": 11876524128
+            },
+            {
+              "path": "UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf",
+              "size_bytes": 11520258240
+            }
+          ],
+          "size_bytes": 23396782368,
+          "size_gib": 21.79,
+          "local": true,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "two shards; the local copies under tools/models match these byte sizes exactly"
+          },
+          "fit": {
+            "4gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "ssd-paged",
+              "basis": "benchmark",
+              "artifact": "benchmarks/results/live_1m_verified.json",
+              "note": "loaded and generated at 1M context on a 6144 MiB GPU; the artifact does not name the quant, UD-IQ2_XXS is the only Qwen4 weight on the machine"
+            },
+            "8gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "IQ1_M",
+          "quant": "UD-IQ1_M",
+          "file": "UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf",
+          "files": [
+            {
+              "path": "UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf",
+              "size_bytes": 10825818208
+            },
+            {
+              "path": "UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00002-of-00002.gguf",
+              "size_bytes": 11520258240
+            }
+          ],
+          "size_bytes": 22346076448,
+          "size_gib": 20.81,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "no plain IQ1_M exists in this repo; the published quant is UD-IQ1_M (two shards)"
+          },
+          "fit": {
+            "4gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "Q3_K_XL",
+          "quant": "UD-Q3_K_XL",
+          "file": "UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+          "files": [
+            {
+              "path": "UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+              "size_bytes": 19360743520
+            },
+            {
+              "path": "UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00002-of-00002.gguf",
+              "size_bytes": 11520258240
+            }
+          ],
+          "size_bytes": 30881001760,
+          "size_gib": 28.76,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "no plain Q3_K_XL exists in this repo; the published quant is UD-Q3_K_XL (two shards)"
+          },
+          "fit": {
+            "4gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": true,
+        "tok_s": 1.598,
+        "source": "benchmarks/results/measure_1m_cpu100.json",
+        "note": "1M context generation on UD-IQ2_XXS, single slot; 1.08-1.60 tok/s across measured runs"
+      },
+      "architecture": "sparse-moe",
+      "active_params_b": 3.0,
+      "recommended_for_6gb": true,
+      "fit_6gb_speed": {
+        "tok_s": 1.598,
+        "source": "benchmarks/results/measure_1m_cpu100.json"
+      },
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+        "checked": "2026-12-21"
+      }
+    },
+    {
+      "id": "qwen3.6-35b-a3b",
+      "name": "Qwen3.6-35B-A3B",
+      "repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+      "context_length": 262144,
+      "variants": [
+        {
+          "name": "UD-IQ1_M",
+          "quant": "UD-IQ1_M",
+          "file": "Qwen3.6-35B-A3B-UD-IQ1_M.gguf",
+          "files": [
+            {
+              "path": "Qwen3.6-35B-A3B-UD-IQ1_M.gguf",
+              "size_bytes": 10047749088
+            }
+          ],
+          "size_bytes": 10047749088,
+          "size_gib": 9.36,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "UD-IQ2_XXS",
+          "quant": "UD-IQ2_XXS",
+          "file": "Qwen3.6-35B-A3B-UD-IQ2_XXS.gguf",
+          "files": [
+            {
+              "path": "Qwen3.6-35B-A3B-UD-IQ2_XXS.gguf",
+              "size_bytes": 10756586464
+            }
+          ],
+          "size_bytes": 10756586464,
+          "size_gib": 10.02,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "UD-Q2_K_XL",
+          "quant": "UD-Q2_K_XL",
+          "file": "Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
+          "files": [
+            {
+              "path": "Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
+              "size_bytes": 12290628576
+            }
+          ],
+          "size_bytes": 12290628576,
+          "size_gib": 11.45,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": false,
+        "note": "no measured speed for this entry"
+      },
+      "architecture": "sparse-moe",
+      "active_params_b": 3.0,
+      "recommended_for_6gb": true,
+      "fit_6gb_speed": null,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF",
+        "checked": "2026-12-21"
+      }
+    },
+    {
+      "id": "ornith-1.5-35b-a3b",
+      "name": "Ornith-1.5-35B-A3B",
+      "repo": "ornith-ai/Ornith-1.5-35B-A3B-GGUF",
+      "context_length": null,
+      "variants": [
+        {
+          "name": "Q4_K_M",
+          "quant": "Q4_K_M",
+          "file": "Ornith-1.5-35B-Q4_K_M.gguf",
+          "files": [
+            {
+              "path": "Ornith-1.5-35B-Q4_K_M.gguf",
+              "size_bytes": 21713463040
+            }
+          ],
+          "size_bytes": 21713463040,
+          "size_gib": 20.22,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "smallest published quant; the repo also has Q5_K_M, Q6_K and Q8_0. unsloth/Ornith-1.5-35B-A3B-GGUF does not exist (HTTP 401)"
+          },
+          "fit": {
+            "4gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "ssd-paged",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": false,
+        "note": "no measured speed for this entry"
+      },
+      "architecture": "sparse-moe",
+      "active_params_b": 3.0,
+      "recommended_for_6gb": false,
+      "fit_6gb_speed": null,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF",
+        "checked": "2026-12-21"
+      },
+      "unverified_variants": [
+        {
+          "name": "Strata-4GiB",
+          "verified": {
+            "status": "unverified",
+            "source": null,
+            "checked": "2026-12-21",
+            "note": "the requested '4 GiB Strata' build was not found on Hugging Face (searched 'Ornith Strata'); no repo id, file name or size is recorded, so it cannot be pulled"
+          }
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-35b-a3b",
+      "name": "Qwen3.5-35B-A3B",
+      "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+      "context_length": null,
+      "variants": [
+        {
+          "name": "UD-IQ2_XXS",
+          "quant": "UD-IQ2_XXS",
+          "file": "Qwen3.5-35B-A3B-UD-IQ2_XXS.gguf",
+          "files": [
+            {
+              "path": "Qwen3.5-35B-A3B-UD-IQ2_XXS.gguf",
+              "size_bytes": 10656955008
+            }
+          ],
+          "size_bytes": 10656955008,
+          "size_gib": 9.93,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "UD-Q2_K_XL",
+          "quant": "UD-Q2_K_XL",
+          "file": "Qwen3.5-35B-A3B-UD-Q2_K_XL.gguf",
+          "files": [
+            {
+              "path": "Qwen3.5-35B-A3B-UD-Q2_K_XL.gguf",
+              "size_bytes": 12156754560
+            }
+          ],
+          "size_bytes": 12156754560,
+          "size_gib": 11.32,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": false,
+        "note": "no measured speed for this entry"
+      },
+      "architecture": "sparse-moe",
+      "active_params_b": 3.0,
+      "recommended_for_6gb": true,
+      "fit_6gb_speed": null,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF",
+        "checked": "2026-12-21"
+      }
+    },
+    {
+      "id": "qwen3-coder-30b-a3b",
+      "name": "Qwen3-Coder-30B-A3B",
+      "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+      "context_length": null,
+      "variants": [
+        {
+          "name": "UD-IQ1_M",
+          "quant": "UD-IQ1_M",
+          "file": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ1_M.gguf",
+          "files": [
+            {
+              "path": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ1_M.gguf",
+              "size_bytes": 9627540640
+            }
+          ],
+          "size_bytes": 9627540640,
+          "size_gib": 8.97,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "UD-IQ2_XXS",
+          "quant": "UD-IQ2_XXS",
+          "file": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ2_XXS.gguf",
+          "files": [
+            {
+              "path": "Qwen3-Coder-30B-A3B-Instruct-UD-IQ2_XXS.gguf",
+              "size_bytes": 10333691040
+            }
+          ],
+          "size_bytes": 10333691040,
+          "size_gib": 9.62,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "UD-Q2_K_XL",
+          "quant": "UD-Q2_K_XL",
+          "file": "Qwen3-Coder-30B-A3B-Instruct-UD-Q2_K_XL.gguf",
+          "files": [
+            {
+              "path": "Qwen3-Coder-30B-A3B-Instruct-UD-Q2_K_XL.gguf",
+              "size_bytes": 11788590240
+            }
+          ],
+          "size_bytes": 11788590240,
+          "size_gib": 10.98,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": false,
+        "note": "no measured speed for this entry"
+      },
+      "architecture": "sparse-moe",
+      "active_params_b": 3.0,
+      "recommended_for_6gb": true,
+      "fit_6gb_speed": null,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "checked": "2026-12-21"
+      }
+    },
+    {
+      "id": "gemma4-26b-a4b",
+      "name": "Gemma4-26B-A4B",
+      "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+      "context_length": null,
+      "variants": [
+        {
+          "name": "UD-IQ2_XXS",
+          "quant": "UD-IQ2_XXS",
+          "file": "gemma-4-26B-A4B-it-UD-IQ2_XXS.gguf",
+          "files": [
+            {
+              "path": "gemma-4-26B-A4B-it-UD-IQ2_XXS.gguf",
+              "size_bytes": 9922480608
+            }
+          ],
+          "size_bytes": 9922480608,
+          "size_gib": 9.24,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "UD-Q2_K_XL",
+          "quant": "UD-Q2_K_XL",
+          "file": "gemma-4-26B-A4B-it-UD-Q2_K_XL.gguf",
+          "files": [
+            {
+              "path": "gemma-4-26B-A4B-it-UD-Q2_K_XL.gguf",
+              "size_bytes": 10546934240
+            }
+          ],
+          "size_bytes": 10546934240,
+          "size_gib": 9.82,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": false,
+        "note": "no measured speed for this entry"
+      },
+      "architecture": "sparse-moe",
+      "active_params_b": 4.0,
+      "recommended_for_6gb": true,
+      "fit_6gb_speed": null,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF",
+        "checked": "2026-12-21"
+      }
+    },
+    {
+      "id": "muse-glimmer-1.5-30b",
+      "name": "Muse-Glimmer-1.5-30B",
+      "repo": "unsloth/Muse-Glimmer-1.5-30B-GGUF",
+      "context_length": null,
+      "variants": [
+        {
+          "name": "UD-IQ2_XXS",
+          "quant": "UD-IQ2_XXS",
+          "file": "Muse-Glimmer-1.5-30B-UD-IQ2_XXS.gguf",
+          "files": [
+            {
+              "path": "Muse-Glimmer-1.5-30B-UD-IQ2_XXS.gguf",
+              "size_bytes": 10740580128
+            }
+          ],
+          "size_bytes": 10740580128,
+          "size_gib": 10.0,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        },
+        {
+          "name": "UD-Q2_K_XL",
+          "quant": "UD-Q2_K_XL",
+          "file": "Muse-Glimmer-1.5-30B-UD-Q2_K_XL.gguf",
+          "files": [
+            {
+              "path": "Muse-Glimmer-1.5-30B-UD-Q2_K_XL.gguf",
+              "size_bytes": 12439331104
+            }
+          ],
+          "size_bytes": 12439331104,
+          "size_gib": 11.59,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": false,
+        "note": "no measured speed for this entry"
+      },
+      "architecture": "dense-30b",
+      "active_params_b": 30.0,
+      "recommended_for_6gb": false,
+      "fit_6gb_speed": null,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF",
+        "checked": "2026-12-21"
+      },
+      "dense": true,
+      "dense_note": "Dense 30B: every token uses all weights, so whatever does not fit in VRAM runs from RAM. Expect it to be slow on 4-6 GB VRAM (estimate, not measured here)."
+    },
+    {
+      "id": "inkling-2-mini",
+      "name": "Inkling-2-Mini",
+      "repo": "unsloth/Inkling-2-Mini-GGUF",
+      "context_length": 1048576,
+      "variants": [
+        {
+          "name": "UD-Q2_K_XL",
+          "quant": "UD-Q2_K_XL",
+          "file": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+          "files": [
+            {
+              "path": "Inkling-2-Mini-UD-Q2_K_XL.gguf",
+              "size_bytes": 9138716608
+            }
+          ],
+          "size_bytes": 9138716608,
+          "size_gib": 8.51,
+          "local": false,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/main",
+            "checked": "2026-12-21",
+            "note": "repo id, file names and byte sizes read from the Hugging Face API"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          },
+          "recommended_backend": "polystrata",
+          "note": "6 GB class quant for the PolyStrata backend (project recommendation, not measured)"
+        }
+      ],
+      "speed": {
+        "measured": false,
+        "note": "no measured speed for this entry"
+      },
+      "architecture": "looped-moe-26b",
+      "active_params_b": 5.4,
+      "recommended_for_6gb": false,
+      "fit_6gb_speed": null,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF",
+        "checked": "2026-12-21"
+      },
+      "unverified_variants": [
+        {
+          "name": "Pithos-4GB",
+          "verified": {
+            "status": "unverified",
+            "source": null,
+            "checked": "2026-12-21",
+            "note": "the requested '4 GB Pithos' build was not found in unsloth/Inkling-2-Mini-GGUF; no repo id, file name or size is recorded, so it cannot be pulled"
+          }
+        }
+      ]
+    }
+  ],
+  "candidates": {
+    "note": "Verified-to-exist additional models for the 100 tok/s study. Not in the pullable 'models' list: nothing here is downloaded, none is benchmarked on this host, and any variant with requires_user_approval true is over the 10 GB pull limit in CLAUDE.md. Fields come from Hugging Face API/config responses fetched on the 'checked' date; fit classes follow fit_rule (estimates).",
+    "entries": [
+      {
+        "id": "inkling-2-mini-extended",
+        "name": "Inkling-2-Mini (extra smaller quants + DSpark drafter)",
+        "repo": "unsloth/Inkling-2-Mini-GGUF",
+        "base_repo": "thinkingmachines/Inkling-2-Mini",
+        "license": "apache-2.0",
+        "context_length": 1048576,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "looped-moe-26b",
+        "active_params_b": 5.4,
+        "active_params_basis": "model card: 3.4B active at 1 pass, +1.0B per extra pass, 5.4B at the 3 passes it runs",
+        "total_params": 26388646440,
+        "attention_layout": "24 layers, 20 sliding-window (1024) + 4 global (layers 5,11,17,23); middle 12 layers (6-17) run 3 passes; 8 KV heads x 128 dim; 128 experts, 8 active, no shared expert",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "UD-IQ1_S",
+            "quant": "UD-IQ1_S",
+            "file": "Inkling-2-Mini-UD-IQ1_S.gguf",
+            "files": [
+              {
+                "path": "Inkling-2-Mini-UD-IQ1_S.gguf",
+                "size_bytes": 7764293056,
+                "sha256": "17a7ff34acb0e1fe878309962458e0633172c7f93ffe3b1c4f5f6b317dc317db"
+              }
+            ],
+            "size_bytes": 7764293056,
+            "size_gib": 7.23,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "UD-IQ1_M",
+            "quant": "UD-IQ1_M",
+            "file": "Inkling-2-Mini-UD-IQ1_M.gguf",
+            "files": [
+              {
+                "path": "Inkling-2-Mini-UD-IQ1_M.gguf",
+                "size_bytes": 8024442304,
+                "sha256": "af7b45e1c0097fb2602d4c69abf72a009cad78e54201da2265853f5ef11a514a"
+              }
+            ],
+            "size_bytes": 8024442304,
+            "size_gib": 7.47,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "UD-IQ2_XXS",
+            "quant": "UD-IQ2_XXS",
+            "file": "Inkling-2-Mini-UD-IQ2_XXS.gguf",
+            "files": [
+              {
+                "path": "Inkling-2-Mini-UD-IQ2_XXS.gguf",
+                "size_bytes": 8486237632,
+                "sha256": "2f953a44281cf861b19ccfdb2ce65f7648e1e92bda4af3729893604fd907c544"
+              }
+            ],
+            "size_bytes": 8486237632,
+            "size_gib": 7.9,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "drafters": [
+          {
+            "file": "dspark-Inkling-2-Mini-Q8_0.gguf",
+            "size_bytes": 503889952,
+            "sha256": "3da00cf7c31bbe5662b3c0d373ecf782d74d32ef43990acc158ce60c2add72e0",
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/main",
+              "checked": "2026-12-21"
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
+        },
+        "note": "Same repo as the existing 'inkling-2-mini' entry; adds the smaller quants and the DSpark block drafter (--spec-type draft-dspark). Root files need looped-layer support (Unsloth llama.cpp prebuilt); Mainline_Support/*.gguf_file need mainline b12611 or newer per the repo README."
+      },
+      {
+        "id": "inkling-2-mini-gsq-rco",
+        "name": "Inkling-2-Mini GSQ-RCO (non-uniform quants)",
+        "repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+        "base_repo": "thinkingmachines/Inkling-2-Mini",
+        "license": "apache-2.0",
+        "context_length": 1048576,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "looped-moe-26b",
+        "active_params_b": 5.4,
+        "active_params_basis": "same base model as inkling-2-mini",
+        "total_params": 26388646440,
+        "attention_layout": "same as inkling-2-mini-extended",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "IQ2_S",
+            "quant": "IQ2_S",
+            "file": "Inkling-2-Mini-GSQ-RCO-IQ2_S.gguf",
+            "files": [
+              {
+                "path": "Inkling-2-Mini-GSQ-RCO-IQ2_S.gguf",
+                "size_bytes": 8975863424,
+                "sha256": "3a94bfe6e8f2741a438c0356fdc6a96ced55d453c3215e7b10a7bedcc470bd26"
+              }
+            ],
+            "size_bytes": 8975863424,
+            "size_gib": 8.36,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "f0da1097633dd7c2f5733e4077cff861be122245",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "Q2_K_XL",
+            "quant": "Q2_K_XL",
+            "file": "Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf",
+            "files": [
+              {
+                "path": "Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf",
+                "size_bytes": 9792516224,
+                "sha256": "df264db473adf61660f1968726646a73599e295e882d6a120f675363bd8179e0"
+              }
+            ],
+            "size_bytes": 9792516224,
+            "size_gib": 9.12,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "f0da1097633dd7c2f5733e4077cff861be122245",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "drafters": [
+          {
+            "file": "dspark-Inkling-2-Mini-Q8_0.gguf",
+            "size_bytes": 404128576,
+            "sha256": "7cca0010feae71c25c8530b202e05fd9d1eae09f635ae4f5f31b9f20470e8c48",
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/tree/main",
+              "checked": "2026-12-21"
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
+        },
+        "note": "Per-tensor quant types chosen by a gradient search (README: GSQ + RCO, 2.75 and 3.00 bits per weight average). Vendor-reported quality only; not measured here."
+      },
+      {
+        "id": "nemotron-3.5-lightning-30b-a3b",
+        "name": "NVIDIA Nemotron-3.5-Lightning-30B-A3B",
+        "repo": "unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF",
+        "base_repo": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        "license": "other",
+        "context_length": 262144,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "hybrid-mamba-moe",
+        "active_params_b": 3.0,
+        "active_params_basis": "model-name suffix A3B",
+        "total_params": 31577937344,
+        "attention_layout": "52 layers: 23 Mamba, 23 MoE, 6 attention (2 KV heads x 128 dim); 128 routed experts, 6 active, 1 shared; config max_position_embeddings 262144",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "UD-IQ2_XXS",
+            "quant": "UD-IQ2_XXS",
+            "file": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-UD-IQ2_XXS.gguf",
+            "files": [
+              {
+                "path": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-UD-IQ2_XXS.gguf",
+                "size_bytes": 19429059648,
+                "sha256": "db3da9781da76b49e36b8f87a9356086bd1ef5279b1f3c21b7c928ee7d06472a"
+              }
+            ],
+            "size_bytes": 19429059648,
+            "size_gib": 18.09,
+            "local": false,
+            "requires_user_approval": true,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "f2d3fe3694501008786e81e5f20360cbf715496a",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "ssd-paged",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "ssd-paged",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+        },
+        "note": "Smallest published quant is 18.09 GiB, above the registry's gpu+ram limit for 6 GB VRAM (18 GiB), so it is ssd-paged by the rule."
+      },
+      {
+        "id": "qwen3-30b-a3b-instruct-2507",
+        "name": "Qwen3-30B-A3B-Instruct-2507",
+        "repo": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "base_repo": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+        "license": "apache-2.0",
+        "context_length": 262144,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "sparse-moe",
+        "active_params_b": 3.0,
+        "active_params_basis": "model-name suffix A3B",
+        "total_params": 30532122624,
+        "attention_layout": "48 layers, all full attention, 4 KV heads x 128 dim; 128 experts, 8 active; no linear attention, so KV at 1M is dense (about 27 GiB at q4_0 by arithmetic)",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "UD-IQ1_M",
+            "quant": "UD-IQ1_M",
+            "file": "Qwen3-30B-A3B-Instruct-2507-UD-IQ1_M.gguf",
+            "files": [
+              {
+                "path": "Qwen3-30B-A3B-Instruct-2507-UD-IQ1_M.gguf",
+                "size_bytes": 9685733792,
+                "sha256": "d527a854db2a1582a3ce746a17b1f42d860334ece18d385ede9e2e395058b39e"
+              }
+            ],
+            "size_bytes": 9685733792,
+            "size_gib": 9.02,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "eea7b2be5805a5f151f8847ede8e5f9a9284bf77",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "UD-IQ2_XXS",
+            "quant": "UD-IQ2_XXS",
+            "file": "Qwen3-30B-A3B-Instruct-2507-UD-IQ2_XXS.gguf",
+            "files": [
+              {
+                "path": "Qwen3-30B-A3B-Instruct-2507-UD-IQ2_XXS.gguf",
+                "size_bytes": 10341814688,
+                "sha256": "aa0b04ac05f71aa94b542b074500b3de956608365e74f0e1d97ae0d6a6380269"
+              }
+            ],
+            "size_bytes": 10341814688,
+            "size_gib": 9.63,
+            "local": false,
+            "requires_user_approval": true,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "eea7b2be5805a5f151f8847ede8e5f9a9284bf77",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507"
+        },
+        "note": "Same architecture family as the existing qwen3-coder-30b-a3b entry; the Instruct-2507 weights."
+      },
+      {
+        "id": "glm-4.7-flash-reap-23b-a3b",
+        "name": "GLM-4.7-Flash REAP 23B-A3B",
+        "repo": "unsloth/GLM-4.7-Flash-REAP-23B-A3B-GGUF",
+        "base_repo": "cerebras/GLM-4.7-Flash-REAP-23B-A3B",
+        "license": "mit",
+        "context_length": 202752,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "sparse-moe-mla",
+        "active_params_b": 3.0,
+        "active_params_basis": "model-name suffix A3B",
+        "total_params": 22996118432,
+        "attention_layout": "base GLM-4.7-Flash: 47 layers, MLA (kv_lora_rank 512, rope dim 64), 64 routed experts, 4 active, 1 shared; this REAP build prunes experts (pruning ratio per the cerebras card, not read here)",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "UD-TQ1_0",
+            "quant": "UD-TQ1_0",
+            "file": "GLM-4.7-Flash-REAP-23B-A3B-UD-TQ1_0.gguf",
+            "files": [
+              {
+                "path": "GLM-4.7-Flash-REAP-23B-A3B-UD-TQ1_0.gguf",
+                "size_bytes": 6536330976,
+                "sha256": "8c2aa7a9f16ed79e26e6a57a0ecec568b59eb46342b8c5b59fb93ffaf85c53ff"
+              }
+            ],
+            "size_bytes": 6536330976,
+            "size_gib": 6.09,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/GLM-4.7-Flash-REAP-23B-A3B-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "983a65c63bc7bd37353e5246abc8005b3f72d5ec",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "full-gpu",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "UD-IQ1_S",
+            "quant": "UD-IQ1_S",
+            "file": "GLM-4.7-Flash-REAP-23B-A3B-UD-IQ1_S.gguf",
+            "files": [
+              {
+                "path": "GLM-4.7-Flash-REAP-23B-A3B-UD-IQ1_S.gguf",
+                "size_bytes": 7205191392,
+                "sha256": "e2a13fb202aa9be119ba67c42da84e9c815acd5c3dc5a3f3707ea9962ab4906e"
+              }
+            ],
+            "size_bytes": 7205191392,
+            "size_gib": 6.71,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/GLM-4.7-Flash-REAP-23B-A3B-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "983a65c63bc7bd37353e5246abc8005b3f72d5ec",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "full-gpu",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "UD-IQ2_XXS",
+            "quant": "UD-IQ2_XXS",
+            "file": "GLM-4.7-Flash-REAP-23B-A3B-UD-IQ2_XXS.gguf",
+            "files": [
+              {
+                "path": "GLM-4.7-Flash-REAP-23B-A3B-UD-IQ2_XXS.gguf",
+                "size_bytes": 8238016224,
+                "sha256": "37d5bc1a5c8097aad754fe844ae8495e43eeb28cd802a9fa9ae98e790fa1ee6f"
+              }
+            ],
+            "size_bytes": 8238016224,
+            "size_gib": 7.67,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/GLM-4.7-Flash-REAP-23B-A3B-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "983a65c63bc7bd37353e5246abc8005b3f72d5ec",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/unsloth/GLM-4.7-Flash-REAP-23B-A3B-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/cerebras/GLM-4.7-Flash-REAP-23B-A3B"
+        },
+        "note": "Pruned model: expert pruning costs quality; MipMoE's own REAP96 on Qwen4 failed the PPL gate (+23.29%). Check the cerebras evaluation before relying on it."
+      },
+      {
+        "id": "kimi-linear-48b-a3b",
+        "name": "Kimi-Linear-48B-A3B-Instruct",
+        "repo": "bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF",
+        "base_repo": "moonshotai/Kimi-Linear-48B-A3B-Instruct",
+        "license": "mit",
+        "context_length": 1048576,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "linear-attention-moe-mla",
+        "active_params_b": 3.0,
+        "active_params_basis": "model-name suffix A3B",
+        "total_params": 49122681728,
+        "attention_layout": "27 layers: 20 KDA (linear attention) + 7 MLA (kv_lora_rank 512, rope dim 64); 256 routed experts + 1 shared; model_max_length 1048576",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "IQ1_S",
+            "quant": "IQ1_S",
+            "file": "moonshotai_Kimi-Linear-48B-A3B-Instruct-IQ1_S.gguf",
+            "files": [
+              {
+                "path": "moonshotai_Kimi-Linear-48B-A3B-Instruct-IQ1_S.gguf",
+                "size_bytes": 10489931680,
+                "sha256": "56ef967db9dcf153e6a9dfa568a424b940671e3fc318ba5bec058e295a1ca25f"
+              }
+            ],
+            "size_bytes": 10489931680,
+            "size_gib": 9.77,
+            "local": false,
+            "requires_user_approval": true,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "228dbe476e5a02091624a19068f4c962caa8a1c5",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "IQ2_XXS",
+            "quant": "IQ2_XXS",
+            "file": "moonshotai_Kimi-Linear-48B-A3B-Instruct-IQ2_XXS.gguf",
+            "files": [
+              {
+                "path": "moonshotai_Kimi-Linear-48B-A3B-Instruct-IQ2_XXS.gguf",
+                "size_bytes": 12129177504,
+                "sha256": "38150997ff3affffc1a94caa996336ca0ac2312d2d418a8261afdf30c8b13b78"
+              }
+            ],
+            "size_bytes": 12129177504,
+            "size_gib": 11.3,
+            "local": false,
+            "requires_user_approval": true,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "228dbe476e5a02091624a19068f4c962caa8a1c5",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/moonshotai/Kimi-Linear-48B-A3B-Instruct"
+        },
+        "note": "Community GGUF (bartowski), not the model author's. 1M native context with only 7 KV-bearing layers."
+      },
+      {
+        "id": "lfm2.5-24b-a2b",
+        "name": "LFM2.5-24B-A2B",
+        "repo": "unsloth/LFM2.5-24B-A2B-GGUF",
+        "base_repo": "LiquidAI/LFM2.5-24B-A2B",
+        "license": "other",
+        "context_length": 131072,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "hybrid-conv-moe",
+        "active_params_b": 2.0,
+        "active_params_basis": "model-name suffix A2B",
+        "total_params": 23971585280,
+        "attention_layout": "40 layers: 30 short-conv + 10 full attention (8 KV heads, head dim 64); 64 routed experts, 4 active, 2 dense layers; tied embeddings",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "UD-IQ2_XXS",
+            "quant": "UD-IQ2_XXS",
+            "file": "LFM2.5-24B-A2B-UD-IQ2_XXS.gguf",
+            "files": [
+              {
+                "path": "LFM2.5-24B-A2B-UD-IQ2_XXS.gguf",
+                "size_bytes": 7468302592,
+                "sha256": "09c8d1d9527e683d5244a1d4dc1a4ffdb9695b0f512206d44fd4dadbbe4ee525"
+              }
+            ],
+            "size_bytes": 7468302592,
+            "size_gib": 6.96,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/LFM2.5-24B-A2B-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "aacc77834f6aa568c93b4dbd6d295059736be98c",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "full-gpu",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "UD-Q2_K_XL",
+            "quant": "UD-Q2_K_XL",
+            "file": "LFM2.5-24B-A2B-UD-Q2_K_XL.gguf",
+            "files": [
+              {
+                "path": "LFM2.5-24B-A2B-UD-Q2_K_XL.gguf",
+                "size_bytes": 8042561760,
+                "sha256": "bc1b210bdeec1592e3dc374cc9154fd29654a9004d01a6a9eae4809de69f58dc"
+              }
+            ],
+            "size_bytes": 8042561760,
+            "size_gib": 7.49,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/unsloth/LFM2.5-24B-A2B-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "aacc77834f6aa568c93b4dbd6d295059736be98c",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/unsloth/LFM2.5-24B-A2B-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/LiquidAI/LFM2.5-24B-A2B"
+        },
+        "note": "24B total, below the 30B target. Lowest active-byte candidate by arithmetic (docs/ROOFLINE_100TPS_PLAN.md)."
+      },
+      {
+        "id": "trinity-mini",
+        "name": "Arcee Trinity-Mini",
+        "repo": "arcee-ai/Trinity-Mini-GGUF",
+        "base_repo": "arcee-ai/Trinity-Mini",
+        "license": "other",
+        "context_length": 131072,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "sparse-moe-swa",
+        "active_params_b": null,
+        "active_params_basis": "no size suffix in the model name; vendor active-parameter count not read",
+        "total_params": 26123974400,
+        "attention_layout": "32 layers: 24 sliding-window (2048) + 8 full attention (4 KV heads x 128); 128 routed experts, 8 active, 1 shared; 2 dense layers",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "IQ2_XXS",
+            "quant": "IQ2_XXS",
+            "file": "Trinity-Mini-IQ2_XXS.gguf",
+            "files": [
+              {
+                "path": "Trinity-Mini-IQ2_XXS.gguf",
+                "size_bytes": 6555206496,
+                "sha256": "e565fc7b9730eb0c505a0316f4b7cb426580d3ce406c43a7c85fff3e87527a83"
+              }
+            ],
+            "size_bytes": 6555206496,
+            "size_gib": 6.11,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/arcee-ai/Trinity-Mini-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "a11737ef4b6f89d958d3f6ab670a9aa26e4b8ad7",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "full-gpu",
+                "basis": "estimate"
+              }
+            }
+          },
+          {
+            "name": "IQ2_M",
+            "quant": "IQ2_M",
+            "file": "Trinity-Mini-IQ2_M.gguf",
+            "files": [
+              {
+                "path": "Trinity-Mini-IQ2_M.gguf",
+                "size_bytes": 8482186080,
+                "sha256": "bb2a02c5a8a76586e5e5fd51e85be7edff7cd85fe4ab07c0c34e687bafe77689"
+              }
+            ],
+            "size_bytes": 8482186080,
+            "size_gib": 7.9,
+            "local": false,
+            "requires_user_approval": false,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/arcee-ai/Trinity-Mini-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "a11737ef4b6f89d958d3f6ab670a9aa26e4b8ad7",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/arcee-ai/Trinity-Mini-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/arcee-ai/Trinity-Mini"
+        },
+        "note": "26B total, below the 30B target; plain (non-imatrix-dynamic) IQ2 quants from the model author."
+      },
+      {
+        "id": "gpt-oss-20b",
+        "name": "gpt-oss-20b",
+        "repo": "ggml-org/gpt-oss-20b-GGUF",
+        "base_repo": "openai/gpt-oss-20b",
+        "license": "apache-2.0",
+        "context_length": 131072,
+        "speed": {
+          "measured": false,
+          "note": "no measured speed for this entry"
+        },
+        "architecture": "sparse-moe-swa",
+        "active_params_b": null,
+        "active_params_basis": "no size suffix in the model name; vendor active-parameter count not read",
+        "total_params": 20914757184,
+        "attention_layout": "24 layers alternating sliding-window (128) and full attention, 8 KV heads x 64; 32 experts, 4 active",
+        "recommended_for_6gb": false,
+        "fit_6gb_speed": null,
+        "variants": [
+          {
+            "name": "MXFP4",
+            "quant": "MXFP4",
+            "file": "gpt-oss-20b-MXFP4.gguf",
+            "files": [
+              {
+                "path": "gpt-oss-20b-MXFP4.gguf",
+                "size_bytes": 12109566624,
+                "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+              }
+            ],
+            "size_bytes": 12109566624,
+            "size_gib": 11.28,
+            "local": false,
+            "requires_user_approval": true,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "41e8a94d15d62070b36cf4553a0250717ecf46b8",
+              "gated": false,
+              "note": "repo id, file name, byte size and sha256 read from the Hugging Face API"
+            },
+            "fit": {
+              "4gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "6gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              },
+              "8gb": {
+                "class": "gpu+ram",
+                "basis": "estimate"
+              }
+            }
+          }
+        ],
+        "drafters": [
+          {
+            "file": "eagle3-gpt-oss-20b-Q8_0.gguf",
+            "size_bytes": 921488000,
+            "sha256": "6955f98a701e97a8c969f3ff33be8ba17b35bd60e5ac96258d2c42d710c7d63f",
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/tree/main",
+              "checked": "2026-12-21"
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF",
+          "checked": "2026-12-21",
+          "base_source": "https://huggingface.co/openai/gpt-oss-20b"
+        },
+        "note": "21B total, below the 30B target; MXFP4 experts with higher-precision dense tensors make bytes per token larger than the A3B models (arithmetic in docs/ROOFLINE_100TPS_PLAN.md)."
+      }
+    ]
+  },
+  "uncensored": {
+    "note": "Abliterated / uncensored community builds. Sizes and sha256 (LFS oid) come from the Hugging Face API responses fetched on the 'checked' date; nothing is downloaded by MipMoE. Safety filtering is reduced in these models: review outputs. They are alternatives, not part of the benchmark set, and have no MipMoE speed measurement.",
+    "entries": [
+      {
+        "id": "huihui-qwen4-35b-a3b-abliterated",
+        "name": "Huihui Qwen4-35B-A3B abliterated",
+        "repo": "huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF",
+        "base_model_id": "qwen4-35b-a3b",
+        "method": "abliteration, layers 3-31 (per the repo README)",
+        "variants": [
+          {
+            "name": "UD-IQ2_XXS",
+            "quant": "UD-IQ2_XXS",
+            "file": "unsloth/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+            "files": [
+              {
+                "path": "unsloth/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+                "size_bytes": 11876524128,
+                "sha256": "471d06abd0faea21d9930204739de15d023ddda265b83940dc44ef61e2ddac38"
+              },
+              {
+                "path": "unsloth/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf",
+                "size_bytes": 11520258240,
+                "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+              }
+            ],
+            "size_bytes": 23396782368,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "cd4a6a66a2fa23be677e1fca1a415361aa894ecb",
+              "gated": false,
+              "license": "apache-2.0"
+            }
+          },
+          {
+            "name": "UD-IQ1_M",
+            "quant": "UD-IQ1_M",
+            "file": "unsloth/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf",
+            "files": [
+              {
+                "path": "unsloth/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00001-of-00002.gguf",
+                "size_bytes": 10825818208,
+                "sha256": "36652a00ae0194bce67ecb5010a5821ba5ffb701e8e451ceae30bbd4d01d37cc"
+              },
+              {
+                "path": "unsloth/UD-IQ1_M/Qwen4-35B-A3B-UD-IQ1_M-00002-of-00002.gguf",
+                "size_bytes": 11520258240,
+                "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+              }
+            ],
+            "size_bytes": 22346076448,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "cd4a6a66a2fa23be677e1fca1a415361aa894ecb",
+              "gated": false,
+              "license": "apache-2.0"
+            }
+          },
+          {
+            "name": "UD-Q3_K_XL",
+            "quant": "UD-Q3_K_XL",
+            "file": "unsloth/UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+            "files": [
+              {
+                "path": "unsloth/UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+                "size_bytes": 19360743520,
+                "sha256": "3a6db945cdeb9598efac0f1504c672540069d3a9898831cb53f59fe048c3c2b9"
+              },
+              {
+                "path": "unsloth/UD-Q3_K_XL/Qwen4-35B-A3B-UD-Q3_K_XL-00002-of-00002.gguf",
+                "size_bytes": 11520258240,
+                "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+              }
+            ],
+            "size_bytes": 30881001760,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "cd4a6a66a2fa23be677e1fca1a415361aa894ecb",
+              "gated": false,
+              "license": "apache-2.0"
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "cd4a6a66a2fa23be677e1fca1a415361aa894ecb",
+          "gated": false,
+          "license": "apache-2.0"
+        },
+        "patch_option": {
+          "path": "patch-unsloth/",
+          "note": "the repo also ships patches meant to be applied to stock unsloth/Qwen4-35B-A3B-GGUF files (see its patch-unsloth README); MipMoE does not run them"
+        }
+      },
+      {
+        "id": "huihui-qwen3.6-35b-a3b-abliterated",
+        "name": "Huihui Qwen3.6-35B-A3B abliterated (MTP)",
+        "repo": "huihui-ai/Huihui-Qwen3.6-35B-A3B-abliterated-MTP-GGUF",
+        "base_model_id": "qwen3.6-35b-a3b",
+        "method": "abliteration",
+        "variants": [
+          {
+            "name": "Q2_K",
+            "quant": "Q2_K",
+            "file": "Huihui-Qwen3.6-35B-A3B-abliterated-ggml-model-Q2_K.gguf",
+            "files": [
+              {
+                "path": "Huihui-Qwen3.6-35B-A3B-abliterated-ggml-model-Q2_K.gguf",
+                "size_bytes": 13246129376,
+                "sha256": "85f446fff19406aa81bd8333433fa11921038ba1b80523c2432d82623b73fb73"
+              }
+            ],
+            "size_bytes": 13246129376,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/huihui-ai/Huihui-Qwen3.6-35B-A3B-abliterated-MTP-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "1fbb5305060b5365c84879612a619d0d2c0b137a",
+              "gated": false,
+              "license": "apache-2.0"
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/huihui-ai/Huihui-Qwen3.6-35B-A3B-abliterated-MTP-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "1fbb5305060b5365c84879612a619d0d2c0b137a",
+          "gated": false,
+          "license": "apache-2.0"
+        }
+      },
+      {
+        "id": "huihui-qwen3-coder-30b-a3b-abliterated",
+        "name": "Huihui Qwen3-Coder-30B-A3B-Instruct abliterated",
+        "repo": "mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF",
+        "base_model_id": "qwen3-coder-30b-a3b",
+        "method": "abliteration (huihui-ai), GGUF quants by mradermacher",
+        "variants": [
+          {
+            "name": "Q2_K",
+            "quant": "Q2_K",
+            "file": "Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q2_K.gguf",
+            "files": [
+              {
+                "path": "Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated.Q2_K.gguf",
+                "size_bytes": 11258612928,
+                "sha256": "8a1e15c1afcf16337cfc7c4cc8289f0c70bb75b7918641d28160341af940fc48"
+              }
+            ],
+            "size_bytes": 11258612928,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "d7da518983e85529d7e7de7c9ef3901bcf9d8f51",
+              "gated": false,
+              "license": "apache-2.0"
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/mradermacher/Huihui-Qwen3-Coder-30B-A3B-Instruct-abliterated-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "d7da518983e85529d7e7de7c9ef3901bcf9d8f51",
+          "gated": false,
+          "license": "apache-2.0"
+        }
+      },
+      {
+        "id": "huihui-qwen3.5-35b-a3b-abliterated",
+        "name": "Huihui Qwen3.5-35B-A3B abliterated",
+        "repo": "mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF",
+        "base_model_id": "qwen3.5-35b-a3b",
+        "method": "abliteration (huihui-ai), GGUF quants by mradermacher",
+        "variants": [
+          {
+            "name": "Q2_K",
+            "quant": "Q2_K",
+            "file": "Huihui-Qwen3.5-35B-A3B-abliterated.Q2_K.gguf",
+            "files": [
+              {
+                "path": "Huihui-Qwen3.5-35B-A3B-abliterated.Q2_K.gguf",
+                "size_bytes": 12821629760,
+                "sha256": "b32f0542d86a6933d4b5fcdfaf30f960502bdc1d5c40f36c137331ec48c805d1"
+              }
+            ],
+            "size_bytes": 12821629760,
+            "verified": {
+              "status": "verified",
+              "source": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/tree/main",
+              "checked": "2026-12-21",
+              "api_revision": "c7e3d847d132643fbde5fab97a08a48c578043ec",
+              "gated": false,
+              "license": "apache-2.0"
+            }
+          }
+        ],
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/mradermacher/Huihui-Qwen3.5-35B-A3B-abliterated-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "c7e3d847d132643fbde5fab97a08a48c578043ec",
+          "gated": false,
+          "license": "apache-2.0"
+        }
+      },
+      {
+        "id": "abliterated-gemma4-26b-a4b",
+        "name": "Gemma4-26B-A4B abliterated",
+        "repo": null,
+        "base_model_id": "gemma4-26b-a4b",
+        "method": null,
+        "variants": [],
+        "verified": {
+          "status": "unverified",
+          "source": null,
+          "checked": "2026-12-21",
+          "note": "not searched/confirmed on Hugging Face in this pass; no repo, file, size or hash is recorded"
+        }
+      }
+    ]
+  },
+  "adapters": {
+    "mechanism": {
+      "runtime": "llama-server",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md",
+      "launch_flags": [
+        "--lora <adapter.gguf>",
+        "--lora-init-without-apply"
+      ],
+      "toggle": "POST /lora-adapters with [{\"id\": <n>, \"scale\": 1.0 | 0.0}]; GET /lora-adapters lists loaded adapters",
+      "state_file": "<work dir>/adapters/state.json",
+      "rules": [
+        "one adapter per base quant: an adapter is only applied when the base file matches base_file_pattern",
+        "never load a merged adapter together with its parts",
+        "enable and disable never edit weights on disk; scale 0.0 restores stock behaviour"
+      ]
+    },
+    "entries": [
+      {
+        "id": "qwen4-35b-a3b-gsq-rco-iq3-s-abliteration-lora-r2",
+        "kind": "lora-gguf",
+        "name": "Qwen4-35B-A3B GSQ-RCO IQ3_S abliteration LoRA (rank 2)",
+        "repo": "arcane-intelligence/Qwen4-35B-A3B-GSQ-RCO-abliteration-LoRA-GGUF",
+        "file": {
+          "path": "IQ3_S/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-abliteration-r2.gguf",
+          "size_bytes": 138137248,
+          "sha256": "e7bb712631b980a52712117b959d09252192a7e78149b5890f37cb2124a2a058"
+        },
+        "base_repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+        "base_repo_verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "38e9fe264223145a2c0b52e77d569da0a1161e9f",
+          "gated": false,
+          "license": "apache-2.0"
+        },
+        "base_file_pattern": "^Qwen4-35B-A3B-GSQ-RCO-IQ3_S-0000\\d-of-0000\\d\\.gguf$",
+        "base_files_seen": [
+          "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf"
+        ],
+        "compatible_with_local_base": false,
+        "compat_note": "quant-specific: derived from the dequantized bytes of the named GSQ-RCO quant (per the repo README). The local base UD-IQ2_XXS is a different quant, so this adapter does NOT apply to it; llama.cpp would load it onto a mismatched base without an error.",
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/arcane-intelligence/Qwen4-35B-A3B-GSQ-RCO-abliteration-LoRA-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "0502ab7ac411707a2a57f2a45ded8839f9820caf",
+          "gated": false,
+          "license": "apache-2.0"
+        }
+      },
+      {
+        "id": "qwen4-35b-a3b-gsq-rco-iq3-xxs-abliteration-lora-r2",
+        "kind": "lora-gguf",
+        "name": "Qwen4-35B-A3B GSQ-RCO IQ3_XXS abliteration LoRA (rank 2)",
+        "repo": "arcane-intelligence/Qwen4-35B-A3B-GSQ-RCO-abliteration-LoRA-GGUF",
+        "file": {
+          "path": "IQ3_XXS/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-abliteration-r2.gguf",
+          "size_bytes": 138137248,
+          "sha256": "a49f30d5cc81c7914a78b96da56c8e4bafd3696d9bbe65ae7b6574b4c0c48ef1"
+        },
+        "base_repo": "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+        "base_repo_verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "38e9fe264223145a2c0b52e77d569da0a1161e9f",
+          "gated": false,
+          "license": "apache-2.0"
+        },
+        "base_file_pattern": "^Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-0000\\d-of-0000\\d\\.gguf$",
+        "base_files_seen": [
+          "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf"
+        ],
+        "compatible_with_local_base": false,
+        "compat_note": "quant-specific: derived from the dequantized bytes of the named GSQ-RCO quant (per the repo README). The local base UD-IQ2_XXS is a different quant, so this adapter does NOT apply to it; llama.cpp would load it onto a mismatched base without an error.",
+        "verified": {
+          "status": "verified",
+          "source": "https://huggingface.co/arcane-intelligence/Qwen4-35B-A3B-GSQ-RCO-abliteration-LoRA-GGUF/tree/main",
+          "checked": "2026-12-21",
+          "api_revision": "0502ab7ac411707a2a57f2a45ded8839f9820caf",
+          "gated": false,
+          "license": "apache-2.0"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-12T02:53:05",
+  "source": "MEASURED on real local GGUF IQ2_XXS bytes (no synthetic data)",
+  "tensor": "blk.0.ffn_gate_exps.weight",
+  "raw_bytes_total": 69206016,
+  "raw_bytes_sampled": 4194304,
+  "entropy_bits_per_packed_byte": 7.9172,
+  "huffman_bits_per_packed_byte": 7.9509,
+  "entropy_bits_per_2bit_code": 1.9964,
+  "entropy_bits_per_weight_iq2xxs": 1.9793,
+  "entropy_lod0_2bit_real_weights": 2.0,
+  "entropy_lod01_4bit_real_weights": 4.0,
+  "zlib_measured_ratio": 0.9981,
+  "virtual_bandwidth_multiplier_from_measured_zlib": 1.002,
+  "projected_effective_gb_s": 104.4,
+  "note": "zlib on packed IQ2 bytes is a CPU proxy; warp-parallel rANS in CUDA is not implemented here. Multiplier is an upper-bound projection from measured compression, not a measured GPU result."
+}

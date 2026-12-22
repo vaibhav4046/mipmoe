@@ -1,0 +1,73 @@
+{
+  "generated_at": "2026-12-11T21:16:05",
+  "source": "transcribed from two executed live llama-server b13002 sweep outputs on this host",
+  "best_decode_tok_s": 12.07,
+  "results": [
+    {
+      "name": "best_no_spec",
+      "prompt_eval_tok_s": 2.98,
+      "decode_tok_s": 3.85,
+      "moe_cache_hit_pct": 66.86
+    },
+    {
+      "name": "ngram_map_k2",
+      "prompt_eval_tok_s": 4.47,
+      "decode_tok_s": 3.55,
+      "moe_cache_hit_pct": 66.86
+    },
+    {
+      "name": "ngram_cache",
+      "prompt_eval_tok_s": 5.2,
+      "decode_tok_s": 7.55,
+      "moe_cache_hit_pct": 70.85
+    },
+    {
+      "name": "ngram_map_k4",
+      "prompt_eval_tok_s": 5.12,
+      "decode_tok_s": 10.23,
+      "moe_cache_hit_pct": 66.86
+    },
+    {
+      "name": "cache2048",
+      "prompt_eval_tok_s": 4.09,
+      "decode_tok_s": 10.69,
+      "moe_cache_hit_pct": 72.54
+    },
+    {
+      "name": "cache3072",
+      "prompt_eval_tok_s": 3.98,
+      "decode_tok_s": 8.12,
+      "moe_cache_hit_pct": 82.04
+    },
+    {
+      "name": "ctx8192",
+      "prompt_eval_tok_s": 4.55,
+      "decode_tok_s": 10.8,
+      "moe_cache_hit_pct": 66.86
+    },
+    {
+      "name": "threads12",
+      "prompt_eval_tok_s": 3.38,
+      "decode_tok_s": 12.07,
+      "moe_cache_hit_pct": 66.86
+    },
+    {
+      "name": "cache2048_threads12",
+      "prompt_eval_tok_s": 5.96,
+      "decode_tok_s": 11.7,
+      "moe_cache_hit_pct": 72.54
+    },
+    {
+      "name": "cache2048_threads16",
+      "prompt_eval_tok_s": 4.81,
+      "decode_tok_s": 10.57,
+      "moe_cache_hit_pct": 72.54
+    },
+    {
+      "name": "ctx8192_threads12",
+      "prompt_eval_tok_s": 4.26,
+      "decode_tok_s": 8.84,
+      "moe_cache_hit_pct": 72.54
+    }
+  ]
+}

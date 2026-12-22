@@ -1,0 +1,9 @@
+{
+  "tag": "src1m_q4rows2",
+  "status": 200,
+  "elapsed_s": 156.36,
+  "completion_tokens": 189,
+  "tok_s": 1.209,
+  "recalled": true,
+  "ram_free_gb": 0.39
+}

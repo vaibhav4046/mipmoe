@@ -1,0 +1,8 @@
+{
+  "status": "host_ram_gated",
+  "free_ram_gib": 4.46,
+  "required_gib": 8.0,
+  "generated_at": "2026-12-21T20:26:37",
+  "retried": false,
+  "note": "host-RAM-gated: not retried"
+}

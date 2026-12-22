@@ -1,0 +1,94 @@
+{
+  "generated_at": "2026-12-07T06:25:11",
+  "source": "parsed from cpu_avx2_lod_bench.exe --verify/--bench stdout on this host",
+  "kernel": "Q8_1 activations + _mm256_maddubs_epi16/_mm256_madd_epi16, 4-row OpenMP tiling",
+  "verify": {
+    "2bit": {
+      "cosine": 0.999986,
+      "rel_l2": 0.006268,
+      "max_abs_err": 0.008173943
+    },
+    "4bit": {
+      "cosine": 0.999986,
+      "rel_l2": 0.006237,
+      "max_abs_err": 0.008832693
+    },
+    "status": "PASS"
+  },
+  "stream_gbps_this_run": 38.34,
+  "stream_gbps_prior_uncontended": 40.87,
+  "note": "this run overlapped the background engram llama-server variants; percentages use both baselines",
+  "bench": [
+    {
+      "working_set": "L3-warm",
+      "bits": 2,
+      "scalar_gbps": 0.47,
+      "vpmaddubsw_gbps": 13.02,
+      "speedup": 27.72,
+      "pct_of_this_stream": 34.0
+    },
+    {
+      "working_set": "L3-warm",
+      "bits": 4,
+      "scalar_gbps": 0.84,
+      "vpmaddubsw_gbps": 26.57,
+      "speedup": 31.75,
+      "pct_of_this_stream": 69.3
+    },
+    {
+      "working_set": "RAM-cold",
+      "bits": 2,
+      "scalar_gbps": 0.75,
+      "vpmaddubsw_gbps": 19.9,
+      "speedup": 26.52,
+      "pct_of_this_stream": 51.9
+    },
+    {
+      "working_set": "RAM-cold",
+      "bits": 4,
+      "scalar_gbps": 0.93,
+      "vpmaddubsw_gbps": 23.25,
+      "speedup": 25.0,
+      "pct_of_this_stream": 60.6
+    }
+  ],
+  "pct_of_prior_40_87_roofline": {
+    "RAM-cold_2bit": 48.7,
+    "RAM-cold_4bit": 56.9
+  },
+  "stream_verify_run": 40.11,
+  "prior_contended_run": [
+    {
+      "working_set": "L3-warm",
+      "bits": 2,
+      "scalar_gbps": 0.15,
+      "vpmaddubsw_gbps": 2.36,
+      "speedup": 15.31,
+      "pct_of_this_stream": 25.8
+    },
+    {
+      "working_set": "L3-warm",
+      "bits": 4,
+      "scalar_gbps": 0.44,
+      "vpmaddubsw_gbps": 5.04,
+      "speedup": 11.57,
+      "pct_of_this_stream": 55.2
+    },
+    {
+      "working_set": "RAM-cold",
+      "bits": 2,
+      "scalar_gbps": 0.24,
+      "vpmaddubsw_gbps": 4.69,
+      "speedup": 19.28,
+      "pct_of_this_stream": 51.3
+    },
+    {
+      "working_set": "RAM-cold",
+      "bits": 4,
+      "scalar_gbps": 0.38,
+      "vpmaddubsw_gbps": 6.9,
+      "speedup": 18.13,
+      "pct_of_this_stream": 75.5
+    }
+  ]
+}

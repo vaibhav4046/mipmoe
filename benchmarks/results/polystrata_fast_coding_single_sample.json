@@ -1,0 +1,76 @@
+[
+  {
+    "n_ctx": 32768,
+    "mode": "single",
+    "server_tok_s": 15.7,
+    "client_tok_s": 12.08,
+    "peak_vram_mib": 4417,
+    "shared_gpu_mib": 340.0,
+    "peak_ram_mb": 4714,
+    "pagefile_delta_mib": 0,
+    "mtp_note": "MTP on: engine log says 'MTP window 8 (cumulative confidence threshold 0.52)'",
+    "errors": []
+  },
+  {
+    "n_ctx": 32768,
+    "mode": "swarm4",
+    "server_tok_s": 22.3,
+    "client_tok_s": 13.22,
+    "peak_vram_mib": 4433,
+    "shared_gpu_mib": 340.0,
+    "peak_ram_mb": 5657,
+    "pagefile_delta_mib": 0,
+    "mtp_note": "MTP draft block loaded: engine log says 'MTP window 8 (cumulative confidence threshold 0.52)'; --batch-mtp was not set (its default is off)",
+    "errors": []
+  },
+  {
+    "n_ctx": 65536,
+    "mode": "single",
+    "server_tok_s": 15.3,
+    "client_tok_s": 12.08,
+    "peak_vram_mib": 4417,
+    "shared_gpu_mib": 340.0,
+    "peak_ram_mb": 5018,
+    "pagefile_delta_mib": 0,
+    "mtp_note": "MTP on: engine log says 'MTP window 8 (cumulative confidence threshold 0.52)'",
+    "errors": []
+  },
+  {
+    "n_ctx": 65536,
+    "mode": "swarm4",
+    "server_tok_s": 16.2,
+    "client_tok_s": 9.65,
+    "peak_vram_mib": 4433,
+    "shared_gpu_mib": 340.0,
+    "peak_ram_mb": 2978,
+    "pagefile_delta_mib": 0,
+    "mtp_note": "MTP draft block loaded: engine log says 'MTP window 8 (cumulative confidence threshold 0.52)'; --batch-mtp was not set (its default is off)",
+    "errors": [
+      "first swarm attempt: the engine exited (code 4294967295) under host RAM pressure (avail 1773-3558 MiB < soft_floor 4608 MiB) and requests got 503; retried on the same server, the retry succeeded - the numbers are from the retry"
+    ]
+  },
+  {
+    "n_ctx": 131072,
+    "mode": "single",
+    "server_tok_s": 7.0,
+    "client_tok_s": 6.18,
+    "peak_vram_mib": 4409,
+    "shared_gpu_mib": 340.0,
+    "peak_ram_mb": 3118,
+    "pagefile_delta_mib": 0,
+    "mtp_note": "MTP on: engine log says 'MTP window 8 (cumulative confidence threshold 0.52)'",
+    "errors": []
+  },
+  {
+    "n_ctx": 131072,
+    "mode": "swarm4",
+    "server_tok_s": 27.6,
+    "client_tok_s": 15.42,
+    "peak_vram_mib": 4433,
+    "shared_gpu_mib": 340.0,
+    "peak_ram_mb": 4664,
+    "pagefile_delta_mib": 0,
+    "mtp_note": "MTP draft block loaded: engine log says 'MTP window 8 (cumulative confidence threshold 0.52)'; --batch-mtp was not set (its default is off)",
+    "errors": []
+  }
+]

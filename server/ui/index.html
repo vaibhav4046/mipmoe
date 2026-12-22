@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MipMoE Control Center</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0d12; --card:#151922; --line:#252b38; --fg:#e7ecf5; --mut:#8b97ad; --acc:#5ee6a8; --warn:#ffb454; --err:#ff7a7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:18px 24px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; letter-spacing:.3px; }
+  h1 span { color:var(--acc); }
+  .badge { font-size:12px; color:var(--mut); border:1px solid var(--line); padding:4px 10px; border-radius:999px; }
+  .mock-banner { background:#3a2410; border-bottom:1px solid #7a4b16; color:#ffd9a0; padding:12px 24px; font-size:13px; font-weight:600; }
+  .mock-banner[hidden] { display:none; }
+  main { max-width:1120px; margin:0 auto; padding:24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .label { color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+  .value { font-size:26px; font-weight:650; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .sub { color:var(--mut); font-size:12px; margin-top:4px; overflow-wrap:anywhere; }
+  .bar { height:5px; background:#202634; border-radius:99px; margin-top:10px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--acc); width:0; transition:width .4s; }
+  pre { background:#0e1118; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; font-size:12px; color:#a9b6cc; white-space:pre-wrap; }
+  section { margin-top:24px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); }
+  textarea { width:100%; min-height:76px; background:#0e1118; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:10px; font:13px/1.5 ui-monospace,monospace; }
+  button { cursor:pointer; margin-top:8px; padding:9px 18px; background:#0071e3; color:#fff; border:0; border-radius:8px; font-weight:600; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .err { color:var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>◆</span> MipMoE Control Center</h1>
+  <div class="badge" id="status">connecting…</div>
+</header>
+<div class="mock-banner" id="mock-banner" hidden>
+  TEST-ONLY MOCK BACKEND — the tok/s values below are synthetic fixture numbers, NOT real GPU inference.
+</div>
+<main>
+  <div class="grid">
+    <div class="card"><div class="label">Decode speed</div><div class="value" id="tok">—</div><div class="sub">last / rolling avg tok·s⁻¹</div></div>
+    <div class="card"><div class="label">Requests</div><div class="value" id="req">—</div><div class="sub" id="blocked">guardrail blocks: —</div></div>
+    <div class="card"><div class="label">Cloud spend avoided</div><div class="value" id="savings">—</div><div class="sub">estimate at configured frontier price</div></div>
+    <div class="card"><div class="label">System RAM</div><div class="value" id="ram">—</div><div class="sub" id="ramsub">—</div><div class="bar"><i id="rambar"></i></div></div>
+    <div class="card"><div class="label">GPU</div><div class="value" id="vram">—</div><div class="sub" id="gpu">—</div></div>
+    <div class="card"><div class="label">Active model</div><div class="value" style="font-size:15px" id="model">—</div><div class="sub" id="arch">—</div></div>
+  </div>
+
+  <section>
+    <h2>Live prompt probe</h2>
+    <div class="card">
+      <textarea id="probe-input" placeholder="Ask the local backend something…">Explain MoE caching in one sentence.</textarea>
+      <button id="probe-send">Send to /v1/chat/completions</button>
+      <pre id="probe-result">Ready.</pre>
+    </div>
+  </section>
+
+  <section><h2>Raw telemetry</h2><pre id="raw">{}</pre></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let currentModel = '';
+
+async function refresh() {
+  try {
+    const [m, h] = await Promise.all([
+      fetch('/metrics').then(r => r.json()),
+      fetch('/health').then(r => r.json())
+    ]);
+    currentModel = m.active_model || currentModel;
+    $('tok').textContent = `${m.last_tok_s} / ${m.avg_tok_s}`;
+    $('req').textContent = m.requests;
+    $('blocked').textContent = `guardrail blocks: ${m.blocked_guardrail}`;
+    $('savings').textContent = `$${m.estimated_cloud_savings_usd.toFixed(4)}`;
+    $('ram').textContent = `${m.ram_used_pct}%`;
+    $('ramsub').textContent = `${m.ram_available_gb} GB free · floor ${m.min_free_ram_gb} GB`;
+    $('rambar').style.width = `${Math.min(100, m.ram_used_pct)}%`;
+    $('rambar').style.background = m.ram_used_pct > 90 ? '#ffb454' : '#5ee6a8';
+
+    const isMock = m.backend_mode === "mock_test_backend" || h.backend_mode === "mock_test_backend";
+    $('mock-banner').hidden = !isMock;
+
+    const hw = m.hardware || {};
+    $('vram').textContent = hw.vram_total_mb ? `${hw.vram_total_mb} MB (free ${hw.vram_free_mb ?? 0})` : 'CPU only';
+    $('gpu').textContent = `${hw.gpu_name || '—'} · moe-cache ${hw.recommended_moe_cache_mib ?? 0} MiB`
+      + (m.vram_guardrail_warning ? ' · ⚠ VRAM headroom low' : '');
+    $('model').textContent = `${m.active_model}`;
+    $('arch').textContent = `${hw.architecture || '—'} · ctx ${hw.recommended_ctx || '—'} · backend ${m.backend_mode || h.backend_mode || '—'}`;
+    $('status').textContent = `${h.status} (${m.backend_mode || h.backend_mode || 'unknown'})`;
+    $('status').style.color = h.status === 'ok' ? 'var(--acc)' : 'var(--warn)';
+    $('raw').textContent = JSON.stringify({
+      tok_s_history: m.tok_s_history,
+      prompt_tokens: m.prompt_tokens,
+      completion_tokens: m.completion_tokens,
+      backend_mode: m.backend_mode,
+      vram_guardrail_warning: m.vram_guardrail_warning,
+      os: hw.os_name, is_wsl: hw.is_wsl, is_vm: hw.is_vm,
+      cpu: `${hw.cpu_cores_physical}P/${hw.cpu_cores_logical}L`,
+      backend: h.backend_url
+    }, null, 2);
+  } catch (err) {
+    $('status').textContent = 'offline';
+    $('status').style.color = 'var(--warn)';
+  }
+}
+
+async function runProbe() {
+  const prompt = $('probe-input').value.trim();
+  const button = $('probe-send');
+  if (!prompt) { $('probe-result').textContent = 'Enter a prompt first.'; return; }
+  button.disabled = true;
+  $('probe-result').className = '';
+  $('probe-result').textContent = 'Waiting for response…';
+  try {
+    const response = await fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: currentModel,
+        messages: [{ role: 'user', content: prompt }],
+        stream: false
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = data.error || {};
+      $('probe-result').className = 'err';
+      $('probe-result').textContent = `HTTP ${response.status} — ${err.type || 'error'}: ${err.message || 'no error detail returned'}`;
+      return;
+    }
+    const text = data.choices && data.choices[0] && data.choices[0].message
+      ? data.choices[0].message.content : JSON.stringify(data);
+    $('probe-result').textContent = String(text).slice(0, 1200) || '(empty response)';
+  } catch (err) {
+    $('probe-result').className = 'err';
+    $('probe-result').textContent = `Request failed: ${err}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('probe-send').addEventListener('click', runProbe);
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

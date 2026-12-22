@@ -1,0 +1,7 @@
+{
+  "backend": "mantissa",
+  "max_tokens": 128,
+  "pager_budget_tokens": 8192,
+  "routing": "none",
+  "swarm_slots": 8
+}

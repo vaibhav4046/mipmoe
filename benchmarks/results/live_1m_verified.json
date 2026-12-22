@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-12-15T22:47:00",
+  "source": "MEASURED live llama-server b13002, real Qwen4 GGUF, ctx cap=1048576, q4_0 KV, -b256 -ub128 --flash-attn on --cpu-moe --moe-cache-mib 1024 -np 1",
+  "context_cap": 1048576,
+  "model_meta_n_ctx": 1048576,
+  "load": "successful; n_ctx_slot = 1048576; listening on :8085",
+  "needle_test": {
+    "needle": "PLATINUM-8842",
+    "prompt_tokens": 45,
+    "completion_tokens": 209,
+    "elapsed_s": 147.12,
+    "tok_s": 1.421,
+    "recalled": true,
+    "sanity": "209-token answer, needle present in output"
+  },
+  "memory": {
+    "vram_used_mib": 5981,
+    "vram_total_mib": 6144,
+    "vram_free_mib": 163,
+    "host_ram_free_gb": 0.293
+  },
+  "earlier_run_zero_cache": {
+    "config": "--moe-cache-mib 0 -np 1",
+    "generated_64_tokens": true,
+    "tok_s": 1.083,
+    "note": "first successful 1M generation; needle not recalled within 64-token budget"
+  },
+  "honest_boundary": [
+    "1M context generation WORKS at ~1.1-1.4 tok/s with a single slot; earlier OOM was caused by the default 4 parallel slots plus a large MoE cache.",
+    "100 tok/s at 1M is not achievable on this laptop: decode streams experts over measured 11-13 GB/s PCIe while VRAM holds only a 1 GiB expert cache of an 8.67 GiB arena.",
+    "The stable high-speed configuration remains 131072 context at 11.85 sustained tok/s (llama_128k_sustained.json).",
+    "Cold 1M prefill is ~3.5 tok/s (measured), so a 1M prompt takes many minutes before the first token."
+  ]
+}

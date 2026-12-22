@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 662" width="920" height="662" role="img" aria-label="Qwen4-35B-A3B, unpruned, on an RTX 3050 6 GB laptop. Whole task: 42 s." font-family="ui-monospace, Consolas, Menlo, monospace" font-size="14">
+<rect width="920" height="662" rx="8" fill="#17181c"/>
+<text x="28" y="30" fill="#8b8f98" font-size="13">Qwen4-35B-A3B, unpruned, on an RTX 3050 6 GB laptop. Whole task: 42 s.</text>
+<path d="M0 44H920" stroke="#2b2d34"/>
+<text x="28" y="72" fill="#e8e6e3" xml:space="preserve">$ mipmoe agent -p &quot;A test in this project fails. Find the bug, fix the source (not the test), and</text>
+<text x="28" y="93" fill="#e8e6e3" xml:space="preserve">run the tests to confirm.&quot;</text>
+<text x="28" y="135" fill="#e0a458" xml:space="preserve">bash  dir /b</text>
+<text x="28" y="156" fill="#e0a458" xml:space="preserve">glob  **/*</text>
+<text x="28" y="177" fill="#e0a458" xml:space="preserve">read_file  stats.py</text>
+<text x="28" y="198" fill="#e0a458" xml:space="preserve">read_file  test_stats.py</text>
+<text x="28" y="240" fill="#e8e6e3" xml:space="preserve">The bug is in median: for even-length lists, it should take the average of the two middle values.</text>
+<text x="28" y="261" fill="#e8e6e3" xml:space="preserve">Let me confirm the failure first:</text>
+<text x="28" y="303" fill="#e0a458" xml:space="preserve">bash  python -m pytest test_stats.py -v</text>
+<text x="28" y="324" fill="#ec7a7a" xml:space="preserve">  FAILED test_stats.py::test_median_even - assert 3 == 2.5</text>
+<text x="28" y="345" fill="#ec7a7a" xml:space="preserve">  1 failed, 2 passed in 0.51s</text>
+<text x="28" y="366" fill="#e0a458" xml:space="preserve">edit_file  stats.py</text>
+<text x="28" y="387" fill="#ec7a7a" xml:space="preserve">  -     return s[len(s) // 2]</text>
+<text x="28" y="408" fill="#7fc98f" xml:space="preserve">  +     n = len(s)</text>
+<text x="28" y="429" fill="#7fc98f" xml:space="preserve">  +     mid = n // 2</text>
+<text x="28" y="450" fill="#7fc98f" xml:space="preserve">  +     if n % 2 == 0:</text>
+<text x="28" y="471" fill="#7fc98f" xml:space="preserve">  +         return (s[mid - 1] + s[mid]) / 2</text>
+<text x="28" y="492" fill="#7fc98f" xml:space="preserve">  +     return s[mid]</text>
+<text x="28" y="513" fill="#e0a458" xml:space="preserve">bash  python -m pytest test_stats.py -v</text>
+<text x="28" y="534" fill="#7fc98f" xml:space="preserve">  3 passed in 0.13s</text>
+<text x="28" y="576" fill="#e8e6e3" xml:space="preserve">Fixed. The bug was in median in stats.py: for even-length lists it returned the element at index</text>
+<text x="28" y="597" fill="#e8e6e3" xml:space="preserve">len(s) // 2 (the upper-middle value, e.g. 3 for [1, 2, 3, 4]) instead of the average of the two</text>
+<text x="28" y="618" fill="#e8e6e3" xml:space="preserve">middle values. The fix checks whether the length is even and returns (s[mid-1] + s[mid]) / 2 in</text>
+<text x="28" y="639" fill="#e8e6e3" xml:space="preserve">that case. All 3 tests now pass.</text>
+</svg>

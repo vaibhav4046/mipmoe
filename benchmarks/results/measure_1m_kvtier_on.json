@@ -1,0 +1,9 @@
+{
+  "tag": "kvtier_on",
+  "status": 200,
+  "elapsed_s": 37.37,
+  "completion_tokens": 156,
+  "tok_s": 4.175,
+  "recalled": true,
+  "ram_free_gb": 0.44
+}

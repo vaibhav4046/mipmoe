@@ -1,0 +1,9 @@
+{
+  "tag": "src256k_ctx",
+  "status": 200,
+  "elapsed_s": 99.63,
+  "completion_tokens": 189,
+  "tok_s": 1.897,
+  "recalled": true,
+  "ram_free_gb": 0.16
+}

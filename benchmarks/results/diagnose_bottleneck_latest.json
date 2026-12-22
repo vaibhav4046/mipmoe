@@ -1,0 +1,226 @@
+{
+  "generated_at": "2026-12-05T01:15:35",
+  "source": "live llama-server b13002 runs on this host; no model or toolkit downloads",
+  "model": "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+  "model_size_gib": 11.06,
+  "free_ram_gib_before": 7.2,
+  "results": [
+    {
+      "name": "a_baseline_uncached",
+      "extra_flags": [],
+      "env": {},
+      "prompt_tokens": 528,
+      "prompt_eval_tok_s": 7.96,
+      "eval_tokens": 128,
+      "eval_tok_s": 6.83,
+      "time_to_first_token_s": 66.591,
+      "wall_seconds": 85.181,
+      "offloaded_layers": "42/42",
+      "moe_cache": null,
+      "telemetry": {
+        "prefill": {
+          "samples": 194,
+          "peak_disk_read_mb_s": 292.06,
+          "mean_disk_read_mb_s": 114.4,
+          "min_ram_available_gb": 0.21,
+          "peak_gpu_util_pct": 100.0,
+          "peak_dedicated_vram_mb": 2355
+        },
+        "decode": {
+          "samples": 58,
+          "peak_disk_read_mb_s": 170.2,
+          "mean_disk_read_mb_s": 79.33,
+          "min_ram_available_gb": 0.35,
+          "peak_gpu_util_pct": 100.0,
+          "peak_dedicated_vram_mb": 2355
+        }
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\diagnose_a_baseline_uncached.log"
+    },
+    {
+      "name": "b_cache1024_cpu95",
+      "extra_flags": [
+        "--moe-cache-mib",
+        "1024",
+        "--moe-cache-cpu-share",
+        "0.95"
+      ],
+      "env": {},
+      "prompt_tokens": 528,
+      "prompt_eval_tok_s": 7.83,
+      "eval_tokens": 128,
+      "eval_tok_s": 5.59,
+      "time_to_first_token_s": 68.427,
+      "wall_seconds": 97.322,
+      "offloaded_layers": "42/42",
+      "moe_cache": {
+        "hits": 19535,
+        "misses": 23194,
+        "misses_on_cpu": 21313,
+        "hit_rate_pct": 45.72,
+        "mib_uploaded": 1627.96,
+        "large_batch_hit_rate_pct": 26.51
+      },
+      "telemetry": {
+        "prefill": {
+          "samples": 182,
+          "peak_disk_read_mb_s": 192.63,
+          "mean_disk_read_mb_s": 90.08,
+          "min_ram_available_gb": 0.21,
+          "peak_gpu_util_pct": 100.0,
+          "peak_dedicated_vram_mb": 3387
+        },
+        "decode": {
+          "samples": 58,
+          "peak_disk_read_mb_s": 118.21,
+          "mean_disk_read_mb_s": 36.12,
+          "min_ram_available_gb": 0.16,
+          "peak_gpu_util_pct": 54.0,
+          "peak_dedicated_vram_mb": 3387
+        }
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\diagnose_b_cache1024_cpu95.log"
+    },
+    {
+      "name": "c_no_cuda_graphs",
+      "extra_flags": [],
+      "env": {
+        "GGML_CUDA_DISABLE_GRAPHS": "1"
+      },
+      "prompt_tokens": 528,
+      "prompt_eval_tok_s": 10.54,
+      "eval_tokens": 128,
+      "eval_tok_s": 6.64,
+      "time_to_first_token_s": 51.385,
+      "wall_seconds": 81.776,
+      "offloaded_layers": "42/42",
+      "moe_cache": null,
+      "telemetry": {
+        "prefill": {
+          "samples": 144,
+          "peak_disk_read_mb_s": 229.02,
+          "mean_disk_read_mb_s": 109.34,
+          "min_ram_available_gb": 0.32,
+          "peak_gpu_util_pct": 100.0,
+          "peak_dedicated_vram_mb": 2335
+        },
+        "decode": {
+          "samples": 54,
+          "peak_disk_read_mb_s": 130.74,
+          "mean_disk_read_mb_s": 33.83,
+          "min_ram_available_gb": 0.22,
+          "peak_gpu_util_pct": 53.0,
+          "peak_dedicated_vram_mb": 2335
+        }
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\diagnose_c_no_cuda_graphs.log"
+    },
+    {
+      "name": "d_large_microbatch",
+      "extra_flags": [
+        "-b",
+        "2048",
+        "-ub",
+        "1024"
+      ],
+      "env": {},
+      "prompt_tokens": 528,
+      "prompt_eval_tok_s": 10.22,
+      "eval_tokens": 128,
+      "eval_tok_s": 11.21,
+      "time_to_first_token_s": 52.138,
+      "wall_seconds": 63.474,
+      "offloaded_layers": "42/42",
+      "moe_cache": null,
+      "telemetry": {
+        "prefill": {
+          "samples": 171,
+          "peak_disk_read_mb_s": 515.18,
+          "mean_disk_read_mb_s": 115.46,
+          "min_ram_available_gb": 0.32,
+          "peak_gpu_util_pct": 100.0,
+          "peak_dedicated_vram_mb": 2483
+        },
+        "decode": {
+          "samples": 37,
+          "peak_disk_read_mb_s": 149.58,
+          "mean_disk_read_mb_s": 81.81,
+          "min_ram_available_gb": 0.29,
+          "peak_gpu_util_pct": 60.0,
+          "peak_dedicated_vram_mb": 2483
+        }
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\diagnose_d_large_microbatch.log"
+    },
+    {
+      "name": "e_ngl99",
+      "extra_flags": [
+        "-ngl",
+        "99"
+      ],
+      "env": {},
+      "prompt_tokens": 528,
+      "prompt_eval_tok_s": 5.47,
+      "eval_tokens": 128,
+      "eval_tok_s": 6.68,
+      "time_to_first_token_s": 98.072,
+      "wall_seconds": 130.685,
+      "offloaded_layers": "42/42",
+      "moe_cache": null,
+      "telemetry": {
+        "prefill": {
+          "samples": 72,
+          "peak_disk_read_mb_s": 158.66,
+          "mean_disk_read_mb_s": 82.73,
+          "min_ram_available_gb": 0.23,
+          "peak_gpu_util_pct": 100.0,
+          "peak_dedicated_vram_mb": 2355
+        },
+        "decode": {
+          "samples": 7,
+          "peak_disk_read_mb_s": 78.8,
+          "mean_disk_read_mb_s": 37.19,
+          "min_ram_available_gb": 0.15,
+          "peak_gpu_util_pct": 0.0,
+          "peak_dedicated_vram_mb": 0
+        }
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\diagnose_e_ngl99.log"
+    },
+    {
+      "name": "e_ngl0",
+      "extra_flags": [
+        "-ngl",
+        "0"
+      ],
+      "env": {},
+      "prompt_tokens": 528,
+      "prompt_eval_tok_s": 6.52,
+      "eval_tokens": 128,
+      "eval_tok_s": 3.16,
+      "time_to_first_token_s": 87.145,
+      "wall_seconds": 126.966,
+      "offloaded_layers": "0/42",
+      "moe_cache": null,
+      "telemetry": {
+        "prefill": {
+          "samples": 98,
+          "peak_disk_read_mb_s": 262.84,
+          "mean_disk_read_mb_s": 79.59,
+          "min_ram_available_gb": 0.1,
+          "peak_gpu_util_pct": 94.0,
+          "peak_dedicated_vram_mb": 341
+        },
+        "decode": {
+          "samples": 11,
+          "peak_disk_read_mb_s": 66.3,
+          "mean_disk_read_mb_s": 34.62,
+          "min_ram_available_gb": 0.12,
+          "peak_gpu_util_pct": 0.0,
+          "peak_dedicated_vram_mb": 0
+        }
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\diagnose_e_ngl0.log"
+    }
+  ]
+}

@@ -1,0 +1,544 @@
+﻿# MipMoE
+
+**Bandwidth-honest local MoE inference, bit-plane LOD kernels, and 1M-context QSA research harness for consumer GPUs.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CUDA: sm_86+](https://img.shields.io/badge/CUDA-sm__86%2B-76B900.svg)](engine/kernels/lod_bitplane_gemv_v3.cu)
+[![Credibility: Zero Fabricated Numbers](https://img.shields.io/badge/Credibility-Zero%20Fabricated%20Numbers-black.svg)](BASELINE_FACTS.json)
+[![Platform: Windows & Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg)](scripts/launch.py)
+
+MipMoE is built to answer one hard systems question without marketing fiction: **how fast and how long-context can a 35B+ sparse MoE model (`Qwen4-35B-A3B`, 256 experts, 1M trained context) actually run on a consumer 6 GB VRAM / 16 GB RAM laptop?**
+
+We do not claim to break physics. Batch-1 decode is bound by memory bandwidth, not FLOPs:
+
+```text
+max tok/s  <=  (effective bandwidth of slowest active pipe / bytes read per token)
+               * accepted speculative tokens per step
+```
+
+Every claim in this repository is backed by a reproducible CLI command and a verbatim JSON artifact under `benchmarks/results/`. When an idea fails our `0.985` cosine quality gate or bandwidth roofline, we publish the falsification alongside the breakthroughs.
+
+---
+
+## 30-Second Quick Start (No Weights, No GPU Required)
+
+Verify the entire harness â€” native C++ kernel build, unit tests, guardrail gateway, interactive Playwright loop, and Pareto report â€” without downloading a 22 GB model:
+
+```powershell
+git clone https://github.com/<org>/mipmoe.git
+cd mipmoe
+python -m pip install -r requirements.txt
+playwright install chromium
+python scripts/verify_all.py
+```
+
+`verify_all.py` compiles the native CPU kernel when MSVC is available, runs the full test suite (`pytest -q`), launches the **explicitly labeled test-only mock backend** behind the real guardrail proxy, executes the interactive browser loop, and writes `benchmarks/results/pareto_report.html` + `docs/VERIFICATION_REPORT.md`.
+
+---
+
+## Go Live With Local Weights (`llama.cpp` / `Colibri` / REAP GGUF)
+
+```powershell
+# 1. Inspect local GPU VRAM, RAM headroom, and toolchain readiness (read-only)
+python scripts/launch.py --check-env
+
+# 2. Print auto-tuned llama-server flags without launching (prevents Windows Shared GPU spill)
+python scripts/launch.py --dry-run
+
+# 3. Start local engine (:8081) + OpenAI guardrail gateway (:8080/v1) + Control Center UI
+python scripts/launch.py
+```
+
+- **Control Center UI:** `http://127.0.0.1:8080/`
+- **OpenAI-Compatible API:** `http://127.0.0.1:8080/v1`
+- **Live Telemetry:** `http://127.0.0.1:8080/metrics`
+
+### Drop-In Coding Agent Setup
+
+All agent configs point to `http://127.0.0.1:8080/v1` with context `>= 16384`:
+
+| Agent | Drop-In Config | Notes |
+|---|---|---|
+| **OpenCode** | [`configs/opencode.json`](configs/opencode.json) | Pre-wired for `UD-IQ2_XXS`, `UD-IQ3_XXS`, `UD-IQ4_XS`, and `qwen4-1m` |
+| **Hermes Agent** | [`configs/hermes_agent.yaml`](configs/hermes_agent.yaml) | Tool-calling + streaming enabled |
+| **Cline / Generic OpenAI** | [`configs/deepseek_harness.json`](configs/deepseek_harness.json) | Point Base URL to `http://127.0.0.1:8080/v1`, API key `sk-local` |
+
+---
+
+## Architecture at a Glance
+
+```mermaid
+flowchart LR
+    Agent["OpenCode / Cline / Hermes"] -->|"OpenAI SSE :8080/v1"| Proxy["Guardrail Proxy<br/>VRAM 64-MiB align Â· 1536 MiB headroom"]
+    Proxy -->|"Loopback :8081"| Engine["Local MoE Runtime<br/>llama-server / Colibri CUDA"]
+    Engine --> VRAM["GDDR6 VRAM (163.4 GB/s)<br/>Dense trunk Â· GDN state Â· REAP M=128 experts Â· QSA active slab (6 MiB)"]
+    Engine --> RAM["DDR5 RAM (33.9 GB/s)<br/>Cold CPU experts Â· Compact 1M QSA KV (3.01 GiB seal2)"]
+    Engine --> SSD["NVMe SSD (1.88 GB/s)<br/>PLE Engram (11.52 GiB) Â· Cold shards"]
+```
+
+Read the full physics breakdown, bit-plane math, and memory hierarchy in [**ARCHITECTURE.md**](ARCHITECTURE.md).
+
+---
+
+## Verified Breakthroughs
+
+All measurements below were recorded on the reference host (**Lenovo LOQ, Windows 11, Intel i5-12450HX, 15.71 GiB DDR5, RTX 3050 Laptop 6 GiB `sm_86`, measured peak VRAM read `163.36â€“163.43 GB/s`**) against real `Qwen4-35B-A3B-UD-IQ2_XXS` weights.
+
+### 1. CUDA v3 Bit-Plane LOD GEMV: `93.7%` of Measured RTX 3050 Peak Read Bandwidth
+Starting from our stock CUDA kernel (`15.71 GB/s` 2-bit / `28.83 GB/s` 4-bit), software optimization alone (`template<bool USE_LOD1>`, hoisted group scales/zero-points, algebraic factorization, transposed smem, `uint4` 128-bit loads, fused gate/up, and batched CUDA Graphs) hit **`153.02 GB/s`** on cache-busting DRAM-resident matrices (`>16 MiB >> 1.5 MiB L2`) with **`0` mismatches (`max_abs=0.000000`)**:
+
+| Kernel Stage | Working Set | 2-bit GB/s | 4-bit GB/s | % of `163.36 GB/s` Peak | Parity | Source |
+|---|---|---:|---:|---:|---|---|
+| Stock CUDA (`lod_bitplane_gemv.cu`) | `4096Ã—4096` | `15.71` | `28.83` | `9.6% / 17.6%` | ref | `cuda_kernel_optimization_latest.json` |
+| v1 Opt (`lod_bitplane_gemv_opt.cu`) | `4096Ã—4096` | `76.80` (`4.9x`) | `104.15` (`3.6x`) | `47.0% / 63.7%` | `0/4096` | `cuda_kernel_optimization_latest.json` |
+| v2 Transposed smem | `4096Ã—4096` | `84.05` | `116.35` | `51.4% / 71.2%` | `0/4096` | `cuda_kernel_optimization_latest.json` |
+| v3 `uint4` + CUDA Graph | `4096Ã—4096` | `116.56` | `138.51` | `71.4% / 84.8%` | `max_abs=0.0` | `cuda_kernel_v3_latest.json` |
+| **v3 `uint4` + CUDA Graph (DRAM)** | **`16384Ã—4096`** | **`125.34`** | **`153.02`** | **`76.7% / 93.7%`** | **`max_abs=0.0`** | `cuda_kernel_v3_latest.json` |
+| **v3 Batched 9-Expert MoE Graph** *(kernel-only)* | `1L` (8 routed + 1 shared) | `0.0704 ms/L` (`125.67 GB/s`) | `0.1098 ms/L` (`144.97 GB/s`) | `40L = 2.82 / 4.39 ms` | `max_abs=0.0` | `cuda_kernel_v3_latest.json` |
+
+*Scope note:* The batched 9-expert MoE timing (`355.1 tok/s` 2-bit / `227.6 tok/s` 4-bit across 40L) is a **MoE-layer kernel microbenchmark**, not full end-to-end decode (which adds GDN/QSA attention, PLE engram, and sampling). Contiguous expert repacking on real Qwen4 layer-0 experts separately achieved **`59.67x`** (`1011 ms -> 16.94 ms`, `ASTRA_BUILD_LEDGER.json`).
+
+### 2. 40-Layer REAP Saliency, Raw-Byte GGUF Slicing & Hostile PPL Audit
+Using real 40-layer hidden states (`24` calibration / `8` validation prompts, `reap_40layer_saliency.json`), `scripts/gguf_reap_slice.py` slices experts in **raw quantized IQ2_XXS bytes** (zero re-quantization loss). Independent hostile verification (`VERIFICATION_EVIDENCE.json`, `llama-perplexity.exe` on 2,048 held-out tokens) measured the exact speed-vs-quality cliff:
+
+| Config (`M` of 256) | Held-Out PPL (Delta) | Mean / Min Layer Cosine | Layers `< 0.95` | 6 GB VRAM Fit (`-ngl 99`) | `>=0.985` Gate |
+|---|---:|---:|---:|---|---|
+| **Baseline 256** | **`4.6255 Â± 0.349`** (ref) | `1.0000 / 1.0000` | `0 / 40` | No (`8.67 GiB` experts) | **PASS** |
+| **REAP `M=128` (50%)** | `5.0610 Â± 0.384` (**`+9.42%`**) | `0.9755 / 0.9371` (L21) | `1 / 40` | **NO** (`5991 MiB` + `966 MiB` Shared) | **FAIL** |
+| **REAP `M=104` (40.6%)** | `5.5811 Â± 0.443` (**`+20.66%`**) | `0.9489 / 0.9013` (L21) | `19 / 40` | Marginal (`5613â€“5797 MiB`) | **FAIL** |
+| **REAP `M=96` (37.5%)** | `5.7029 Â± 0.456` (**`+23.29%`**) | `0.9372 / 0.8915` (L21) | `27 / 40` | Yes (`5333â€“5587 MiB`) | **FAIL** |
+
+*Control check (`exp_domain_pruning_real_qwen4.json`, layer 0):* REAP-rerouted `M=128` hits `1.000` (enterprise) / `0.9979` (general) vs. `0.2708` for random `M=128` â€” proving saliency beats random pruning, while uniform unhealed slicing across 40 layers still requires post-pruning healing to pass `0.985`.
+
+### 3. Compact QSA-Only 1M KV (`kv_compact.h` in Colibri + `seal2`) & Revised `80.0 tok/s` Roofline
+- **Revised Physical Roofline (`VERIFICATION_EVIDENCE.json`):** `UD-IQ2_XXS` actually reads **`2.044 GB/token`** (`1.78 GB` dense trunk + `output.weight` in `Q4_K/Q6_K/Q8_0/F32` [87%] + `0.264 GB` active 2-bit experts [13%]), NOT `0.75 GB/tok`. On RTX 3050 (`163.54 GB/s` peak read), the **absolute batch=1 hardware speed-of-light ceiling is `80.0 tok/s` (`12.5 ms/tok`)**.
+- **Standalone `seal2` codec (`engine/kv/seal2_kv.py`, `2.40625 bpw`):** `3.008 GiB` cold 1M KV + `6.016 MiB` active VRAM slab + `64.0 MiB` int4 indexer (`0.94373` roundtrip cosine vs `0.9455` scalar ceiling).
+- **Live C/CUDA integration in Colibri (`tools/colibri/c/kv_compact.h`, `qwen38.exe`):** Eliminates full-1M GPU KV mirrors (`37.32â€“54 GiB` OOM) via chunked lazy `8192`-tok `Q38_KV=q4` (`5.95 GiB` est @ 1M) / `Q38_KV=seal2` (`3.29 GiB` est @ 1M) + fixed `80.0 MiB` active VRAM slab. At 32K (`4,658` tok), `Q38_KV=q4` is **100% token-identical to `f16`**, cutting Peak RSS **`6.57 -> 3.28 GB`** (`3.3x` faster TTFT, `3.2x` faster decode). *Honest limit:* real non-repeating 32K NIAH prefill still exhausts 16 GiB RAM (`15.712 GiB`, `+2.78 GiB` swap thrash, `<67 tok/s` prefill).
+
+---
+
+## Measured Context Ã— Throughput Ã— Quality Frontier (Hostile Audit)
+
+Synced 100% verbatim from [`PARETO_FRONTIER_REPORT.md`](PARETO_FRONTIER_REPORT.md) and [`VERIFICATION_EVIDENCE.json`](VERIFICATION_EVIDENCE.json) (RTX 3050 6 GiB / 16 GiB RAM):
+
+| Engine & Config | Context (Cap / Tested) | Verified Decode | Peak VRAM (+Shared) | Host RAM | Held-Out PPL | Hostile Verdict |
+|---|---|---:|---:|---:|---:|---|
+| `llama.cpp` Baseline 256 (`--cpu-moe`) | `128K` / `10K` | **`11.85 tok/s`** | `5993 MiB` | `~15.5 GiB` | **`4.6255 Â± 0.35`** | **PASS (baseline reference)** |
+| `llama.cpp` Baseline 256 (`-np 1`) | `1M` / `45 tok` | `1.05â€“1.42 tok/s` | `5981 MiB` | `~15.4 GiB` | `4.6255` | Runs, too slow for 1M prefill |
+| `Colibri` + `kv_compact.h` Baseline 256 (`q4`) | `1M` cap / `64 tok` | **`2.43 tok/s`** | `3073 MiB` (`+106`) | `12.10 GiB` | â€” | **PASS parity** (100% identical to f16 @ 32K) |
+| `llama-server` REAP96 `draft-mtp n=1` (`-ngl 99`) | `4K` / `280 tok` | **`42.86 tok/s`** | `5587 MiB` (`+190.5`) | `13.89 GiB` | `5.7029` (`+23.3%`) | **FAIL quality** (`1/3` coding+reasoning) |
+| `Colibri` + `kv_compact.h` REAP96 (`q4`, code) | `1M` cap / `280 tok` | `22.51 tok/s` | `4585 MiB` (`+108.0`) | `10.93 GiB` | `5.7029` (`+23.3%`) | **FAIL quality** (PPL `+23.3%`, Shared >64 MiB) |
+| `Colibri` + `kv_compact.h` REAP96 (`seal2`, code) | `1M` cap / `280 tok` | `24.11 tok/s` | `4523 MiB` (`+108.0`) | `10.72 GiB` | `5.7029` (`+23.3%`) | **FAIL quality** (PPL `+23.3%`, Shared >64 MiB) |
+| `Colibri` + `kv_compact.h` REAP96 (`q4`, **32K NIAH**) | `1M` cap / `32K` real | **TIMEOUT (>480s)** | `4660 MiB` (`+222.0`) | **`15.712 GiB`** | â€” | **FAIL**: `0%` recall, `+2778.8 MiB` swap thrash |
+| `think-infer` / `seppia v0.7.0` | `1M` / â€” | FAIL / N/A | â€” | â€” | â€” | `6.19 GiB` pinned wall / rejects `IQ2_XXS` |
+
+**Overall Target Verdict (`VERIFICATION_EVIDENCE.json`):** `1M context @ 100+ tok/s` with quality gates is **FAIL / NOT ACHIEVED** on stock `UD-IQ2_XXS` (hardware speed-of-light is `80.0 tok/s`; unhealed REAP degrades PPL by `+9.4%` to `+23.3%`; cold 32K+ prefill exhausts 16 GiB RAM).
+
+---
+
+## Wall of Honest Falsifications (Dead Ends Killed With Data)
+
+In the spirit of rigorous systems research, we report every hypothesis we tested on real weights and **killed** so nobody repeats these dead ends:
+
+| Hypothesis Tested | Status | Exact Measured Result | Why It Failed | Artifact |
+|---|---|---|---|---|
+| **MoBE-Delta-1Bit** (centroid + 1-bit sign residual) | **FALSIFIED** | Median cosine **`0.53036`** (`0.0121` centroid-only) at `1.263 bpw` vs. `0.985` gate | 1-bit sign captures at most $2/\pi = 63.7\%$ of Gaussian residual variance | [`probe_a_mobe_delta.json`](benchmarks/results/probe_a_mobe_delta.json) |
+| **SLBF** (shared low-rank basis factorization) | **NO-GO** | Cosine **`0.567`** at 50% compression (`6.3 GiB` at 40%) | Already-2-bit experts lack low-rank shared subspace | [`ASTRA_BUILD_LEDGER.json`](ASTRA_BUILD_LEDGER.json) (M9) |
+| **dtANS** (entropy coding on IQ2_XXS weights) | **NO-GO** | `zlib` multiplier **`1.002x`** | 2-bit weights are already near Shannon entropy | [`ASTRA_BUILD_LEDGER.json`](ASTRA_BUILD_LEDGER.json) (M9) |
+| **ACE / Adaptive-k** (gate-mass expert skipping alone) | **NO-GO alone** | 90% mass -> `mean_k = 4.248`, but fixed `k=6` cosine **`0.87608`** | Fails `0.985` quality gate without verify/draft recovery | [`adaptive_k_real_qwen4.json`](benchmarks/results/adaptive_k_real_qwen4.json) |
+| **CPU T-MAC LUT** (`cpu_tmac_lut_lod.cpp`) | **NOT ADOPTED** | **`0.89 GB/s`** (numerically correct: `3.9e-6` max rel err) | Slower than AVX2 `vpmaddubsw` on i5-12450HX | [`ASTRA_BUILD_LEDGER.json`](ASTRA_BUILD_LEDGER.json) (M3) |
+| **Naive `ngram` & 1-token `MTP`** on offloaded MoE | **NO-GO (RETRACTED)** | Clean RAM: `draft_mtp` **`0.72x`** on code (`1.66` vs `2.309`), **`0.30x`** on prose (`1.569` vs `5.204`) | Multi-token verify increases PCIe expert misses; earlier `2.68x` claim retracted after reverse-order A/B | [`ASTRA_BUILD_LEDGER.json`](ASTRA_BUILD_LEDGER.json) (M16) |
+| **Colibri REAP96 `69.04 tok/s` @ 1M** | **REFUTED** | `69.04 tok/s` on 64-tok loop vs **`22.51â€“24.11 tok/s`** on real 280-tok code | Degenerate repetition loop + lazy 8K KV allocation inflated VRAM hit to `100%`; `+99.8 MiB` Shared spill | [`VERIFICATION_EVIDENCE.json`](VERIFICATION_EVIDENCE.json) |
+| **Unhealed REAP `M<=128`** (40-layer slicing) | **FAILS QUALITY** | PPL **`+9.42%` / `+20.66%` / `+23.29%`** (`M=128/104/96`); `1/3` coding+reasoning | Min cosine `0.9371/0.9013/0.8915` @ L21; needs healing + dense-trunk compression | [`VERIFICATION_EVIDENCE.json`](VERIFICATION_EVIDENCE.json) |
+| **CPU thread scaling at 1M** (`8` vs `12` threads) | **NO GAIN** | `1.044` vs `1.051 tok/s` (`+0.7%`) | 1M decode is PCIe/expert-stream bound, not CPU-bound | [`ASTRA_BUILD_LEDGER.json`](ASTRA_BUILD_LEDGER.json) (M15) |
+
+---
+
+## Reproducible Benchmark CLI
+
+Every headline number can be re-run directly:
+
+```powershell
+# Hardware roofline probe (DDR5 STREAM, disk seq read, auto-tuned VRAM budget)
+python benchmarks/roofline.py
+
+# CUDA VRAM peak read + Bit-Plane LOD GEMV v3 (requires nvcc + NVIDIA GPU)
+engine\kernels\build_v3.bat
+
+# 40-layer REAP saliency profiler & raw-byte GGUF slicer (requires local Qwen4 GGUF)
+python scripts/reap_40layer_profile.py
+python scripts/gguf_reap_slice.py --m 128
+
+# Falsification probes (reproduce Probe A, Adaptive-k, and M9 hyper-sparse gates)
+python scripts/exp_mobe_delta_1bit.py
+python scripts/exp_adaptive_k_real_qwen4.py
+python benchmarks/exp_slbf_real_qwen4.py
+
+# Full zero-weights CI gate (unit tests + mock gateway + Playwright UI + Pareto SVG)
+pytest -q
+python scripts/verify_all.py
+```
+
+---
+
+## Contributor Scaling Roadmap
+
+MipMoE is designed so external contributors can plug in hardware backends, codecs, and model profiles cleanly. See [**CONTRIBUTING.md**](CONTRIBUTING.md) for the Anti-Hype Contract and PR templates.
+
+| Track | Current Status | Next Milestone |
+|---|---|---|
+| **GPU Kernels** | CUDA `sm_86` v3 hits `93.7%` peak read BW (`153.02 GB/s`) | Port `lod_bitplane_gemv_v3.cu` to **AMD ROCm/HIP** and **Apple Metal (MSL)**; wire directly into `llama.cpp` / `Colibri` MoE dispatch |
+| **Compact 1M QSA KV** | Live `kv_compact.h` in Colibri (`q4`/`seal2`) verified at 512K & 1M inside `4625 MiB` VRAM + `2.65 GB` RSS | Upstream compact QSA-only KV to `llama.cpp`; explore Hadamard/PolarQuant codecs for `>0.985` cosine at `<2.5 bpw` |
+| **REAP Slicing & Healing** | 40-layer `M=128` hits `0.9755` mean cosine (39/40 layers `>= 0.95`) | Targeted layer-21 calibration / router-only healing to lift worst-layer cosine from `0.9371` past `0.985` |
+| **Model Profiles & Scaling** | `configs/model_registry.json` covers `9B -> 35B -> 80B -> 378B` (`docs/SCALING_35B_TO_378B.md`) | Add community roofline profiles (RTX 4060/4070/5060, M3/M4 Max, Strix Halo) and new hybrid MoE architectures |
+
+---
+
+## License & Disclaimer
+
+Released under the [MIT License](LICENSE). No model weights or proprietary toolchains are distributed by this repository â€” supply your own authorized weights and engines.
+
+
+# MipMoE architecture and physics
+
+## 1. Governing inequality
+
+```
+max tok/s <= effective bandwidth of the slowest active pipe
+             / bytes read per token
+             * accepted speculative tokens per step
+```
+
+Batch-1 decode has arithmetic intensity far below a modern GPU's compute/bandwidth
+ratio, so bytes moved dominate. MipMoE attacks the numerator (bytes) and prevents
+the OS from silently selecting a much slower pipe.
+
+## 2. GTA / Nanite LOD mapping
+
+| Game-engine trick | MipMoE equivalent | Status |
+|---|---|---|
+| Frustum culling | Sparse MoE routing (top-8 of 256 experts) | In model weights |
+| Mipmaps / LOD | Group-wise bit planes: LOD-0 2-bit base + LOD-1 2-bit residual; high-gate experts 4-bit, tail 2-bit | `engine/repacker`, `engine/scheduler` |
+| Predictive streaming | Cross-layer gate lookahead + async DMA prefetch | Not implemented; gap in `docs/REVERSE_ENGINEERING_NOTES.md` |
+| Out-of-core assets | SSD-resident engram / cold shards | Provided by llama.cpp / deimos-stream style offload |
+| Frame generation | MTP / DFlash2 speculative verification | External engine feature; not reimplemented |
+
+A game texture stays valid across frames because the player cannot teleport. An
+LLM traverses all layers every 15â€“30 ms and semantics teleport each token, so the
+amortization window that makes open-world streaming work does not exist here.
+
+## 3. Group-wise bit-plane format
+
+For a weight matrix `W [M, K]` and `group_size = 128` (clamped to `K` when smaller):
+
+```
+scales, zero_points : float32 [M, K / group_size]
+q4[m,k] = clip(round((W[m,k] - zp[m,g]) / scale[m,g]), 0, 15)
+lod0_2bit = pack((q4 >> 2) & 0x3)     # top 2 bits, 4 codes per uint8 byte
+lod1_2bit = pack(q4 & 0x3)            # bottom 2 residual bits
+decode_4bit_codes = (lod0 << 2) | lod1   # bit-exact
+```
+
+LOD-0 alone reconstructs `msb*4 + 1.5` (midpoint of the discarded bucket).
+Both planes reconstruct the exact 4-bit integer codes. `export_parity_fixture()`
+writes a little-endian binary fixture that the C++ kernel loads for cross-language
+verification.
+
+## 4. Dynamic LOD allocation
+
+For routed experts with normalized gate weights `g_e` and offline residual errors
+`eps(e,b)`:
+
+```
+risk = sum_e g_e^2 * eps(e, b_e)          # b_e = 2 initially
+while risk > budget:
+    upgrade e* = argmax [g_e^2 (eps(e,2) - eps(e,4)) / delta_bytes]
+```
+
+Cache policies: `mrs` (decaying Minus-Recent-Score, default), `lru`, and
+`tinylfu_sketch` (frequency + recency admission). Cold low-gate misses are routed
+to `ram_cpu`, executing them from DDR5 after an ~8 KB activation transfer instead
+of pulling megabytes of weights across PCIe.
+
+## 5. Four-tier memory hierarchy
+
+```
+VRAM (safe cap = total - 1536 MiB on Windows)
+  attention / Gated DeltaNet, Q8 KV cache, shared experts, hot 4-bit experts
+        | tiny activation vectors + async LOD-1 delta prefetch
+CPU RAM (DDR5, measured 40.46 GB/s STREAM on this host)
+  cold LOD-0 2-bit experts, computed disjointly from GPU work
+        | mmap'd shards
+NVMe SSD (2.48 GB/s sequential measured)
+  engram rows, cold shards, persisted heat profiles
+Network (none in v1)
+  no cloud dependency
+```
+
+## 6. Request pipeline
+
+```
+OpenCode / Hermes / DeepSeek  --OpenAI HTTP/SSE :8080/v1-->
+  Guardrail proxy: RAM floor, backend-mode, token accounting, telemetry, UI
+     --loopback :8081-->
+  Backend: Phase 1 llama-server --cpu-moe --moe-cache-mib
+           Phase 2 MipMoE C++/CUDA LOD engine (kernels are scaffolds)
+```
+
+## 7. 1M QSA-paged KV tiering
+
+Qwen4-35B-A3B uses 30 fixed-state GDN layers (~60 MiB regardless of context) and
+10 QSA layers (2 KV heads, head_dim 256, 4-token blocks, top-512 block budget).
+That makes a 1M context pageable: each decode step reads only ~2,048 tokens.
+
+| Tier | Resident at 1M | Bytes (exact geometry) |
+|---|---|---|
+| VRAM | FP8 QSA block indexer + GDN state + small hot KV cache | 320 MiB + 60 MiB + hot budget |
+| DDR5 RAM | LOD-0 2-bit experts + hot KV block ring | ~11â€“12 GB |
+| NVMe | Cold Q4_0 1M KV blocks + 20 GB engram | 5.625 GiB + 20 GB |
+
+`engine/kv/qsa_paged_kv.py` implements the RAM hot tier and NVMe backing file;
+`benchmarks/kv_1m_bench.py` measures real gathers on this laptop. Stock
+`llama-server -c 1048576` still allocates KV eagerly â€” the launcher prints an
+explicit physics warning and recommends chunked persistent slots on <24 GB RAM.
+
+## 8. What is measured vs. pending
+Measured: group-wise MSE improvement, bit-exact codes, allocator statistics,
+Pythonâ†”C++ parity, C++ STREAM, roofline JSON, trace replay, interactive browser
+loop against the mock backend.
+Pending: CUDA compile/Nsight, real llama-server cache hit rate, Shared GPU Memory
+under load, model quality, and any sustained decode speed number.
+
+
+# Domain-Conditioned Expert Pruning (DCEP) on real Qwen4-35B-A3B weights
+
+Date: 2026-12-15. Artifact: `benchmarks/results/exp_domain_pruning_real_qwen4.json`.
+Script: `scripts/exp_domain_expert_pruning.py`. Ledger: `M12_domain_expert_pruning`.
+
+## Inputs (real, no synthetic weights)
+- Experts: real layer-0 `ffn_{gate,up,down}_exps` dequantized from the local
+  `UD-IQ2_XXS` GGUF (256 experts, contiguous `[expert, hidden, ffn]` layout).
+- Router and token embeddings: real `blk.0.ffn_gate_inp.weight` and
+  `token_embd.weight` read from the same GGUF.
+- Corpus: 17 Indian GST/Tally/ERP/SQL enterprise prompts vs 17 general prompts,
+  70% calibration / 30% held-out split.
+
+## Sparsity (calibration split)
+| | active experts | normalized mass entropy | experts for 95% mass | top-128 mass |
+|---|---:|---:|---:|---:|
+| Enterprise | 236 | 0.51029 | **87** | 0.977 |
+| General | 222 | 0.60639 | 121 | 0.957 |
+
+Top-64 Jaccard overlap enterprise vs general: **0.6719**. Enterprise routing is
+measurably more concentrated (lower entropy, fewer experts for 95% mass).
+
+## Held-out cosine sweep (median)
+| M | Domain reroute | Zero-drop | Random-M control | Enterprise mask on general |
+|---:|---:|---:|---:|---:|
+| 256 | 1.00000 | 1.00000 | 1.00000 | 1.00000 |
+| 192 | 1.00000 | 1.00000 | 0.99721 | 1.00000 |
+| 160 | 1.00000 | 1.00000 | 0.95304 | 1.00000 |
+| 128 | 1.00000 | 1.00000 | 0.27083 | 0.99791 |
+| 96 | 1.00000 | 1.00000 | 0.96235 | 0.99416 |
+| 64 | 1.00000 | 1.00000 | 0.05486 | 0.98441 |
+| 32 | 0.99974 | 0.99980 | 0.02245 | 0.92449 |
+
+p10 tail (domain reroute): M=160 -> 0.98836, M=128 -> 0.96641, M=96 -> 0.95596.
+
+## Verdict
+- **GO at M=160** (37.5% of routed experts removed): median 1.0, p10 0.988 >= 0.970,
+  and the random-M control falls to 0.953, proving the gain is domain-specific.
+- **PARTIAL at M=128** (50% removed): median 1.0 but p10 0.9664, 0.4% short of the
+  p10 gate, so a QLoRA router-healing pass is the honest next step.
+- The random control collapsing to 0.02-0.27 at M=128-64 is the key control: it
+  rules out generic MoE output redundancy as the explanation.
+
+## Honest caveats
+- Layer-0 only. Layer 0 is a lexical router; deeper layers must be probed
+  before claiming a whole-model 50% expert reduction.
+- The enterprise corpus is a 17-prompt starter set, not a customer's real
+  Tally/ERP logs (none are available on this machine).
+- Cosine on the MoE FFN output is not downstream task accuracy; the
+  deterministic enterprise eval suite is still required.
+- The norm weight is plain RMSNorm: `qwen4exp` has hyper-connection norms
+  (8192 = 4 streams x 2048), not a single pre-router 2048 norm.
+
+
+# HYPER-SPARSE discovery report â€” real Qwen4 layer-0 weights (2026-12-12)
+
+All numbers below were **measured** on the extracted real Qwen4-35B-A3B
+layer-0 expert tensors (`benchmarks/results/experts_layer0.npz`, 845.9 MB,
+256 experts, all finite). No synthetic weights were used in the experiments.
+Unit tests use tiny fixtures only to verify helper logic.
+
+## Experiment 1 â€” SLBF cross-expert factorization: **NO-GO**
+
+`benchmarks/results/exp_slbf_real_qwen4.json`
+
+Measured PCA energy captured across the 256 real experts:
+
+| projection | top-1 | top-8 | top-32 | top-64 |
+|---|---:|---:|---:|---:|
+| gate | 0.95% | 7.28% | 21.81% | 36.81% |
+| up | 0.94% | 7.20% | 21.43% | 36.18% |
+| down | 0.41% | 3.24% | 12.88% | 25.63% |
+
+The experts are **not** strongly redundant: even rank-64 captures only ~37%
+of gate/up energy. SwiGLU output cosine after rank-k reconstruction:
+
+| budget | rank k | cosine (median) | projected full model | wall speedup |
+|---:|---:|---:|---:|---:|
+| 75% | 191 | 0.8061 | 9.08 GiB | 0.97Ã— |
+| 60% | 153 | 0.6619 | 7.89 GiB | 1.14Ã— |
+| 50% | 127 | 0.5670 | 7.10 GiB | 1.22Ã— |
+| 40% | 102 | 0.3939 | 6.30 GiB | 1.63Ã— |
+
+**Verdict:** fails the â‰¥0.98 cosine gate by a wide margin, and even at 40%
+budget the projected footprint is 6.30 GiB â€” still above the claimed 4.5 GiB
+VRAM target. The premise that 35B compresses to <4.5 GiB via SLBF is not
+supported by these real weights.
+
+## Experiment 2 â€” dtANS entropy bandwidth multiplier: **NO-GO**
+
+`benchmarks/results/exp_entropy_real_qwen4.json`
+
+Real IQ2_XXS bytes from `blk.0.ffn_gate_exps.weight`:
+
+- packed-byte Shannon entropy: **7.9172 bits/byte** (near the 8-bit maximum)
+- optimal Huffman length: 7.9509 bits/byte
+- per-2-bit-code entropy: 1.9964 bits (near the 2-bit maximum)
+- measured zlib block ratio: **0.9981**
+- virtual bandwidth multiplier from measured compression: **1.002Ã—**
+- projected effective bandwidth: 104.4 GB/s (vs measured 104.2 GB/s)
+
+The codes are already entropy-optimal. There is essentially **no** entropy
+headroom: the claimed 1.35â€“1.60Ã— lossless multiplier does not exist in these
+bytes. (The 2.0/4.0-bit LOD entropy figures are by construction from quantile
+binning, not a discovery.)
+
+## Experiment 3 â€” Gate-first culling + ACE skipping: **PARTIAL GO / NO-GO**
+
+`benchmarks/results/exp_gate_first_culling_real_qwen4.json`
+
+Gate-first neuron keep ratio (real SwiGLU outputs, 8 prompts, top-8 experts):
+
+| keep | naive cos | coupled cos | byte factor |
+|---:|---:|---:|---:|
+| 1.00 | 1.00000 | â€” | 1.000 |
+| 0.70 | 0.99483 | 0.99490 | 0.800 |
+| 0.60 | 0.98842 | 0.98830 | 0.733 |
+| 0.50 | 0.97773 | 0.97815 | 0.667 |
+| 0.40 | 0.96238 | 0.96173 | 0.600 |
+| 0.30 | 0.94131 | 0.94311 | 0.533 |
+
+Coupled kurtosis/column-norm importance is statistically indistinguishable
+from plain `|silu(gate)|` here (Î”cos â‰¤ 0.0004) â€” no reason to prefer it.
+
+ACE-style expert skipping at matched compute (the required control):
+
+| k_eff | cosine | byte factor |
+|---:|---:|---:|
+| 8 | 1.00000 | 1.000 |
+| 6 | 0.87608 | 0.750 |
+| 5 | 0.75416 | 0.625 |
+| 4 | 0.68984 | 0.500 |
+
+**Verdict:** gate-first culling at **keep = 0.6** is the only configuration
+that passes â‰¥0.985 (cos 0.988, 26.7% byte reduction). keep â‰¤ 0.55 fails.
+Expert skipping to k=6 **collapses** cosine to 0.876 â€” the claimed 50% expert
+skip is not compatible with output parity on these real experts.
+
+Roofline (upper bounds from measured 35 GB/s DDR5 / 104.2 GB/s GDDR6):
+keep=1.0/k=8 â†’ 0.94 GB/tok, 110.9 tok/s GDDR6;
+keep=0.6/k=8 â†’ 0.69 GB/tok (â‰ˆ151 tok/s ceiling); speculation multipliers are
+shown in the JSON but should not be read as achieved rates.
+
+## Experiment 4 â€” CUDA gate-first kernel: **NOT BUILT**
+
+The spec authorized building it only if `keep_ratio â‰¤ 0.55` holds cos â‰¥ 0.985.
+Measured keep=0.5 gives cos 0.978 < 0.985, so the precondition **fails**.
+No `gate_first_swiglu_sm86.cu` was created. A keep=0.6 kernel remains a future
+option, but it would deliver only 26.7% byte reduction, not the claimed 36.7%.
+
+## Final Go/No-Go on breaking 100 tok/s
+
+| invention | real-weight evidence | verdict |
+|---|---|---|
+| SLBF basis | cos 0.57 at 50%; â‰¥6.3 GiB footprint | **No-Go** |
+| dtANS entropy | 1.002Ã— measured multiplier | **No-Go** |
+| Gate-first culling | keep=0.6 â†’ cos 0.988, 26.7% bytes saved | **Go (limited)** |
+| Coupled importance | Î”cos â‰¤ 0.0004 vs naive | **No benefit** |
+| ACE expert skipping | k=6 â†’ cos 0.876 | **No-Go** |
+| Loop4 / speculative stacks | not measured on real weights here | **Unproven** |
+
+**Unvarnished verdict:** none of the three physics-breakers achieves a quality-
+preserving path under 4.5 GiB or below 0.25 GB/token on the real layer-0
+weights. The only measured quality-safe lever is gate-first neuron culling at
+keepâ‰ˆ0.6, worth ~27% active-byte reduction. Combining it with the already
+verified 59.67Ã— contiguous-repack win is the honest next engineering step;
+claiming 100+ tok/s from SLBF/dtANS/ACE is not supported by this evidence.
+
+## Quality gate status
+
+- `tests/test_hyper_sparse.py`: helper-logic tests pass (3 passed, 1 artifact
+  check skipped until all three experiment JSONs exist â€” they now do, so the
+  skip will resolve on the next run).
+- No compression knob is merged into C++/CUDA: all remain research artifacts.
+
+
+# PARETO FRONTIER REPORT â€” 1M context vs throughput on RTX 3050 6 GB / 16 GB RAM
+
+Date: 2026-12-17. Host: Lenovo LOQ, Windows 11, i5-12450HX (6P/12L), 15.71 GiB RAM, RTX 3050 Laptop 6 GiB (`sm_86`, 96-bit bus).
+Model: Qwen4-35B-A3B UD-IQ2_XXS (only local checkpoint; no BF16/FP8 source) + 40-layer REAP-sliced variants (`M=128/104/96`).
+All figures below are **independently verified** on this host; full raw evidence, commands, and 10 Hz telemetry live in `VERIFICATION_EVIDENCE.json` and `benchmarks/results/`.
+
+## 1. Revised Physical Roofline (Measured)
+
+| Quantity | Value | Source |
+|---|---:|---|
+| GPU VRAM peak read | **163.36â€“163.54 GB/s** | `stream_peak.exe` (97.3% of 168 GB/s bus) |
+| Custom CUDA GEMV v3 (4-bit DRAM) | **153.02 GB/s (93.7% peak)** | `cuda_kernel_v3_latest.json` (`max_abs=0.0`) |
+| Custom CUDA GEMV v3 (2-bit DRAM) | **125.34 GB/s** | same (`4.90x` vs v2; 9-expert MoE `0.0704 ms/L`) |
+| Host RAM (OpenMP STREAM) | 33.91 GB/s | `roofline_latest.json` |
+| PCIe H2D | 12.9 GB/s | engine log |
+| **Actual bytes/token (`UD-IQ2_XXS`)** | **2.044 GB/tok** | **1.78 GB dense trunk + `output.weight` (Q4_K/Q6_K/Q8_0/F32)** + 0.264 GB active 2-bit experts |
+
+**Key Roofline Correction:** `BASELINE_FACTS.json` originally estimated `0.75 GB/tok` (218 tok/s ceiling). Actual measured VRAM reads per token in `UD-IQ2_XXS` are **2.044 GB/tok** (87% dense trunk + `output.weight`), placing the **absolute batch=1 hardware speed-of-light ceiling on RTX 3050 at `163.54 / 2.044 = 80.0 tok/s`** (`12.5 ms/tok`). Breaking 100 tok/s requires compressing the 1.78 GB dense trunk + `output.weight` to <=1.0 GB/tok or achieving >=2.2x net speculative speedup without verify-batch blowup.
+
+## 2. Measured Context / Throughput / Quality Frontier (Hostile Audit)
+
+| Engine & Config | Context (Cap / Tested) | Verified Decode tok/s | Peak VRAM | Shared GPU Delta | Host RAM Peak | Held-Out PPL | Quality / Audit Verdict |
+|---|---|---:|---:|---:|---:|---:|---|
+| `llama.cpp` Baseline 256 (`--cpu-moe`) | 128K / 10K | **11.85** | 5993 MiB | â€” | ~15.5 GiB | **4.6255 Â± 0.35** | **PASS (baseline reference)** |
+| `llama.cpp` Baseline 256 (`-np 1`) | 1M / 45 tok | 1.05â€“1.42 | 5981 MiB | â€” | ~15.4 GiB | 4.6255 | runs, too slow for 1M prefill |
+| Colibri v2.4 + `kv_compact.h` Baseline 256 (`Q38_KV=q4`) | **1M cap** / 64 tok | **2.43** | 3073 MiB | +106 MiB | 12.10 GiB | â€” | **PASS parity** (100% token-identical to f16 at 32K) |
+| `llama-server` REAP96 `draft-mtp n=1` (`-ngl 99`) | 4K / 280 tok | **42.86** (53.53 on 128t) | 5587 MiB | +190.5 MiB | 13.89 GiB | **5.7029 Â± 0.46** (+23.3%) | **FAIL quality** (1/3 coding+reasoning; SyntaxError + math err) |
+| Colibri `qwen38` + `kv_compact` REAP96 (`q4`, short loop) | 1M cap / 64 tok | *69.04*\* | 5611 MiB | +99.8 MiB | 8.94 GiB | 5.7029 | **REFUTED**: degenerate repetition loop + lazy 8K KV only |
+| Colibri `qwen38` + `kv_compact` REAP96 (`q4`, 280t code) | 1M cap / 280 tok | **22.51** (`88.4%` hit) | 4585 MiB | +108.0 MiB | 10.93 GiB | 5.7029 | **FAIL quality** (broken markdown/grammar; Shared >64 MiB) |
+| Colibri `qwen38` + `kv_compact` REAP96 (`seal2`, 280t code) | 1M cap / 280 tok | **24.11** (`89.2%` hit) | 4523 MiB | +108.0 MiB | 10.72 GiB | 5.7029 | **FAIL quality** (PPL +23.3%; Shared >64 MiB) |
+| Colibri `qwen38` + `kv_compact` REAP96 (`q4`, **32K NIAH**) | 1M cap / **32K real** | **TIMEOUT (>480s)** | 4660 MiB | +222.0 MiB | **15.712 GiB** | â€” | **FAIL**: 0% recall, `+2778.8 MiB` swap thrash, `<67 tok/s` prefill |
+
+## 3. Quality Gate Audit (256-Expert Baseline vs REAP128 / REAP104 / REAP96)
+
+| Variant | Held-Out PPL (`llama-perplexity`, 2048 tok) | PPL Delta | 40-Layer REAP Mean / Min Cosine | Layers <0.95 | 6 GB VRAM Fit (`-ngl 99`) | Cosine >=0.985 Gate |
+|---|---:|---:|---|---:|---|---|
+| **Baseline 256** | **4.6255 Â± 0.349** | â€” | 1.0000 / 1.0000 | 0 | No (8.67 GiB experts) | PASS |
+| **REAP 128** | **5.0610 Â± 0.384** | **+9.42%** | 0.9755 / 0.9371 (L21) | 1 | **NO** (5991 MiB + 966 MiB Shared) | **FAIL** |
+| **REAP 104** | **5.5811 Â± 0.443** | **+20.66%** | 0.9489 / 0.9013 (L21) | 19 | Marginal (5613â€“5797 MiB) | **FAIL** |
+| **REAP 96** | **5.7029 Â± 0.456** | **+23.29%** | 0.9372 / 0.8915 (L21) | 27 | Yes (5333â€“5587 MiB) | **FAIL** |
+
+## 4. Wall-1 (1M Context) & Wall-2 (100 tok/s) Verified Findings
+
+- **Wall-1 (Colibri `kv_compact.h`):** Genuine engineering win for context capacity â€” eliminates full-1M FP32 host/device KV mirrors via lazy 8192-tok chunks (`q4_0` ~5.95 GiB / `seal2` ~3.29 GiB @ 1M) + 80 MiB fixed active VRAM slab, achieving 100% token-identical parity to `f16` at 32K while cutting RSS 6.57 -> 3.28 GiB. **However**, on a real non-repeating 32K prompt, Colibri's prefill hit host RAM exhaustion (`15.712 GiB` used, `+2.78 GiB` Windows pagefile thrash, `<67 tok/s` prefill) and timed out at 480s, meaning real cold 1,048,576-token prefill + 10/50/90% NIAH is **NOT YET VERIFIED / NOT VIABLE** on this 16 GB host without reducing host RAM pressure and accelerating prefill.
+- **Wall-2 (REAP + Speed):** Custom CUDA v3 kernel (`lod_bitplane_gemv_v3.cu`) genuinely hits **153.02 GB/s (93.7% peak)** and **4.90x** speedup on 9-expert MoE (`max_abs=0.0`). In live engines, REAP96 reached **42.86 tok/s** (`llama-server` `draft-mtp n=1`, 280 tok) and **22.51â€“24.11 tok/s** (Colibri 280-tok diverse coding), while the headline **69.04 tok/s** was an artifact of a degenerate repetition loop. More fundamentally, uniform REAP slicing to `M<=128` fails the `0.985` cosine gate and degrades PPL by +9.4% to +23.3%.
+
+## 5. Final Hostile Verdict
+
+| Target Gate | Status | Evidence |
+|---|---|---|
+| 1M context allocation without OOM | **PASS (lazy cap only)** | Colibri `Q38_MAXT=1048576` (`q4`/`seal2`) boots & generates on short prompts in <=4.6 GiB VRAM |
+| Real 1,048,576-token non-repeating prefill + 10/50/90% NIAH | **FAIL** | Timed out at 480s on 32K non-repeating NIAH (`15.71 GiB` RAM, `+2.78 GiB` swap thrash, 0% recall) |
+| >=100 tok/s real >=256-tok wall-clock decode | **FAIL** | Best valid 280-tok decode: **42.86 tok/s** (`llama-server` REAP96 MTP-1); physical ceiling on `UD-IQ2_XXS` is **80.0 tok/s** |
+| Output cosine >=0.985 & PPL/coding parity | **FAIL** | REAP128/104/96 min cosine `0.937/0.901/0.892`, PPL `+9.4%/+20.7%/+23.3%`, REAP96 coding+reasoning `1/3` |
+| 10 Hz VRAM <=6050 MiB / Shared ~0 / RAM <=14.5 GiB | **PARTIAL FAIL** | Dedicated VRAM passes (`4523â€“5587 MiB`), but WDDM Shared GPU delta `+108â€“222 MiB` (>64 MiB) and 32K prefill hits `15.71 GiB` RAM |
+

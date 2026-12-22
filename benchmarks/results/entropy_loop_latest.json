@@ -1,0 +1,11 @@
+{
+  "mode": "synthetic_mixed_entropy_trace",
+  "tokens": 2000,
+  "high_entropy_fraction": 0.22,
+  "mean_loops": 1.3915,
+  "blanket_3x_loops": 3,
+  "compute_overhead_pct_vs_1pass": 39.15,
+  "savings_vs_blanket_3x_pct": 53.62,
+  "gate_microseconds_per_token": 14.065,
+  "note": "overhead is arithmetic loop policy on synthetic trace; no 22.8 MB adapter or model weights loaded"
+}

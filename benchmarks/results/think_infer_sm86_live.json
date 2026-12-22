@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-12T03:58:01",
+  "environment": {
+    "os": "Windows",
+    "release": "11",
+    "wsl2": false,
+    "note": "benchmark executed from Windows host against WSL2 backend"
+  },
+  "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS",
+  "windows_llama_server_baseline_tok_s": 12.07,
+  "ram_free_before_gb": 8.49,
+  "arms": {},
+  "status": "BLOCKED_BACKEND_UNREACHABLE",
+  "error": "[WinError 10061] No connection could be made because the target machine actively refused it",
+  "note": "No tok/s reported. Start think-infer serve in WSL2 and raise the 3 GB .wslconfig cap."
+}

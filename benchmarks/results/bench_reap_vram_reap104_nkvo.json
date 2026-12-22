@@ -1,0 +1,93 @@
+{
+  "generated_at": "2026-12-17T19:44:58",
+  "vram_spillover_cap_mib": 5734.4,
+  "models": [
+    "D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP104-UD-IQ2_XXS-00001-of-00002.gguf"
+  ],
+  "runs": [
+    {
+      "engine": "llama-server",
+      "model": "D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP104-UD-IQ2_XXS-00001-of-00002.gguf",
+      "ctx": 4096,
+      "kv_type": "q4_0",
+      "spec_type": "none",
+      "spec_draft_n_max": 3,
+      "error": null,
+      "prompt_tokens": 254,
+      "completion_tokens": 128,
+      "ttft_s": 1.291,
+      "decode_wall_s": 6.8562,
+      "total_wall_s": 8.148,
+      "wall_decode_tok_s": 18.669,
+      "server_prompt_tok_s": 261.4,
+      "server_decode_tok_s": 18.52,
+      "draft_acceptance": null,
+      "offloaded_layers": "42/42",
+      "cuda_model_buf_mib": 5258.81,
+      "cpu_mapped_bufs_mib": [
+        272.81,
+        10986.57
+      ],
+      "output_chars": 378,
+      "output_head": "Based on the provided records, the highest checksum value is **0xcd88** (which is 52,992 in decimal). This corresponds to Record 8, processed by module_8.  Here",
+      "telemetry": {
+        "sample_count_10hz": 189,
+        "wddm_sample_count": 20,
+        "peak_dedicated_vram_mib": 5567.0,
+        "peak_dedicated_vram_gib": 5.437,
+        "total_vram_mib": 6144.0,
+        "peak_gpu_util_pct": 90.0,
+        "baseline_shared_gpu_memory_mb": 506.93,
+        "peak_shared_gpu_memory_mb": 621.63,
+        "shared_gpu_memory_growth_mb": 114.7,
+        "peak_ram_used_gb": 13.322,
+        "min_ram_avail_gb": 2.392,
+        "spillover_detected": true,
+        "spillover_reason": "Shared GPU Memory grew by 114.7 MiB"
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\reap_Qwen4-35B-A3B-REAP104-UD-IQ2_XXS-00001-of-00002_c4096_none_n3_reap104_nkvo.log"
+    },
+    {
+      "engine": "llama-server",
+      "model": "D:\\project\\mipmoe\\tools\\models\\reap\\Qwen4-35B-A3B-REAP104-UD-IQ2_XXS-00001-of-00002.gguf",
+      "ctx": 32768,
+      "kv_type": "q4_0",
+      "spec_type": "none",
+      "spec_draft_n_max": 3,
+      "error": null,
+      "prompt_tokens": 254,
+      "completion_tokens": 128,
+      "ttft_s": 1.294,
+      "decode_wall_s": 7.7081,
+      "total_wall_s": 9.002,
+      "wall_decode_tok_s": 16.606,
+      "server_prompt_tok_s": 267.06,
+      "server_decode_tok_s": 16.48,
+      "draft_acceptance": null,
+      "offloaded_layers": "42/42",
+      "cuda_model_buf_mib": 5258.81,
+      "cpu_mapped_bufs_mib": [
+        272.81,
+        10986.57
+      ],
+      "output_chars": 378,
+      "output_head": "Based on the provided records, the highest checksum value is **0xcd88** (which is 52,992 in decimal). This corresponds to Record 8, processed by module_8.  Here",
+      "telemetry": {
+        "sample_count_10hz": 140,
+        "wddm_sample_count": 15,
+        "peak_dedicated_vram_mib": 5629.0,
+        "peak_dedicated_vram_gib": 5.497,
+        "total_vram_mib": 6144.0,
+        "peak_gpu_util_pct": 90.0,
+        "baseline_shared_gpu_memory_mb": 511.63,
+        "peak_shared_gpu_memory_mb": 638.74,
+        "shared_gpu_memory_growth_mb": 127.11,
+        "peak_ram_used_gb": 13.338,
+        "min_ram_avail_gb": 2.377,
+        "spillover_detected": true,
+        "spillover_reason": "Shared GPU Memory grew by 127.1 MiB"
+      },
+      "log_file": "D:\\project\\mipmoe\\benchmarks\\results\\reap_Qwen4-35B-A3B-REAP104-UD-IQ2_XXS-00001-of-00002_c32768_none_n3_reap104_nkvo.log"
+    }
+  ]
+}

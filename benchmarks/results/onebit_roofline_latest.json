@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-12-11",
+  "source": "measured on this host; MSVC /O2 /arch:AVX2 /openmp; onebit_bench.exe",
+  "method": "1-bit packed weights (8/byte), AVX2 nibble-LUT expansion into 0/1 codes, Q8_1 activations via _mm256_maddubs_epi16 + _mm256_madd_epi16. Correctness verified against scalar GEMV: 0 mismatches on 49152x4096.",
+  "measurements": [
+    {"rows": 49152, "working_set_mb": 25, "ms": 1.286, "gb_s": 19.57, "cache_regime": "L3-resident"},
+    {"rows": 81920, "working_set_mb": 42, "ms": 2.938, "gb_s": 14.28, "cache_regime": "L3/DRAM boundary"},
+    {"rows": 400000, "working_set_mb": 205, "ms": 10.858, "gb_s": 18.86, "cache_regime": "DRAM, cache-busting"}
+  ],
+  "roofline": {
+    "assumption": "1-bit Qwen4-35B, 3B active params = 0.375 GB/token",
+    "best_measured_gb_s": 19.57,
+    "theoretical_ceiling_tok_s": 52.2,
+    "note": "theoretical RAM roofline only; not an integrated inference path"
+  },
+  "honest_boundary": [
+    "100 tok/s is not reachable on this hardware by bit optimization alone: the measured 1-bit roofline ceiling is ~50 tok/s, already optimistic.",
+    "1-bit Qwen4-35B weights do not exist locally and would destroy model quality; no weights were downloaded.",
+    "This is a standalone micro-kernel, not integrated into llama-server or the Magnitude engine.",
+    "Best real end-to-end decode remains 12.07 tok/s (speed_push_latest.json)."
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "generated_at": "2026-12-12T03:48:07",
+  "source": "MEASURED on real Qwen4-35B-A3B layer-0 experts (no synthetic weights)",
+  "prompts": 8,
+  "culling": [
+    {
+      "keep_ratio": 1.0,
+      "importance": "exact",
+      "output_cosine_median": 1.0,
+      "output_cosine_min": 1.0,
+      "active_byte_factor": 1.0
+    },
+    {
+      "keep_ratio": 0.7,
+      "importance": "naive",
+      "output_cosine_median": 0.99483,
+      "output_cosine_min": 0.99387,
+      "active_byte_factor": 0.8
+    },
+    {
+      "keep_ratio": 0.7,
+      "importance": "coupled",
+      "output_cosine_median": 0.9949,
+      "output_cosine_min": 0.9936,
+      "active_byte_factor": 0.8
+    },
+    {
+      "keep_ratio": 0.6,
+      "importance": "naive",
+      "output_cosine_median": 0.98842,
+      "output_cosine_min": 0.98565,
+      "active_byte_factor": 0.7333
+    },
+    {
+      "keep_ratio": 0.6,
+      "importance": "coupled",
+      "output_cosine_median": 0.9883,
+      "output_cosine_min": 0.98551,
+      "active_byte_factor": 0.7333
+    },
+    {
+      "keep_ratio": 0.5,
+      "importance": "naive",
+      "output_cosine_median": 0.97773,
+      "output_cosine_min": 0.97218,
+      "active_byte_factor": 0.6667
+    },
+    {
+      "keep_ratio": 0.5,
+      "importance": "coupled",
+      "output_cosine_median": 0.97815,
+      "output_cosine_min": 0.97127,
+      "active_byte_factor": 0.6667
+    },
+    {
+      "keep_ratio": 0.4,
+      "importance": "naive",
+      "output_cosine_median": 0.96238,
+      "output_cosine_min": 0.95297,
+      "active_byte_factor": 0.6
+    },
+    {
+      "keep_ratio": 0.4,
+      "importance": "coupled",
+      "output_cosine_median": 0.96173,
+      "output_cosine_min": 0.95354,
+      "active_byte_factor": 0.6
+    },
+    {
+      "keep_ratio": 0.3,
+      "importance": "naive",
+      "output_cosine_median": 0.94131,
+      "output_cosine_min": 0.93069,
+      "active_byte_factor": 0.5333
+    },
+    {
+      "keep_ratio": 0.3,
+      "importance": "coupled",
+      "output_cosine_median": 0.94311,
+      "output_cosine_min": 0.9295,
+      "active_byte_factor": 0.5333
+    }
+  ],
+  "expert_skipping": [
+    {
+      "k_eff": 8,
+      "output_cosine_median": 1.0,
+      "output_cosine_min": 1.0,
+      "active_byte_factor": 1.0
+    },
+    {
+      "k_eff": 6,
+      "output_cosine_median": 0.87608,
+      "output_cosine_min": 0.68602,
+      "active_byte_factor": 0.75
+    },
+    {
+      "k_eff": 5,
+      "output_cosine_median": 0.75416,
+      "output_cosine_min": 0.65147,
+      "active_byte_factor": 0.625
+    },
+    {
+      "k_eff": 4,
+      "output_cosine_median": 0.68984,
+      "output_cosine_min": 0.48273,
+      "active_byte_factor": 0.5
+    }
+  ],
+  "roofline": [
+    {
+      "keep_ratio": 1.0,
+      "k_eff": 8,
+      "active_gb_per_token": 0.94,
+      "ddr35_tok_s": 37.2,
+      "gddr104_tok_s": 110.9,
+      "gddr_with_2_5x_spec": 277.1,
+      "gddr_with_4x_spec": 443.4
+    },
+    {
+      "keep_ratio": 0.5,
+      "k_eff": 8,
+      "active_gb_per_token": 0.6267,
+      "ddr35_tok_s": 55.9,
+      "gddr104_tok_s": 166.3,
+      "gddr_with_2_5x_spec": 415.7,
+      "gddr_with_4x_spec": 665.1
+    },
+    {
+      "keep_ratio": 0.5,
+      "k_eff": 4.5,
+      "active_gb_per_token": 0.3525,
+      "ddr35_tok_s": 99.3,
+      "gddr104_tok_s": 295.6,
+      "gddr_with_2_5x_spec": 739.0,
+      "gddr_with_4x_spec": 1182.4
+    },
+    {
+      "keep_ratio": 0.4,
+      "k_eff": 4,
+      "active_gb_per_token": 0.282,
+      "ddr35_tok_s": 124.1,
+      "gddr104_tok_s": 369.5,
+      "gddr_with_2_5x_spec": 923.8,
+      "gddr_with_4x_spec": 1478.0
+    }
+  ],
+  "note": "cosine measured on layer 0 only; roofline is an upper bound from measured host bandwidth, not end-to-end tok/s. ACE control at matched byte budget included as required by the Oct 2026 study."
+}

@@ -1,0 +1,116 @@
+{
+  "source": "measured bandwidth from roofline_latest.json; exact byte arithmetic",
+  "ram_gb_s": 31.11,
+  "ssd_gb_s": 1.88,
+  "rows": [
+    {
+      "model": "35B",
+      "policy": "uniform_q4",
+      "active_b": 3000000000.0,
+      "bytes_per_token_mib": 1430.5,
+      "ram_ceiling_tok_s": 20.7,
+      "ssd_ceiling_tok_s": 1.25,
+      "total_weights_gib_q2": 8.1
+    },
+    {
+      "model": "35B",
+      "policy": "uniform_q2",
+      "active_b": 3000000000.0,
+      "bytes_per_token_mib": 715.3,
+      "ram_ceiling_tok_s": 41.5,
+      "ssd_ceiling_tok_s": 2.51,
+      "total_weights_gib_q2": 8.1
+    },
+    {
+      "model": "35B",
+      "policy": "dynamic_lod",
+      "active_b": 3000000000.0,
+      "bytes_per_token_mib": 858.3,
+      "ram_ceiling_tok_s": 34.6,
+      "ssd_ceiling_tok_s": 2.09,
+      "total_weights_gib_q2": 8.1
+    },
+    {
+      "model": "80B",
+      "policy": "uniform_q4",
+      "active_b": 3000000000.0,
+      "bytes_per_token_mib": 1430.5,
+      "ram_ceiling_tok_s": 20.7,
+      "ssd_ceiling_tok_s": 1.25,
+      "total_weights_gib_q2": 18.6
+    },
+    {
+      "model": "80B",
+      "policy": "uniform_q2",
+      "active_b": 3000000000.0,
+      "bytes_per_token_mib": 715.3,
+      "ram_ceiling_tok_s": 41.5,
+      "ssd_ceiling_tok_s": 2.51,
+      "total_weights_gib_q2": 18.6
+    },
+    {
+      "model": "80B",
+      "policy": "dynamic_lod",
+      "active_b": 3000000000.0,
+      "bytes_per_token_mib": 858.3,
+      "ram_ceiling_tok_s": 34.6,
+      "ssd_ceiling_tok_s": 2.09,
+      "total_weights_gib_q2": 18.6
+    },
+    {
+      "model": "235B",
+      "policy": "uniform_q4",
+      "active_b": 12000000000.0,
+      "bytes_per_token_mib": 5722.0,
+      "ram_ceiling_tok_s": 5.2,
+      "ssd_ceiling_tok_s": 0.31,
+      "total_weights_gib_q2": 54.7
+    },
+    {
+      "model": "235B",
+      "policy": "uniform_q2",
+      "active_b": 12000000000.0,
+      "bytes_per_token_mib": 2861.0,
+      "ram_ceiling_tok_s": 10.4,
+      "ssd_ceiling_tok_s": 0.63,
+      "total_weights_gib_q2": 54.7
+    },
+    {
+      "model": "235B",
+      "policy": "dynamic_lod",
+      "active_b": 12000000000.0,
+      "bytes_per_token_mib": 3433.2,
+      "ram_ceiling_tok_s": 8.6,
+      "ssd_ceiling_tok_s": 0.52,
+      "total_weights_gib_q2": 54.7
+    },
+    {
+      "model": "378B",
+      "policy": "uniform_q4",
+      "active_b": 12000000000.0,
+      "bytes_per_token_mib": 5722.0,
+      "ram_ceiling_tok_s": 5.2,
+      "ssd_ceiling_tok_s": 0.31,
+      "total_weights_gib_q2": 88.0
+    },
+    {
+      "model": "378B",
+      "policy": "uniform_q2",
+      "active_b": 12000000000.0,
+      "bytes_per_token_mib": 2861.0,
+      "ram_ceiling_tok_s": 10.4,
+      "ssd_ceiling_tok_s": 0.63,
+      "total_weights_gib_q2": 88.0
+    },
+    {
+      "model": "378B",
+      "policy": "dynamic_lod",
+      "active_b": 12000000000.0,
+      "bytes_per_token_mib": 3433.2,
+      "ram_ceiling_tok_s": 8.6,
+      "ssd_ceiling_tok_s": 0.52,
+      "total_weights_gib_q2": 88.0
+    }
+  ],
+  "warning": "Ceilings assume perfect cache and zero routing/attention overhead; they are upper bounds, not achievable decode rates. 378B out-of-core is SSD-bound at ~2 GB/s."
+}

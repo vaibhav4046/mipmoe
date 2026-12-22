@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-16T11:08:45",
+  "source": "MEASURED live Colibri v2.4.0 CUDA on real Qwen4 IQ2_XXS GGUF",
+  "context": 327680,
+  "vram_before": {
+    "used_mib": 5501.0,
+    "total_mib": 6144.0,
+    "free_mib": 643.0
+  },
+  "ram_free_before_gb": 3.81,
+  "code": {
+    "prompt_tokens": 50,
+    "completion_tokens": 128,
+    "elapsed_s": 79.92,
+    "tok_s": 1.602,
+    "sanity": {
+      "nonempty": true,
+      "chars": 381,
+      "head": "The user wants a Python function that parses a GGUF header. Let me recall the GGUF format spec.  GGU"
+    }
+  },
+  "prose": {
+    "prompt_tokens": 39,
+    "completion_tokens": 128,
+    "elapsed_s": 52.82,
+    "tok_s": 2.424,
+    "sanity": {
+      "nonempty": true,
+      "chars": 602,
+      "head": "The user is asking about mixture-of-experts (MoE) caching in local LLM inference. This is a technica"
+    }
+  },
+  "vram_after": {
+    "used_mib": 5505.0,
+    "total_mib": 6144.0,
+    "free_mib": 639.0
+  },
+  "ram_free_after_gb": 3.91
+}

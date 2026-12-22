@@ -1,0 +1,9 @@
+{
+  "tag": "idx_tier_off",
+  "status": 200,
+  "elapsed_s": 61.93,
+  "completion_tokens": 192,
+  "tok_s": 3.1,
+  "recalled": true,
+  "ram_free_gb": 0.28
+}

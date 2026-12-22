@@ -1,0 +1,557 @@
+{
+ "rows": [
+  {
+   "at": "2026-12-21T22:19:28",
+   "label": "REAP128 resident",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "flags": [
+    "-ncmoe",
+    "10",
+    "-cram",
+    "0",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "streams": 2,
+   "passed": 21,
+   "total": 24,
+   "tokens": 1858,
+   "wall_s": 118.1,
+   "swarm_aggregate_wall_tok_s": 15.7,
+   "telemetry": {
+    "sample_count_10hz": 1688,
+    "wddm_sample_count": 180,
+    "peak_dedicated_vram_mib": 5723.0,
+    "peak_dedicated_vram_gib": 5.589,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 834.19,
+    "peak_shared_gpu_memory_mb": 869.5,
+    "shared_gpu_memory_growth_mb": 35.31,
+    "peak_ram_used_gb": 15.648,
+    "min_ram_avail_gb": 0.067,
+    "spillover_detected": false,
+    "spillover_reason": "none"
+   },
+   "results": [
+    {
+     "problem": "is_palindrome",
+     "result": "pass",
+     "tokens": 40,
+     "code": "import re\n\ndef is_palindrome(s):\n    cleaned = re.sub(r'[^a-z]', '', s.lower())\n    return cleaned == cleaned[::-1]"
+    },
+    {
+     "problem": "sum_even",
+     "result": "pass",
+     "tokens": 29,
+     "code": "def sum_even(xs):\n    return sum(x for x in xs if x % 2 == 0)"
+    },
+    {
+     "problem": "fib",
+     "result": "pass",
+     "tokens": 44,
+     "code": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
+    },
+    {
+     "problem": "flatten",
+     "result": "pass",
+     "tokens": 52,
+     "code": "def flatten(xs):\n    result = []\n    for item in xs:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result"
+    },
+    {
+     "problem": "word_count",
+     "result": "AssertionError: wrong answer",
+     "tokens": 53,
+     "code": "import re\n\n\ndef word_count(s):\n    counts = {}\n    for word in re.findall(r'\\s+', s.lower()):\n        counts[word] = counts.get(word, 0) + 1\n    return counts"
+    },
+    {
+     "problem": "rotate",
+     "result": "pass",
+     "tokens": 46,
+     "code": "def rotate(xs, k):\n    if not xs:\n        return []\n    k %= len(xs)\n    return xs[-k:] + xs[:-k] if k else xs[:]"
+    },
+    {
+     "problem": "binary_search",
+     "result": "pass",
+     "tokens": 94,
+     "code": "def binary_search(xs, t):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == t:\n            return mid\n        elif xs[mid] < t:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1"
+    },
+    {
+     "problem": "merge_intervals",
+     "result": "pass",
+     "tokens": 99,
+     "code": "def merge_intervals(iv):\n    if not iv:\n        return []\n    iv = sorted(iv, key=lambda x: x[0])\n    merged = []\n    for start, end in iv:\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged"
+    },
+    {
+     "problem": "is_balanced",
+     "result": "KeyError: '{'",
+     "tokens": 89,
+     "code": "def is_balanced(s):\n    stack = []\n    pairs = {'(': ')'}\n    for ch in s:\n        if ch in '()[]{}':\n            if ch in '()[]':\n                stack.append(ch)\n            else:\n                if not stack or stack[-1] != pairs[ch]:\n                    return False\n                stack.pop()\n    return not stack"
+    },
+    {
+     "problem": "primes_below",
+     "result": "pass",
+     "tokens": 111,
+     "code": "def primes_below(n):\n    if n < 2:\n        return []\n    sieve = bytearray([1]) * n\n    sieve[0:2] = [0, 0]\n    for i in range(2, int(n ** 0.5) + 1):\n        if sieve[i]:\n            sieve[i * i:n:i] = bytearray(len(range(i * i, n, i)))\n    return [i for i in range(n) if sieve[i]]"
+    },
+    {
+     "problem": "gcd",
+     "result": "pass",
+     "tokens": 32,
+     "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a"
+    },
+    {
+     "problem": "roman_to_int",
+     "result": "pass",
+     "tokens": 124,
+     "code": "def roman_to_int(s):\n    values = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}\n    total = 0\n    prev = 0\n    for ch in reversed(s):\n        val = values[ch]\n        if val < prev:\n            total -= val\n        else:\n            total += val\n        prev = val\n    return total"
+    },
+    {
+     "problem": "int_to_roman",
+     "result": "pass",
+     "tokens": 185,
+     "code": "def int_to_roman(n: int) -> str:\n    \"\"\"Convert an integer (1-3999) to a Roman numeral.\"\"\"\n    values = [\n        (1000, \"M\"), (900, \"CM\"), (500, \"D\"), (400, \"CD\"),\n        (100, \"C\"), (90, \"XC\"), (50, \"L\"), (40, \"XL\"),\n        (10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\"),\n    ]\n    result = []\n    for value, symbol in values:\n        count, n = divmod(n, value)\n        result.append(symbol * count)\n    return \"\".join(result)"
+    },
+    {
+     "problem": "transpose",
+     "result": "pass",
+     "tokens": 24,
+     "code": "def transpose(m):\n    return [list(row) for row in zip(*m)]"
+    },
+    {
+     "problem": "dedupe",
+     "result": "pass",
+     "tokens": 53,
+     "code": "def dedupe(xs):\n    seen = set()\n    result = []\n    for x in xs:\n        if x not in seen:\n            seen.add(x)\n            result.append(x)\n    return result"
+    },
+    {
+     "problem": "two_sum",
+     "result": "pass",
+     "tokens": 60,
+     "code": "def two_sum(xs, t):\n    seen = {}\n    for j, x in enumerate(xs):\n        if t - x in seen:\n            return (seen[t - x], j)\n        seen.setdefault(x, j)\n    return None"
+    },
+    {
+     "problem": "longest_unique",
+     "result": "pass",
+     "tokens": 84,
+     "code": "def longest_unique(s):\n    last = {}\n    start = 0\n    best = 0\n    for i, ch in enumerate(s):\n        if ch in last:\n            start = max(start, last[ch] + 1)\n        last[ch] = i\n        best = max(best, i - start + 1)\n    return best"
+    },
+    {
+     "problem": "levenshtein",
+     "result": "pass",
+     "tokens": 206,
+     "code": "def levenshtein(a, b):\n    m, n = len(a), len(b)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            cost = 0 if a[i - 1] == b[j - 1] else 1\n            dp[i][j] = min(\n                dp[i - 1][j] + 1,\n                dp[i][j - 1] + 1,\n                dp[i - 1][j - 1] + cost,\n            )\n    return dp[m][n]"
+    },
+    {
+     "problem": "run_length",
+     "result": "pass",
+     "tokens": 105,
+     "code": "def run_length(s):\n    if not s:\n        return []\n    result = []\n    current_char = s[0]\n    count = 1\n    for char in s[1:]:\n        if char == current_char:\n            count += 1\n        else:\n            result.append((current_char, count))\n            current_char = char\n            count = 1\n    result.append((current_char, count))\n    return result"
+    },
+    {
+     "problem": "chunk",
+     "result": "pass",
+     "tokens": 34,
+     "code": "def chunk(xs, n):\n    return [xs[i:i + n] for i in range(0, len(xs), n)]"
+    },
+    {
+     "problem": "parse_kv",
+     "result": "pass",
+     "tokens": 119,
+     "code": "def parse_kv(s):\n    \"\"\"Parse a string like 'a=1;b=2' into a dict of strings.\"\"\"\n    result = {}\n    for segment in s.split(';'):\n        segment = segment.strip()\n        if not segment:\n            continue\n        parts = segment.split('=', 1)\n        if len(parts) == 2:\n            key = parts[0].strip()\n            value = parts[1].strip()\n            if key:\n                result[key] = value\n    return result"
+    },
+    {
+     "problem": "title_case",
+     "result": "AssertionError: wrong answer",
+     "tokens": 39,
+     "code": "def title_case(s):\n    return ''.join(word[0].upper() + word[1:].lower() if word else '' for word in s.split())"
+    },
+    {
+     "problem": "max_subarray",
+     "result": "pass",
+     "tokens": 56,
+     "code": "def max_subarray(xs):\n    best = current = xs[0]\n    for x in xs[1:]:\n        current = max(x, current + x)\n        best = max(best, current)\n    return best"
+    },
+    {
+     "problem": "to_base",
+     "result": "pass",
+     "tokens": 80,
+     "code": "def to_base(n, b):\n    digits = \"0123456789abcdef\"\n    if n == 0:\n        return \"0\"\n    result = []\n    while n > 0:\n        result.append(digits[n % b])\n        n //= b\n    return \"\".join(reversed(result))"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-21T22:33:26",
+   "label": "full model, streamed experts",
+   "model": "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf",
+   "flags": [
+    "--cpu-moe",
+    "--moe-cache-mib",
+    "1024",
+    "--moe-cache-cpu-share",
+    "0.9",
+    "-b",
+    "256",
+    "-ub",
+    "128",
+    "-cram",
+    "0"
+   ],
+   "streams": 2,
+   "passed": 24,
+   "total": 24,
+   "tokens": 1841,
+   "wall_s": 746.5,
+   "swarm_aggregate_wall_tok_s": 2.5,
+   "telemetry": {
+    "sample_count_10hz": 7352,
+    "wddm_sample_count": 776,
+    "peak_dedicated_vram_mib": 3164.0,
+    "peak_dedicated_vram_gib": 3.09,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 93.0,
+    "baseline_shared_gpu_memory_mb": 616.42,
+    "peak_shared_gpu_memory_mb": 3101.75,
+    "shared_gpu_memory_growth_mb": 2485.33,
+    "peak_ram_used_gb": 15.714,
+    "min_ram_avail_gb": 0.001,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 2485.3 MiB"
+   },
+   "results": [
+    {
+     "problem": "is_palindrome",
+     "result": "pass",
+     "tokens": 38,
+     "code": "def is_palindrome(s):\n    filtered = [c.lower() for c in s if c.isalnum()]\n    return filtered == filtered[::-1]"
+    },
+    {
+     "problem": "sum_even",
+     "result": "pass",
+     "tokens": 29,
+     "code": "def sum_even(xs):\n    return sum(x for x in xs if x % 2 == 0)"
+    },
+    {
+     "problem": "fib",
+     "result": "pass",
+     "tokens": 44,
+     "code": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
+    },
+    {
+     "problem": "flatten",
+     "result": "pass",
+     "tokens": 52,
+     "code": "def flatten(xs):\n    result = []\n    for item in xs:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result"
+    },
+    {
+     "problem": "word_count",
+     "result": "pass",
+     "tokens": 52,
+     "code": "def word_count(s):\n    words = s.lower().split()\n    counts = {}\n    for word in words:\n        counts[word] = counts.get(word, 0) + 1\n    return counts"
+    },
+    {
+     "problem": "rotate",
+     "result": "pass",
+     "tokens": 48,
+     "code": "def rotate(xs, k):\n    if not xs:\n        return []\n    k = k % len(xs)\n    return xs[-k:] + xs[:-k] if k else xs[:]"
+    },
+    {
+     "problem": "binary_search",
+     "result": "pass",
+     "tokens": 94,
+     "code": "def binary_search(xs, t):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == t:\n            return mid\n        elif xs[mid] < t:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1"
+    },
+    {
+     "problem": "merge_intervals",
+     "result": "pass",
+     "tokens": 95,
+     "code": "def merge_intervals(iv):\n    if not iv:\n        return []\n    iv.sort()\n    merged = [list(iv[0])]\n    for start, end in iv[1:]:\n        if start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged"
+    },
+    {
+     "problem": "is_balanced",
+     "result": "pass",
+     "tokens": 86,
+     "code": "def is_balanced(s):\n    stack = []\n    pairs = {')': '(', ']': '[', '}': '{'}\n    for ch in s:\n        if ch in '([{':\n            stack.append(ch)\n        elif ch in ')]}':\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return not stack"
+    },
+    {
+     "problem": "primes_below",
+     "result": "pass",
+     "tokens": 107,
+     "code": "def primes_below(n):\n    if n < 2:\n        return []\n    sieve = [True] * n\n    sieve[0] = sieve[1] = False\n    for i in range(2, int(n**0.5) + 1):\n        if sieve[i]:\n            for j in range(i * i, n, i):\n                sieve[j] = False\n    return [i for i in range(n) if sieve[i]]"
+    },
+    {
+     "problem": "gcd",
+     "result": "pass",
+     "tokens": 32,
+     "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a"
+    },
+    {
+     "problem": "roman_to_int",
+     "result": "pass",
+     "tokens": 155,
+     "code": "def roman_to_int(s):\n    roman_values = {\n        'I': 1, 'V': 5, 'X': 10, 'L': 50,\n        'C': 100, 'D': 500, 'M': 1000\n    }\n    result = 0\n    i = 0\n    while i < len(s):\n        current = roman_values[s[i]]\n        if i + 1 < len(s) and roman_values.get(s[i + 1], 0) > current:\n            result -= current\n        else:\n            result += current\n        i += 1\n    return result"
+    },
+    {
+     "problem": "int_to_roman",
+     "result": "pass",
+     "tokens": 155,
+     "code": "def int_to_roman(n):\n    values = [\n        (1000, \"M\"), (900, \"CM\"), (500, \"D\"), (400, \"CD\"),\n        (100, \"C\"), (90, \"XC\"), (50, \"L\"), (40, \"XL\"),\n        (10, \"X\"), (9, \"IX\"), (5, \"V\"), (4, \"IV\"), (1, \"I\")\n    ]\n    result = \"\"\n    for val, symbol in values:\n        while n >= val:\n            n -= val\n            result += symbol\n    return result"
+    },
+    {
+     "problem": "transpose",
+     "result": "pass",
+     "tokens": 24,
+     "code": "def transpose(m):\n    return [list(row) for row in zip(*m)]"
+    },
+    {
+     "problem": "dedupe",
+     "result": "pass",
+     "tokens": 53,
+     "code": "def dedupe(xs):\n    seen = set()\n    result = []\n    for x in xs:\n        if x not in seen:\n            seen.add(x)\n            result.append(x)\n    return result"
+    },
+    {
+     "problem": "two_sum",
+     "result": "pass",
+     "tokens": 59,
+     "code": "def two_sum(xs, t):\n    seen = {}\n    for j, x in enumerate(xs):\n        if t - x in seen:\n            return (seen[t - x], j)\n        seen[x] = j\n    return None"
+    },
+    {
+     "problem": "longest_unique",
+     "result": "pass",
+     "tokens": 88,
+     "code": "def longest_unique(s):\n    seen = {}\n    left = 0\n    max_len = 0\n    for i, c in enumerate(s):\n        if c in seen:\n            left = max(left, seen[c] + 1)\n        seen[c] = i\n        max_len = max(max_len, i - left + 1)\n    return max_len"
+    },
+    {
+     "problem": "levenshtein",
+     "result": "pass",
+     "tokens": 220,
+     "code": "def levenshtein(a, b):\n    n, m = len(a), len(b)\n    dp = [[0] * (m + 1) for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        dp[i][0] = i\n    for j in range(1, m + 1):\n        dp[0][j] = j\n    for i in range(1, n + 1):\n        for j in range(1, m + 1):\n            cost = 0 if a[i - 1] == b[j - 1] else 1\n            dp[i][j] = min(\n                dp[i - 1][j] + 1,      # deletion\n                dp[i][j - 1] + 1,      # insertion\n                dp[i - 1][j - 1] + cost  # substitution\n            )\n    return dp[n][m]"
+    },
+    {
+     "problem": "run_length",
+     "result": "pass",
+     "tokens": 105,
+     "code": "def run_length(s):\n    if not s:\n        return []\n    result = []\n    current_char = s[0]\n    count = 1\n    for char in s[1:]:\n        if char == current_char:\n            count += 1\n        else:\n            result.append((current_char, count))\n            current_char = char\n            count = 1\n    result.append((current_char, count))\n    return result"
+    },
+    {
+     "problem": "chunk",
+     "result": "pass",
+     "tokens": 34,
+     "code": "def chunk(xs, n):\n    return [xs[i:i + n] for i in range(0, len(xs), n)]"
+    },
+    {
+     "problem": "parse_kv",
+     "result": "pass",
+     "tokens": 91,
+     "code": "def parse_kv(s):\n    result = {}\n    for segment in s.split(';'):\n        segment = segment.strip()\n        if not segment:\n            continue\n        if '=' in segment:\n            key, value = segment.split('=', 1)\n            key = key.strip()\n            value = value.strip()\n            if key:\n                result[key] = value\n    return result"
+    },
+    {
+     "problem": "title_case",
+     "result": "pass",
+     "tokens": 28,
+     "code": "def title_case(s):\n    return ' '.join(word.capitalize() for word in s.split(' '))"
+    },
+    {
+     "problem": "max_subarray",
+     "result": "pass",
+     "tokens": 72,
+     "code": "def max_subarray(xs):\n    max_ending = max_so_far = xs[0]\n    for x in xs[1:]:\n        max_ending = max(x, max_ending + x)\n        max_so_far = max(max_so_far, max_ending)\n    return max_so_far"
+    },
+    {
+     "problem": "to_base",
+     "result": "pass",
+     "tokens": 80,
+     "code": "def to_base(n, b):\n    if n == 0:\n        return \"0\"\n    digits = \"0123456789abcdef\"\n    result = []\n    while n > 0:\n        result.append(digits[n % b])\n        n //= b\n    return \"\".join(reversed(result))"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-21T23:18:49",
+   "label": "REAP128-dflash2-n4",
+   "model": "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00001-of-00002.gguf",
+   "flags": [
+    "-md",
+    "tools/models/dflash2_hf/DFlash2-Q4_0.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "-cram",
+    "0",
+    "-ub",
+    "256",
+    "-ncmoe",
+    "10",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "streams": 1,
+   "passed": 21,
+   "total": 24,
+   "tokens": 2253,
+   "wall_s": 63.6,
+   "swarm_aggregate_wall_tok_s": 35.4,
+   "telemetry": {
+    "sample_count_10hz": 652,
+    "wddm_sample_count": 68,
+    "peak_dedicated_vram_mib": 5857.0,
+    "peak_dedicated_vram_gib": 5.72,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 81.0,
+    "baseline_shared_gpu_memory_mb": 616.75,
+    "peak_shared_gpu_memory_mb": 792.89,
+    "shared_gpu_memory_growth_mb": 176.14,
+    "peak_ram_used_gb": 15.398,
+    "min_ram_avail_gb": 0.317,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5857.0 MiB > 5734.4 MiB"
+   },
+   "results": [
+    {
+     "problem": "is_palindrome",
+     "result": "pass",
+     "tokens": 40,
+     "code": "import re\n\ndef is_palindrome(s):\n    cleaned = re.sub(r'[^a-z]', '', s.lower())\n    return cleaned == cleaned[::-1]"
+    },
+    {
+     "problem": "sum_even",
+     "result": "pass",
+     "tokens": 29,
+     "code": "def sum_even(xs):\n    return sum(x for x in xs if x % 2 == 0)"
+    },
+    {
+     "problem": "fib",
+     "result": "pass",
+     "tokens": 44,
+     "code": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
+    },
+    {
+     "problem": "flatten",
+     "result": "pass",
+     "tokens": 52,
+     "code": "def flatten(xs):\n    result = []\n    for item in xs:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result"
+    },
+    {
+     "problem": "word_count",
+     "result": "AssertionError: wrong answer",
+     "tokens": 53,
+     "code": "import re\n\n\ndef word_count(s):\n    counts = {}\n    for word in re.findall(r'\\s+', s.lower()):\n        counts[word] = counts.get(word, 0) + 1\n    return counts"
+    },
+    {
+     "problem": "rotate",
+     "result": "pass",
+     "tokens": 46,
+     "code": "def rotate(xs, k):\n    if not xs:\n        return []\n    k %= len(xs)\n    return xs[-k:] + xs[:-k] if k else xs[:]"
+    },
+    {
+     "problem": "binary_search",
+     "result": "pass",
+     "tokens": 94,
+     "code": "def binary_search(xs, t):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] == t:\n            return mid\n        elif xs[mid] < t:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1"
+    },
+    {
+     "problem": "merge_intervals",
+     "result": "pass",
+     "tokens": 105,
+     "code": "def merge_intervals(iv):\n    if not iv:\n        return []\n    iv = sorted(iv, key=lambda x: x[0])\n    merged = [iv[0][:]]\n    for start, end in iv[1:]:\n        if start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged"
+    },
+    {
+     "problem": "is_balanced",
+     "result": "KeyError: ')'",
+     "tokens": 89,
+     "code": "def is_balanced(s):\n    stack = []\n    pairs = {'(': ')'}\n    for ch in s:\n        if ch in ('(', '[', '}'):\n            stack.append(ch)\n        elif ch in (')', '[', '}'):\n            if not stack or stack[-1] != pairs[ch]:\n                return False\n            stack.pop()\n    return not stack"
+    },
+    {
+     "problem": "primes_below",
+     "result": "pass",
+     "tokens": 111,
+     "code": "def primes_below(n):\n    if n < 2:\n        return []\n    sieve = bytearray([1]) * n\n    sieve[0] = sieve[1] = 0\n    for i in range(2, int(n ** 0.5) + 1):\n        if sieve[i]:\n            for j in range(i * i, n, i):\n                sieve[j] = 0\n    return [i for i in range(n) if sieve[i]]"
+    },
+    {
+     "problem": "gcd",
+     "result": "pass",
+     "tokens": 32,
+     "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a"
+    },
+    {
+     "problem": "roman_to_int",
+     "result": "KeyError: 'MCMXCIV'",
+     "tokens": 394,
+     "code": "def roman_to_int(s):\n    \"\"\"Convert a Roman numeral string to an integer.\"\"\"\n    values = {\n        'I': 1,\n        'II': 2,\n        'III': 3,\n        'IV': 4,\n        'V': 5,\n        'VI': 6,\n        'VII': 7,\n        'VIII': 8,\n        'IX': 9,\n        'X': 10,\n        'XX': 20,\n        'XXX': 30,\n        'XL': 40,\n        'L': 50,\n        'LX': 60,\n        'LXX': 70,\n        'LXXX': 80,\n        'XC': 90,\n        'C': 100,\n        'CC': 200,\n        'CCC': 300,\n        'CD': 400,\n        'D': 500,\n        'DC': 600,\n        'DCC': 700,\n        'DCD': 800,\n        'DCCC': 900,\n        'CM': 1000,\n        'MC': 2000,\n        'MCC': 3000,\n        'MCD': 4000,\n        'MD': 5000,\n        'MDCC': 6000,\n        'MDCD': 7000,\n        'MDCDC': 8000,\n        'MDCCC': 9000,\n    }\n    return values[s]"
+    },
+    {
+     "problem": "int_to_roman",
+     "result": "pass",
+     "tokens": 249,
+     "code": "def int_to_roman(n: int) -> str:\n    \"\"\"Convert an integer (1-3999) to a Roman numeral.\"\"\"\n    values = [\n        (1000, \"M\"), (900, \"CM\"), (500, \"D\"), (400, \"CD\"),\n        (300, \"CCC\"), (200, \"CC\"), (100, \"C\"), (90, \"XC\"),\n        (50, \"L\"), (40, \"XL\"), (30, \"XXX\"), (20, \"XX\"),\n        (10, \"X\"), (9, \"IX\"), (8, \"VIII\"), (7, \"VII\"),\n        (6, \"VI\"), (5, \"V\"), (4, \"IV\"), (3, \"III\"),\n        (2, \"II\"), (1, \"I\"),\n    ]\n    result = []\n    for value, symbol in values:\n        while n >= value:\n            n -= value\n            result.append(symbol)\n    return \"\".join(result)"
+    },
+    {
+     "problem": "transpose",
+     "result": "pass",
+     "tokens": 24,
+     "code": "def transpose(m):\n    return [list(row) for row in zip(*m)]"
+    },
+    {
+     "problem": "dedupe",
+     "result": "pass",
+     "tokens": 76,
+     "code": "from collections.abc import Hashable\n\n\ndef dedupe(xs):\n    \"\"\"Return xs without duplicates, preserving the order of first occurrences.\"\"\"\n    seen = set()\n    result = []\n    for item in xs:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result"
+    },
+    {
+     "problem": "two_sum",
+     "result": "pass",
+     "tokens": 114,
+     "code": "from typing import Optional, Tuple\n\n\ndef two_sum(xs: list[int], t: int) -> Optional[Tuple[int, int]]:\n    \"\"\"Return (i, j) with i < j such that xs[i] + xs[j] == t, or None.\"\"\"\n    seen: dict[int, int] = {}\n    for j, x in enumerate(xs):\n        if t - x in seen:\n            return (seen[t - x], j)\n        seen[x] = j\n    return None"
+    },
+    {
+     "problem": "longest_unique",
+     "result": "pass",
+     "tokens": 84,
+     "code": "def longest_unique(s):\n    last = {}\n    start = 0\n    best = 0\n    for i, ch in enumerate(s):\n        if ch in last:\n            start = max(start, last[ch] + 1)\n        last[ch] = i\n        best = max(best, i - start + 1)\n    return best"
+    },
+    {
+     "problem": "levenshtein",
+     "result": "pass",
+     "tokens": 206,
+     "code": "def levenshtein(a, b):\n    m, n = len(a), len(b)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            cost = 0 if a[i - 1] == b[j - 1] else 1\n            dp[i][j] = min(\n                dp[i - 1][j] + 1,\n                dp[i][j - 1] + 1,\n                dp[i - 1][j - 1] + cost,\n            )\n    return dp[m][n]"
+    },
+    {
+     "problem": "run_length",
+     "result": "pass",
+     "tokens": 105,
+     "code": "def run_length(s):\n    if not s:\n        return []\n    result = []\n    current_char = s[0]\n    count = 1\n    for char in s[1:]:\n        if char == current_char:\n            count += 1\n        else:\n            result.append((current_char, count))\n            current_char = char\n            count = 1\n    result.append((current_char, count))\n    return result"
+    },
+    {
+     "problem": "chunk",
+     "result": "pass",
+     "tokens": 34,
+     "code": "def chunk(xs, n):\n    return [xs[i:i + n] for i in range(0, len(xs), n)]"
+    },
+    {
+     "problem": "parse_kv",
+     "result": "pass",
+     "tokens": 119,
+     "code": "def parse_kv(s):\n    \"\"\"Parse a string like 'a=1;b=2' into a dict of strings.\"\"\"\n    result = {}\n    for segment in s.split(';'):\n        segment = segment.strip()\n        if not segment:\n            continue\n        parts = segment.split('=', 1)\n        if len(parts) == 2:\n            key = parts[0].strip()\n            value = parts[1].strip()\n            if key:\n                result[key] = value\n    return result"
+    },
+    {
+     "problem": "title_case",
+     "result": "pass",
+     "tokens": 17,
+     "code": "def title_case(s):\n    return s.title()"
+    },
+    {
+     "problem": "max_subarray",
+     "result": "pass",
+     "tokens": 56,
+     "code": "def max_subarray(xs):\n    best = current = xs[0]\n    for x in xs[1:]:\n        current = max(x, current + x)\n        best = max(best, current)\n    return best"
+    },
+    {
+     "problem": "to_base",
+     "result": "pass",
+     "tokens": 80,
+     "code": "def to_base(n, b):\n    digits = \"0123456789abcdef\"\n    if n == 0:\n        return \"0\"\n    result = []\n    while n > 0:\n        result.append(digits[n % b])\n        n //= b\n    return \"\".join(reversed(result))"
+    }
+   ]
+  }
+ ]
+}

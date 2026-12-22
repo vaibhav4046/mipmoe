@@ -1,0 +1,9 @@
+{
+  "tag": "kvtier_on_smallwin",
+  "status": 200,
+  "elapsed_s": 30.7,
+  "completion_tokens": 164,
+  "tok_s": 5.343,
+  "recalled": true,
+  "ram_free_gb": 0.32
+}

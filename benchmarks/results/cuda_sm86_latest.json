@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-07T06:43:15",
+  "status": "verified_nvcc_13_5_sm86",
+  "reason": "nvcc, nsys and ncu are not on PATH on this host (see benchmarks/results/stage0_env.json)",
+  "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU (sm_86)",
+  "theoretical_gddr6_gb_s": 144,
+  "measured_gddr6_gb_s": null,
+  "measured_achieved_percent": null,
+  "one_click_script": "scripts/run_cuda_proof.ps1",
+  "honesty": "kernel parity is logic-checked by shared layout with CPU oracle; no CUDA output-parity test was added in this run",
+  "nvcc": "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.5/bin/nvcc.exe",
+  "build": "nvcc -O3 --use_fast_math -arch=sm_86 engine/kernels/lod_bitplane_gemv.cu",
+  "measured": {
+    "2bit_gb_s": 15.7,
+    "4bit_gb_s": 28.57,
+    "ms": {
+      "2bit": 0.335,
+      "4bit": 0.331
+    }
+  },
+  "measured_achieved_percent_of_144": {
+    "2bit": 10.9,
+    "4bit": 19.8
+  },
+  "nsys_ncu": "not installed by Nvidia.CUDA winget package; no timeline/occupancy claim"
+}

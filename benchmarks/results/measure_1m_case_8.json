@@ -1,0 +1,9 @@
+{
+  "tag": "case_8",
+  "status": 200,
+  "elapsed_s": 98.87,
+  "completion_tokens": 156,
+  "tok_s": 1.578,
+  "recalled": true,
+  "ram_free_gb": 0.35
+}

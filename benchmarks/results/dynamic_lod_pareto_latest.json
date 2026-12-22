@@ -1,0 +1,77 @@
+{
+  "generated_at": "2026-12-07T06:18:29",
+  "source": "measured NumPy reference routing sweep; native kernel in cpu_vpmaddubsw_latest.json",
+  "geometry": {
+    "rows": 8,
+    "K": 4096,
+    "group_size": 128,
+    "active_params": 3000000000
+  },
+  "results": [
+    {
+      "lod1_refinement_ratio": 0.0,
+      "upgraded_experts": 0,
+      "effective_bits_per_param": 2.0,
+      "bytes_moved_per_token_gb": 0.75,
+      "latency_ms_per_token": 2.997988,
+      "effective_tok_s_from_latency": 333.56,
+      "cosine_similarity_vs_full_precision": 0.964575,
+      "allocator_tier_counts": {
+        "vram_gpu": 8,
+        "ram_cpu": 0
+      }
+    },
+    {
+      "lod1_refinement_ratio": 0.25,
+      "upgraded_experts": 2,
+      "effective_bits_per_param": 2.5,
+      "bytes_moved_per_token_gb": 0.9375,
+      "latency_ms_per_token": 2.824507,
+      "effective_tok_s_from_latency": 354.04,
+      "cosine_similarity_vs_full_precision": 0.96549,
+      "allocator_tier_counts": {
+        "vram_gpu": 8,
+        "ram_cpu": 0
+      }
+    },
+    {
+      "lod1_refinement_ratio": 0.5,
+      "upgraded_experts": 4,
+      "effective_bits_per_param": 3.0,
+      "bytes_moved_per_token_gb": 1.125,
+      "latency_ms_per_token": 2.582067,
+      "effective_tok_s_from_latency": 387.29,
+      "cosine_similarity_vs_full_precision": 0.983649,
+      "allocator_tier_counts": {
+        "vram_gpu": 8,
+        "ram_cpu": 0
+      }
+    },
+    {
+      "lod1_refinement_ratio": 0.75,
+      "upgraded_experts": 6,
+      "effective_bits_per_param": 3.5,
+      "bytes_moved_per_token_gb": 1.3125,
+      "latency_ms_per_token": 2.648383,
+      "effective_tok_s_from_latency": 377.59,
+      "cosine_similarity_vs_full_precision": 0.984813,
+      "allocator_tier_counts": {
+        "vram_gpu": 8,
+        "ram_cpu": 0
+      }
+    },
+    {
+      "lod1_refinement_ratio": 1.0,
+      "upgraded_experts": 8,
+      "effective_bits_per_param": 4.0,
+      "bytes_moved_per_token_gb": 1.5,
+      "latency_ms_per_token": 2.895913,
+      "effective_tok_s_from_latency": 345.31,
+      "cosine_similarity_vs_full_precision": 0.993812,
+      "allocator_tier_counts": {
+        "vram_gpu": 8,
+        "ram_cpu": 0
+      }
+    }
+  ]
+}
