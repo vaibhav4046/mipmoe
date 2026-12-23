@@ -68,6 +68,20 @@ def test_only_the_owner_can_read_the_token(home: Path) -> None:
         assert auth.token_path().stat().st_mode & 0o777 == 0o600 and auth.folder().stat().st_mode & 0o777 == 0o700
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows access lists")
+def test_entries_set_on_the_folder_itself_are_removed_too(tmp_path: Path) -> None:
+    """Some machines set SYSTEM, Administrators and OWNER RIGHTS directly on a new folder, not by inheritance."""
+    folder = tmp_path / "private"
+    folder.mkdir()
+    for sid in ("*S-1-5-18", "*S-1-5-32-544", "*S-1-3-4"):
+        subprocess.run(["icacls", str(folder), "/grant", f"{sid}:(OI)(CI)F"], capture_output=True, check=True)
+    auth._restrict(folder)
+    (folder / "f").write_text("x", "utf-8")
+    listing = subprocess.run(["icacls", str(folder / "f")], capture_output=True, text=True, check=True).stdout
+    assert [e.lower() for e in re.findall(r"([^\s\\]+):(?:\([A-Z,]+\))+", listing)] == [os.environ["USERNAME"].lower()], listing
+
+
+@pytest.mark.skipif(os.name != "nt", reason="pretends to be Windows, which a Linux Python cannot")
 def test_an_acl_that_cannot_be_set_does_not_stop_the_server(monkeypatch, caplog) -> None:
     monkeypatch.setattr(auth.os, "name", "nt")
     monkeypatch.setenv("USERNAME", "someone")
@@ -484,9 +498,9 @@ def test_a_preset_carries_the_key_too_so_the_team_gets_it(monkeypatch) -> None:
     assert "LLAMA_ARG_API_KEY_FILE" not in cli._apply_profile(LaunchCommand(["x"]), profiles.get("fast")).env
 
 
+@pytest.mark.skipif(os.name != "nt", reason="only the Windows engine cannot open such a path")
 def test_a_path_that_the_engine_cannot_open_uses_the_other_variable(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("APEX_HOME", str(tmp_path / "\u0928\u093e\u092e"))
-    monkeypatch.setattr(auth.os, "name", "nt") if os.name != "nt" else None
     assert auth.engine_env() == {"LLAMA_API_KEY": auth.token()}
 
 

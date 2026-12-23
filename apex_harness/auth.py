@@ -80,7 +80,8 @@ def _restrict(path: Path) -> None:
     tool = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "icacls.exe"
     account = f"{domain}\\{user}" if domain else user
     try:    # grant first: if this account name is not accepted, the inherited access stays
-        for change in (["/grant:r", f"{account}:(OI)(CI)F"], ["/inheritance:r"]):
+        # the last step removes SYSTEM, Administrators and OWNER RIGHTS where a machine set them on the folder itself
+        for change in (["/grant:r", f"{account}:(OI)(CI)F"], ["/inheritance:r"], ["/remove:g", "*S-1-5-18", "*S-1-5-32-544", "*S-1-3-4"]):
             if subprocess.run([str(tool), str(path), *change], capture_output=True, timeout=20, check=False).returncode:
                 log.warning("could not limit access to %s; it keeps the access of your user folder", path)
                 return
