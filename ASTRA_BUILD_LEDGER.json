@@ -51,7 +51,7 @@
         "tmac_lut_max_rel_error": 3.9e-06,
         "tmac_lut_gb_s": 0.89,
         "tmac_decision": "verified correct but slower than AVX2 vpmaddubsw; NOT adopted",
-        "moe_repack_speedup_x": 59.67
+        "moe_repack_speedup_x": 0.94
       }
     },
     "M4_speculative_drafter": {
@@ -806,6 +806,32 @@
         "total": 42.9
       },
       "finding": "the CPU IQ2_XXS kernel limits the CPU experts (about 10 GB/s of 31.57); with CPU experts free a token still takes about 22 ms"
+    },
+    "M53_apex_fast_team_loader_fix": {
+      "status": "measured",
+      "date": "2026-12-22",
+      "artifacts": [
+        "benchmarks/results/new_text_drafter.json",
+        "benchmarks/results/moe_decode_live_latest.json",
+        "benchmarks/results/probe_a_mobe_delta.json",
+        "benchmarks/results/exp_entropy_real_qwen4.json",
+        "apex_harness/swarm/team.py",
+        "apex_harness/auth.py",
+        "apex_harness/setup_wizard.py"
+      ],
+      "change": "project renamed to Apex; serve --mode fast (Cascade-3 30B); apex team; local sign-in; apex setup; two weight-loader bugs fixed (axis order; IQ2_XXS grid index) and the experiments run again",
+      "fast_mode_new_text_decode_tok_s_32k": [
+        49.3,
+        47.9,
+        48.2
+      ],
+      "rerun_after_loader_fix": {
+        "repack_speedup_x": 0.94,
+        "mobe_1bit_cosine_median": 0.578,
+        "mobe_1bit_cosine_before_fix": 0.53,
+        "entropy_multiplier_x": 1.003
+      },
+      "correction": "M3_bitplane_cbsec_tmac moe_repack_speedup_x was 59.67; it is 0.94 after the loader fix"
     }
   },
   "hard_limits": [

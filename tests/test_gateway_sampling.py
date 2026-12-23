@@ -3,7 +3,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from mipmoe.server import app as gateway
+from apex_harness.server import app as gateway
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def _chat(extra: dict) -> None:
 
 
 def test_low_bit_model_gets_defaults_and_client_values_win(sent, monkeypatch) -> None:
-    monkeypatch.setenv("MIPMOE_MODEL_FILE", "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf")
+    monkeypatch.setenv("APEX_MODEL_FILE", "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf")
     _chat({})
     _chat({"min_p": 0.2})
     assert sent[0]["min_p"] == 0.01 and sent[0]["presence_penalty"] == 1.5
@@ -39,6 +39,6 @@ def test_low_bit_model_gets_defaults_and_client_values_win(sent, monkeypatch) ->
 
 
 def test_higher_bit_model_is_left_alone(sent, monkeypatch) -> None:
-    monkeypatch.setenv("MIPMOE_MODEL_FILE", "Some-Model-Q4_K_M.gguf")
+    monkeypatch.setenv("APEX_MODEL_FILE", "Some-Model-Q4_K_M.gguf")
     _chat({})
     assert "min_p" not in sent[0] and "presence_penalty" not in sent[0]

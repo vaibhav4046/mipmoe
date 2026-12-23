@@ -110,7 +110,7 @@ def test_ram_guardrail_503_and_counter(monkeypatch: pytest.MonkeyPatch):
     before = proxy.STATE["blocked_guardrail"]
     response = _client().post("/v1/chat/completions", json=_chat_body())
     assert response.status_code == 503
-    assert response.json()["error"]["type"] == "mipmoe_memory_guardrail"
+    assert response.json()["error"]["type"] == "apex_memory_guardrail"
     assert proxy.STATE["blocked_guardrail"] == before + 1
 
 
@@ -131,7 +131,7 @@ def test_backend_down_returns_502(monkeypatch: pytest.MonkeyPatch):
     proxy.reset_backend_mode_cache()
     response = _client().post("/v1/chat/completions", json=_chat_body())
     assert response.status_code == 502
-    assert response.json()["error"]["type"] == "mipmoe_backend_unreachable"
+    assert response.json()["error"]["type"] == "apex_backend_unreachable"
 
 
 def test_backend_mode_detected_as_mock(mock_server, monkeypatch: pytest.MonkeyPatch):
@@ -192,10 +192,10 @@ def test_ui_has_valid_css_and_mock_banner():
 def test_harness_configs_are_consistent():
     opencode = json_load(ROOT / "configs" / "opencode.json")
     assert (
-        opencode["provider"]["mipmoe"]["options"]["baseURL"]
+        opencode["provider"]["apex"]["options"]["baseURL"]
         == "http://127.0.0.1:8080/v1"
     )
-    for model in opencode["provider"]["mipmoe"]["models"].values():
+    for model in opencode["provider"]["apex"]["models"].values():
         assert model["limit"]["context"] >= 16384
 
     deepseek = json_load(ROOT / "configs" / "deepseek_harness.json")

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe import workflows as wf
-from mipmoe.agent.skills import SkillError
-from mipmoe.workflows import cli as wf_cli
-from mipmoe.workflows import neuro_router as nr
+from apex_harness import workflows as wf
+from apex_harness.agent.skills import SkillError
+from apex_harness.workflows import cli as wf_cli
+from apex_harness.workflows import neuro_router as nr
 
 
 def msgs(text: str) -> list[dict]:
@@ -229,7 +229,7 @@ def test_skill_versions_archive_and_regression_blocks_forgetting(tmp_path: Path)
     v2 = skills.update("fix-imports", "How to fix imports", "Run ruff first. Then pytest. Check __init__.py.",
                        [wf.Case("init", must_contain=("__init__",))])
     assert v2["version"] == 2 and v2["cases"] == 2
-    folder = tmp_path / ".mipmoe" / "skills" / "fix-imports"
+    folder = tmp_path / ".apex" / "skills" / "fix-imports"
     assert "Then run pytest" in (folder / "versions" / "v1.md").read_text(encoding="utf-8")
 
     with pytest.raises(wf.RegressionError) as err:  # forgets ruff

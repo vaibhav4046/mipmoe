@@ -1,4 +1,4 @@
-"""Cross-platform hardware discovery for MipMoE.
+"""Cross-platform hardware discovery for Apex.
 
 Reads only local, non-invasive sources (psutil, nvidia-smi/rocm-smi, DMI sysfs).
 Never downloads weights, changes drivers, or mutates system configuration.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 
@@ -10,13 +11,14 @@ import psutil
 
 port = sys.argv[1] if len(sys.argv) > 1 else "8087"
 tag = sys.argv[2] if len(sys.argv) > 2 else "run"
-model = "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+model = "D:\\project\\apex\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
 prompt = "The special verification code is PLATINUM-8842. Remember it. What is the code?"
 
 t0 = time.perf_counter()
 r = httpx.post(f"http://127.0.0.1:{port}/v1/chat/completions", json={
     "model": model, "messages": [{"role": "user", "content": prompt}],
-    "max_tokens": 192, "temperature": 0.0}, timeout=1800)
+    "max_tokens": 192, "temperature": 0.0}, timeout=1800, trust_env=False,
+    headers=json.loads(os.environ.get("APEX_ENGINE_HEADERS", "{}")))     # `apex bench` passes the sign-in key
 elapsed = time.perf_counter() - t0
 d = r.json()
 u = d.get("usage", {})

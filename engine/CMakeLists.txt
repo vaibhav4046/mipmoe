@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(MipMoEEngine LANGUAGES CXX)
+project(ApexEngine LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-option(MIPMOE_ENABLE_CUDA "Build CUDA sm_86+ bit-plane GEMV benchmark" ON)
+option(APEX_ENABLE_CUDA "Build CUDA sm_86+ bit-plane GEMV benchmark" ON)
 
 find_package(OpenMP)
 
@@ -68,7 +68,7 @@ if(NOT MSVC)
   target_link_libraries(runtime_test  PRIVATE pthread)
 endif()
 
-if(MIPMOE_ENABLE_CUDA)
+if(APEX_ENABLE_CUDA)
   include(CheckLanguage)
   check_language(CUDA)
   if(CMAKE_CUDA_COMPILER)

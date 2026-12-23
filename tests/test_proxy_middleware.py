@@ -1,4 +1,4 @@
-"""Unit tests for mipmoe.proxy_middleware (pure functions, no server)."""
+"""Unit tests for apex_harness.proxy_middleware (pure functions, no server)."""
 from __future__ import annotations
 
 import copy
@@ -12,9 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import mipmoe.proxy_middleware as mw  # noqa: E402
-from mipmoe.proxy_middleware import responses_api  # noqa: E402
-from mipmoe.proxy_middleware.counters import Counters  # noqa: E402
+import apex_harness.proxy_middleware as mw  # noqa: E402
+from apex_harness.proxy_middleware import responses_api  # noqa: E402
+from apex_harness.proxy_middleware.counters import Counters  # noqa: E402
 
 WEATHER = {
     "type": "function",

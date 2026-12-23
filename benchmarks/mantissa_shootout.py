@@ -28,16 +28,16 @@ import psutil
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from profile_root_cause import MODEL, nvidia, gpu_processes, shared_gpu_mib  # noqa: E402
 
-ROOT = Path(r"D:\project\mipmoe")
+ROOT = Path(r"D:\project\apex")
 MANT = ROOT / "tools/mantissa"
 EXE = MANT / "tools" / "build" / "mantissa.exe"
 # the launcher keeps the engine in tools/mantissa/build; accept either place
 EXE = MANT / "build" / "mantissa.exe" if (MANT / "build" / "mantissa.exe").exists() else EXE
-PACK = Path(os.environ.get("MIPMOE_WORK_DIR", ".mipmoe_work")) / "mantissa_pack"
+PACK = Path(os.environ.get("APEX_WORK_DIR", ".apex_work")) / "mantissa_pack"
 SHARD1 = Path(MODEL)
 SHARD2 = SHARD1.with_name(SHARD1.name.replace("-00001-of-00002", "-00002-of-00002"))
 OUT = ROOT / "benchmarks/results/backend_shootout.json"
-WORK = Path(os.environ.get("MIPMOE_WORK_DIR", ".mipmoe_work")) / "mantissa_bench"
+WORK = Path(os.environ.get("APEX_WORK_DIR", ".apex_work")) / "mantissa_bench"
 PORT = 8088
 CTXS = [65536, 131072, 1048576]
 NEEDLE = "PLATINUM-8842"

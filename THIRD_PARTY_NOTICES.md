@@ -1,6 +1,6 @@
 # Third-party notices
 
-MipMoE is under the MIT licence (see [LICENSE](LICENSE)). It contains code from the project below.
+Apex is under the MIT licence (see [LICENSE](LICENSE)). It contains code from the project below.
 
 ## ggml and llama.cpp
 

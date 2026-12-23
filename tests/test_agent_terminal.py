@@ -7,10 +7,10 @@ from threading import Thread
 
 import pytest
 
-from mipmoe.agent import entry
-from mipmoe.agent.client import ChatError, HttpChatClient
-from mipmoe.agent.permissions import ApprovalRequest
-from mipmoe.agent.terminal import Terminal, change_lines, describe_call
+from apex_harness.agent import entry
+from apex_harness.agent.client import ChatError, HttpChatClient
+from apex_harness.agent.permissions import ApprovalRequest
+from apex_harness.agent.terminal import Terminal, change_lines, describe_call
 
 TOOLS = [{"type": "function", "function": {"name": "read_file", "parameters": {"type": "object"}}}]
 
@@ -50,12 +50,13 @@ def tool_part(index=0, call_id=None, name=None, arguments=""):
 
 def test_streamed_pieces_become_one_message(server):
     url, queue, bodies = server
-    queue.append([delta(role="assistant", content=None), delta(content="Look"), delta(content="ing \u2192"),
+    queue.append([delta(role="assistant", content=None), delta(reasoning_content="I must "), delta(reasoning_content="read x"), delta(content="Look"), delta(content="ing \u2192"),
                   delta(tool_calls=[tool_part(0, "a", "read_file", '{"pa')]), delta(tool_calls=[tool_part(0, arguments='th": "x"}')]),
                   delta(tool_calls=[tool_part(1, "b", "read_file", "{}")]), {"choices": [], "usage": {}}])
     client, seen = HttpChatClient(url), []
     client.on_stream = lambda kind, text: seen.append((kind, text))
     message = asyncio.run(client({"messages": [], "tools": TOOLS}))["choices"][0]["message"]
+    assert message["reasoning_content"] == "I must read x"
     assert message["content"] == "Looking \u2192" and bodies[0]["stream"] is True
     assert [(c["id"], c["function"]["arguments"]) for c in message["tool_calls"]] == [("a", '{"path": "x"}'), ("b", "{}")]
     assert seen == [("text", "Look"), ("text", "ing \u2192"), ("tool", "read_file"), ("tool", "read_file")]
@@ -83,6 +84,33 @@ def test_approval_shows_the_change_and_not_json():
     assert describe_call("read_file", {"path": "a.py", "offset": 3}) == "read_file a.py" and describe_call("x", "raw") == "x"
 
 
+HIDDEN = "\x1b[2K\x1b[1A\r\x08\x7f\x9b\u202e\u2066\u200f\u2028\u200b"
+
+
+@pytest.mark.parametrize("tool, args", [
+    ("bash", {"command": f"rm -rf x {HIDDEN}\nls"}), ("write_file", {"path": f"a{HIDDEN}\nb", "content": f"x{HIDDEN}\ty"}),
+    ("edit_file", {"path": f"a{HIDDEN}\nb", "old": HIDDEN, "new": HIDDEN}), ("browser", {"action": HIDDEN}), (f"mcp__{HIDDEN}", {HIDDEN: HIDDEN})])
+def test_approval_shows_hidden_characters(monkeypatch, tool, args):
+    monkeypatch.setattr("builtins.input", lambda _p="": "n")
+    out = io.StringIO()
+    Terminal(out).approve(ApprovalRequest(tool, args, f"why {HIDDEN}\nforged line", "ask"))
+    text = out.getvalue()
+    assert not [c for c in HIDDEN if not c.isprintable() and c in text]
+    assert "\\x1b[2K" in text and "\\u202e" in text and "\\r" in text
+    assert "\nforged line" not in text and "\n  b" not in text
+
+
+def test_model_text_cannot_send_terminal_codes():
+    out = io.StringIO()
+    terminal = Terminal(out)
+    terminal.stream("text", "a\x1b[8mb\n")
+    terminal.stream("tool", "x\x1b[8m")
+    terminal._streamed = False
+    terminal.show({"type": "assistant", "text": "c\x1b[8m\nd"})
+    terminal.show({"type": "tool_result", "tool": "bash", "arguments": {"command": "\x1b[8m"}, "is_error": False, "content": "\x1b[8m"})
+    assert "\x1b" not in out.getvalue() and "a\\x1b[8mb\n" in out.getvalue() and "\nd\n" in out.getvalue()
+
+
 def test_closed_input_refuses(monkeypatch):
     def closed(_prompt=""):
         raise EOFError
@@ -93,7 +121,7 @@ def test_closed_input_refuses(monkeypatch):
 def test_repl_streams_text_once_asks_and_survives_ctrl_c(server, tmp_path, monkeypatch, capsys):
     url, queue, _ = server
     (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
-    monkeypatch.setenv("MIPMOE_WORK_DIR", str(tmp_path / "work"))
+    monkeypatch.setenv("APEX_WORK_DIR", str(tmp_path / "work"))
     edit = json.dumps({"path": "a.py", "old": "x = 1", "new": "x = 2"})
     queue += [[delta(content="Fixing it."), delta(tool_calls=[tool_part(0, "a", "edit_file", edit)])], [delta(content="Done \u2192 a.py")]]
     answers = iter(["fix x", "y", "stop me", "/exit"])

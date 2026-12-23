@@ -257,7 +257,7 @@ def load_parity_fixture(
     raw = Path(path).read_bytes()
     magic, rows, cols, groups, group_size = struct.unpack("<8sIIII", raw[:24])
     if magic != FIXTURE_MAGIC:
-        raise ValueError("bad MipMoE fixture magic")
+        raise ValueError("bad Apex fixture magic")
     offset = 24
 
     def take(count: int, dtype: str) -> np.ndarray:

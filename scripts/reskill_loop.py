@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_FILE = ROOT / "skills" / "mipmoe-self-heal-eval" / "SKILL.md"
+SKILL_FILE = ROOT / "skills" / "apex-self-heal-eval" / "SKILL.md"
 VERSIONS_DIR = ROOT / "skills" / ".versions"
 REPORT_FILE = ROOT / "eval_outputs" / "eval_report.json"
 PATCH_HEADING = "## Evolved Failure Patches"
@@ -76,7 +76,7 @@ def main() -> int:
         print(f"\n================ ReSkill generation {generation}/{args.generations} ================")
         subprocess.run([sys.executable, args.eval_script], cwd=str(ROOT), check=False)
         if not REPORT_FILE.exists():
-            print("[ReSkill] No eval_report.json produced. Is the MipMoE server on :8080?")
+            print("[ReSkill] No eval_report.json produced. Is the Apex server on :8080?")
             return 1
 
         report = json.loads(REPORT_FILE.read_text(encoding="utf-8"))

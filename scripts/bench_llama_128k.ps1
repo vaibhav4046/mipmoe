@@ -1,6 +1,6 @@
 $py = (Get-Command python).Source
 $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
-$model = 'D:\project\mipmoe\tools\models\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf'
+$model = 'D:\project\apex\tools\models\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf'
 $args = @(
   '-m', $model,
   '--host', '127.0.0.1', '--port', '8083',
@@ -12,6 +12,6 @@ $args = @(
   '--jinja'
 )
 $p = Start-Process -FilePath 'llama-server' -ArgumentList $args -PassThru -WindowStyle Hidden `
-  -RedirectStandardOutput 'D:\project\mipmoe\benchmarks\results\llama_128k_stdout.log' `
-  -RedirectStandardError  'D:\project\mipmoe\benchmarks\results\llama_128k_stderr.log'
+  -RedirectStandardOutput 'D:\project\apex\benchmarks\results\llama_128k_stdout.log' `
+  -RedirectStandardError  'D:\project\apex\benchmarks\results\llama_128k_stderr.log'
 Write-Output "llama-server 128k pid $($p.Id)"

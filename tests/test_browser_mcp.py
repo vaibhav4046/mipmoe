@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from mipmoe.browser import BrowserTool, Element, FakeDriver, FakePage
-from mipmoe.browser import mcp as browser_mcp
-from mipmoe.governance import PolicyStore, ProvenanceLog
+from apex_harness.browser import BrowserTool, Element, FakeDriver, FakePage
+from apex_harness.browser import mcp as browser_mcp
+from apex_harness.governance import PolicyStore, ProvenanceLog
 
-HOME = "http://127.0.0.1:8088/"
+HOME = "http://127.0.0.1:3000/"
 
 
 @pytest.fixture

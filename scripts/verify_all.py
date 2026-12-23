@@ -182,9 +182,9 @@ def main() -> None:
     if not args.skip_e2e:
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT)
-        env["MIPMOE_ACTIVE_MODEL"] = "mock-local-fixture"
-        env["MIPMOE_BACKEND_URL"] = f"http://127.0.0.1:{args.backend_port}"
-        env["MIPMOE_API_URL"] = f"http://127.0.0.1:{args.port}/v1/chat/completions"
+        env["APEX_ACTIVE_MODEL"] = "mock-local-fixture"
+        env["APEX_BACKEND_URL"] = f"http://127.0.0.1:{args.backend_port}"
+        env["APEX_API_URL"] = f"http://127.0.0.1:{args.port}/v1/chat/completions"
 
         mock = subprocess.Popen(
             [

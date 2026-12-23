@@ -7,7 +7,7 @@ echo "START $(date)"
   --pack /root/qwen4-pack/pack-iq2 \
   --native /root/qwen4-trunk40.gguf \
   --native-dense-gguf /root/qwen4-trunk40.gguf \
-  --ple-gguf /mnt/d/project/mipmoe/tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf \
+  --ple-gguf /mnt/d/project/apex_harness/tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf \
   --ple-inflight 512 \
   --expert-cache auto \
   --prefill auto \

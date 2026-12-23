@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a reproducible bug, crash, OOM, or numerical mismatch in MipMoE
+about: Report a reproducible bug, crash, OOM, or numerical mismatch in Apex
 title: "[bug] "
 labels: ["bug"]
 assignees: []

@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from mipmoe import cli  # noqa: E402
-from mipmoe.context_pager import edit_verify, ledger, pager, prefix_cache, symbols  # noqa: E402
+from apex_harness import cli  # noqa: E402
+from apex_harness.context_pager import edit_verify, ledger, pager, prefix_cache, symbols  # noqa: E402
 
 PYTHON_SOURCE = """\
 MAX_TOKENS = 1024
@@ -225,7 +225,7 @@ def test_selection_is_deterministic_within_budget(tmp_path: Path) -> None:
 
 
 def test_ledger_append_and_parse_roundtrip(tmp_path: Path) -> None:
-    path = tmp_path / ".mipmoe" / "memory_ledger.md"
+    path = tmp_path / ".apex" / "memory_ledger.md"
     appended = [
         ledger.append_entry(path, "invariants", "output must stay ASCII", timestamp="2026-01-01T00:00:00Z"),
         ledger.append_entry(path, "gotchas", "mtime granularity on Windows", timestamp="2026-01-02T00:00:00Z"),

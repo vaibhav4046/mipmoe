@@ -8,10 +8,10 @@ from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 
-from mipmoe import tokenomics
-from mipmoe.tokenomics import collector, pricing, system
-from mipmoe.tokenomics.middleware import parse_usage
-from mipmoe.tokenomics.tracker import Tracker, usage_tokens
+from apex_harness import tokenomics
+from apex_harness.tokenomics import collector, pricing, system
+from apex_harness.tokenomics.middleware import parse_usage
+from apex_harness.tokenomics.tracker import Tracker, usage_tokens
 
 
 class Clock:
@@ -133,10 +133,11 @@ def test_prefix_cache_hit_pct_is_none_until_upstream_reports() -> None:
                                                             "total_prompt_tokens": 100}}) == 25.0
 
 
-def test_active_bytes_per_token_is_labelled_estimate(tmp_path: Path) -> None:
+def test_active_bytes_per_token_is_labelled_estimate(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("apex_harness.registry.is_local", lambda variant, models_dir: True)
     reg = tmp_path / "r.json"
     reg.write_text(json.dumps({"models": [{"id": "m", "name": "Foo-30B-A3B", "active_params_b": 3.0,
-                                           "variants": [{"local": True, "size_bytes": 3_000_000_000}]}]}))
+                                           "variants": [{"size_bytes": 3_000_000_000}]}]}))
     got = collector.active_bytes_per_token(reg)
     assert got["value"] == 300_000_000 and got["model"] == "m" and "estimate" in got["basis"]
     assert collector.active_bytes_per_token(tmp_path / "missing.json")["value"] is None
@@ -148,7 +149,7 @@ def test_price_estimate_is_labelled_and_configurable(tmp_path: Path, monkeypatch
     table = tmp_path / "p.json"
     table.write_text(json.dumps({"name": "mine", "usd_per_million_input_tokens": 1,
                                  "usd_per_million_output_tokens": 2}))
-    monkeypatch.setenv("MIPMOE_PRICE_TABLE", str(table))
+    monkeypatch.setenv("APEX_PRICE_TABLE", str(table))
     assert pricing.estimate_saved_usd(1_000_000, 1_000_000)["estimated_usd"] == 3.0
     table.write_text("{broken")
     assert pricing.load_table()["name"] == "placeholder-example"
@@ -158,10 +159,10 @@ def test_collect_and_endpoint_shape(monkeypatch) -> None:
     monkeypatch.setattr(system, "gpu", lambda: {"vram_used_mib": 100.0, "vram_total_mib": 400.0,
                                                 "gpu_temp_c": 50.0, "source": "nvidia-smi"})
     monkeypatch.setattr(system, "shared_gpu_spill_mib", lambda: None)
-    import mipmoe.server.app as api
+    import apex_harness.server.app as api
 
     body = TestClient(api.app).get("/metrics/tokenomics").json()
-    assert body["schema"] == "mipmoe.tokenomics.v1"
+    assert body["schema"] == "apex_harness.tokenomics.v1"
     assert body["gpu"]["vram_used_pct"] == 25.0 and body["gpu"]["shared_gpu_spill_mib"] is None
     assert body["estimated_cloud_savings"]["label"].startswith("ESTIMATE ONLY")
     for key in ("single_stream_tok_s", "swarm_aggregate_tok_s", "ttft_s", "prefix_cache_hit_pct",

@@ -97,7 +97,7 @@ int main(int argc, char ** argv) {
     tier_arena host;
     tier_arena nvme;
     CHECK(host.open_host(placement_tier::host, pl.used.host));
-    CHECK(nvme.open_file(placement_tier::nvme, pl.used.nvme, ".mipmoe_work\\model_store_test.sparse"));
+    CHECK(nvme.open_file(placement_tier::nvme, pl.used.nvme, ".apex_work\\model_store_test.sparse"));
 
     // a sample that keeps the run short: 1 KiB to 32 MiB, every 50th
     std::vector<size_t> sel;

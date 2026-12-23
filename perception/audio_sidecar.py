@@ -68,10 +68,10 @@ def _segments_from_faster_whisper(audio_path: str, model_size: str, language: st
 
 def _segments_from_cli(audio_path: str, cli: str, model_size: str) -> list[dict]:
     """Minimal whisper.cpp JSON-lines fallback: expects `--output-json` support."""
-    model_path = os.environ.get("MIPMOE_WHISPER_CPP_MODEL", "")
+    model_path = os.environ.get("APEX_WHISPER_CPP_MODEL", "")
     if not model_path:
         raise RuntimeError(
-            "whisper.cpp CLI found but MIPMOE_WHISPER_CPP_MODEL is not set; "
+            "whisper.cpp CLI found but APEX_WHISPER_CPP_MODEL is not set; "
             "set it to a ggml model path or use faster-whisper."
         )
     result = subprocess.run(

@@ -9,9 +9,9 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from mipmoe import governance as gov
-from mipmoe.governance import cli as gov_cli
-from mipmoe.governance.middleware import declared_tools
+from apex_harness import governance as gov
+from apex_harness.governance import cli as gov_cli
+from apex_harness.governance.middleware import declared_tools
 
 SAFE = ["read", "search", "bench", "draft"]
 
@@ -24,9 +24,9 @@ def manifest(**over) -> gov.Manifest:
 
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch) -> gov.PolicyStore:
-    monkeypatch.setenv("MIPMOE_GOVERNANCE_DIR", str(tmp_path))
-    monkeypatch.delenv("MIPMOE_GOVERNANCE", raising=False)
-    monkeypatch.delenv("MIPMOE_GOVERNANCE_VERBOSE", raising=False)
+    monkeypatch.setenv("APEX_GOVERNANCE_DIR", str(tmp_path))
+    monkeypatch.delenv("APEX_GOVERNANCE", raising=False)
+    monkeypatch.delenv("APEX_GOVERNANCE_VERBOSE", raising=False)
     st = gov.PolicyStore(tmp_path)
     st.save(manifest())
     return st
@@ -172,12 +172,12 @@ def test_enforce_denies_unknown_agent_and_high_risk(store: gov.PolicyStore) -> N
 
 
 def test_enforce_audit_logs_but_never_blocks(store: gov.PolicyStore, monkeypatch) -> None:
-    monkeypatch.setenv("MIPMOE_GOVERNANCE", "audit")
+    monkeypatch.setenv("APEX_GOVERNANCE", "audit")
     assert not gov.enforce("a1", "spend", store=store).allowed
 
 
 def test_auto_mode_passes_anonymous_when_nothing_configured(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("MIPMOE_GOVERNANCE_DIR", str(tmp_path))
+    monkeypatch.setenv("APEX_GOVERNANCE_DIR", str(tmp_path))
     assert gov.enforce(None, "draft", store=gov.PolicyStore(tmp_path)).allowed
     assert not (tmp_path / "provenance.jsonl").exists()
 
@@ -207,7 +207,7 @@ def _gateway(store: gov.PolicyStore) -> TestClient:
     return TestClient(app)
 
 
-AGENT = {"X-MipMoE-Agent-Id": "a1"}
+AGENT = {"X-Apex-Agent-Id": "a1"}
 PROTOCOL_PATHS = ["/v1/chat/completions", "/v1/messages", "/v1/responses", "/api/chat", "/api/generate"]
 
 
@@ -215,9 +215,9 @@ PROTOCOL_PATHS = ["/v1/chat/completions", "/v1/messages", "/v1/responses", "/api
 def test_each_protocol_allows_a_manifest_agent_and_blocks_others(store: gov.PolicyStore, path: str) -> None:
     client = _gateway(store)
     assert client.post(path, json={"x": 1}, headers=AGENT).status_code == 200
-    denied = client.post(path, json={"x": 1}, headers={"X-MipMoE-Agent-Id": "ghost"})
+    denied = client.post(path, json={"x": 1}, headers={"X-Apex-Agent-Id": "ghost"})
     assert denied.status_code == 403
-    assert denied.json()["error"]["type"] == "mipmoe_policy_denied"
+    assert denied.json()["error"]["type"] == "apex_policy_denied"
 
 
 def test_read_routes_and_unknown_governed_routes(store: gov.PolicyStore) -> None:
@@ -230,9 +230,9 @@ def test_read_routes_and_unknown_governed_routes(store: gov.PolicyStore) -> None
 
 def test_declared_action_header_cannot_escalate(store: gov.PolicyStore) -> None:
     client = _gateway(store)
-    ok = client.post("/v1/chat/completions", json={}, headers={**AGENT, "X-MipMoE-Action": "search"})
+    ok = client.post("/v1/chat/completions", json={}, headers={**AGENT, "X-Apex-Action": "search"})
     assert ok.status_code == 200
-    bad = client.post("/v1/chat/completions", json={}, headers={**AGENT, "X-MipMoE-Action": "spend"})
+    bad = client.post("/v1/chat/completions", json={}, headers={**AGENT, "X-Apex-Action": "spend"})
     assert bad.status_code == 403
 
 
@@ -247,9 +247,9 @@ def test_declared_risky_tool_is_blocked_and_safe_tool_passes(store: gov.PolicySt
 
 def test_user_mismatch_is_denied(store: gov.PolicyStore) -> None:
     client = _gateway(store)
-    resp = client.post("/api/chat", json={}, headers={**AGENT, "X-MipMoE-User-Id": "someone-else"})
+    resp = client.post("/api/chat", json={}, headers={**AGENT, "X-Apex-User-Id": "someone-else"})
     assert resp.status_code == 403
-    assert client.post("/api/chat", json={}, headers={**AGENT, "X-MipMoE-User-Id": "u1"}).status_code == 200
+    assert client.post("/api/chat", json={}, headers={**AGENT, "X-Apex-User-Id": "u1"}).status_code == 200
 
 
 def test_middleware_logs_hash_not_body_and_body_still_reaches_handler(store: gov.PolicyStore) -> None:
@@ -267,17 +267,17 @@ def test_middleware_logs_hash_not_body_and_body_still_reaches_handler(store: gov
 
 
 def test_real_gateway_app_is_governed(store: gov.PolicyStore, monkeypatch) -> None:
-    monkeypatch.setenv("MIPMOE_BACKEND_HOLD_S", "0")
-    import mipmoe.server.app as api
+    monkeypatch.setenv("APEX_BACKEND_HOLD_S", "0")
+    import apex_harness.server.app as api
 
     client = TestClient(api.app)
     body = {"model": "m", "messages": [{"role": "user", "content": "hi"}]}
-    assert client.post("/v1/chat/completions", json=body, headers={"X-MipMoE-Agent-Id": "ghost"}).status_code == 403
+    assert client.post("/v1/chat/completions", json=body, headers={"X-Apex-Agent-Id": "ghost"}).status_code == 403
     assert client.post("/v1/messages", json={**body, "max_tokens": 1},
-                       headers={"X-MipMoE-Agent-Id": "ghost"}).status_code == 403
-    assert client.post("/api/chat", json=body, headers={"X-MipMoE-Agent-Id": "ghost"}).status_code == 403
+                       headers={"X-Apex-Agent-Id": "ghost"}).status_code == 403
+    assert client.post("/api/chat", json=body, headers={"X-Apex-Agent-Id": "ghost"}).status_code == 403
     assert client.post("/v1/responses", json={"model": "m", "input": "hi"},
-                       headers={"X-MipMoE-Agent-Id": "ghost"}).status_code == 403
+                       headers={"X-Apex-Agent-Id": "ghost"}).status_code == 403
     allowed = client.post("/v1/chat/completions", json=body, headers=AGENT)
     assert allowed.status_code != 403  # reached the gateway (503: no backend in tests)
 
@@ -337,14 +337,14 @@ def test_cli_register_policy_verify_certify(tmp_path: Path, capsys) -> None:
 
 
 def test_guard_mcp_call_maps_tools_to_actions_and_denies_unknown(store: gov.PolicyStore, monkeypatch) -> None:
-    monkeypatch.setenv("MIPMOE_AGENT_ID", "a1")
-    assert gov.guard_mcp_call("mipmoe_pager_1m_query", {"q": "x"}).action == "search"
-    assert gov.guard_mcp_call("mipmoe_code_verify").action == "bench"
+    monkeypatch.setenv("APEX_AGENT_ID", "a1")
+    assert gov.guard_mcp_call("apex_pager_1m_query", {"q": "x"}).action == "search"
+    assert gov.guard_mcp_call("apex_code_verify").action == "bench"
     with pytest.raises(gov.PolicyDenied):
-        gov.guard_mcp_call("mipmoe_delete_everything")  # unlisted tool = unknown action
-    monkeypatch.setenv("MIPMOE_AGENT_ID", "ghost")
+        gov.guard_mcp_call("apex_delete_everything")  # unlisted tool = unknown action
+    monkeypatch.setenv("APEX_AGENT_ID", "ghost")
     with pytest.raises(gov.PolicyDenied):
-        gov.guard_mcp_call("mipmoe_model_status")
+        gov.guard_mcp_call("apex_model_status")
     assert gov.verify_chain(store.root / "provenance.jsonl")["ok"]
-    assert "mipmoe_pager_1m_query" in (store.root / "provenance.jsonl").read_text(encoding="utf-8")
+    assert "apex_pager_1m_query" in (store.root / "provenance.jsonl").read_text(encoding="utf-8")
     assert '"q"' not in (store.root / "provenance.jsonl").read_text(encoding="utf-8")  # args hashed, not stored

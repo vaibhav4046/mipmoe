@@ -82,7 +82,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument(
         "--quantize-bin",
-        default=r"D:\project\mipmoe\tools\llama\llama-quantize.exe",
+        default=r"D:\project\apex\tools\llama\llama-quantize.exe",
     )
     args = ap.parse_args()
 

@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 import tomllib
 
-from mipmoe import connectors
-from mipmoe.connectors import apps as app_table
-from mipmoe.connectors import textedit
+from apex_harness import connectors
+from apex_harness.connectors import apps as app_table
+from apex_harness.connectors import textedit
 
 SEEDS = {
     "json": '{\n  "theme": "dark",\n  "keep": {"a": [1, 2]},\r\n  "tail": true}',  # mixed EOL, no final newline
@@ -55,7 +55,7 @@ def fake_home(tmp_path: Path, monkeypatch) -> Path:
     """A temp HOME; the process env points at it so a leak to the real home is visible."""
     home = tmp_path / "home"
     home.mkdir()
-    for name in ("HOME", "USERPROFILE", "MIPMOE_HOME"):
+    for name in ("HOME", "USERPROFILE", "APEX_HOME"):
         monkeypatch.setenv(name, str(home))
     for name in ("CODEX_HOME", "HERMES_HOME", "CLAUDE_CONFIG_DIR", "OPENCLAW_CONFIG_PATH", "CLINE_DIR",
                  "PI_CODING_AGENT_DIR", "XDG_CONFIG_HOME"):
@@ -86,8 +86,8 @@ def test_connect_then_restore_is_byte_exact_for_the_whole_tree(tmp_path: Path, a
             assert not edit["path"].exists()
     if len(seeded) == 1 or not seeded:
         after = _tree(home)
-        assert {k: v for k, v in after.items() if ".mipmoe" not in k} == {k: v for k, v in before.items()
-                                                                          if ".mipmoe" not in k}
+        assert {k: v for k, v in after.items() if ".apex" not in k} == {k: v for k, v in before.items()
+                                                                          if ".apex" not in k}
 
 
 @pytest.mark.parametrize(("app", "mode"), FILE_MODES)
@@ -119,7 +119,7 @@ def test_nothing_outside_the_temp_home_is_written(fake_home: Path) -> None:
                                              ".cursor/mcp.json", ".openclaw/openclaw.json")]
     before = _signature(watched)
     for app, mode in FILE_MODES:
-        connectors.connect_app(app, mode)  # no home=: resolves through MIPMOE_HOME
+        connectors.connect_app(app, mode)  # no home=: resolves through APEX_HOME
     written = {p for p in fake_home.rglob("*") if p.is_file()}
     assert written and all(p.is_relative_to(fake_home) for p in written)
     assert _signature(watched) == before  # the real home was not touched
@@ -143,7 +143,7 @@ def test_legacy_ids_round_trip_byte_exact(fake_home: Path, target: str) -> None:
 def test_codex_points_the_responses_wire_api_at_the_gateway(tmp_path: Path) -> None:
     connectors.connect_app("codex", "profile", tmp_path)
     config = tomllib.loads((tmp_path / ".codex" / "config.toml").read_text(encoding="utf-8"))
-    provider = config["model_providers"]["mipmoe"]
+    provider = config["model_providers"]["apex"]
     assert provider["wire_api"] == "responses" and provider["base_url"] == "http://127.0.0.1:8081/v1"
     assert provider["base_url"].startswith("http://127.0.0.1")  # codex requests <base_url>/responses
     assert connectors.probe("codex", "profile", http=lambda *a: (200, b'{"object": "response"}'))["url"].endswith(
@@ -175,7 +175,7 @@ def test_claude_code_default_is_the_inverted_mcp_and_never_touches_credentials(t
     written = {p.name for p in tmp_path.rglob("*") if p.is_file()}
     assert ".claude.json" in written and ".credentials.json" not in written
     doc = json.loads((tmp_path / ".claude.json").read_text(encoding="utf-8"))
-    assert doc["mcpServers"]["mipmoe"]["args"] == ["mcp-server"]
+    assert doc["mcpServers"]["apex"]["args"] == ["mcp-server"]
     assert "ANTHROPIC_AUTH_TOKEN" not in json.dumps(doc)
 
 

@@ -15,9 +15,9 @@ import time
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
-app = FastAPI(title="MipMoE Mock Backend (test fixture)", version="1.0.0")
-MODEL_ID = os.environ.get("MIPMOE_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
-THINK_S = float(os.environ.get("MIPMOE_MOCK_THINK_S", "0.02"))
+app = FastAPI(title="Apex Mock Backend (test fixture)", version="1.0.0")
+MODEL_ID = os.environ.get("APEX_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
+THINK_S = float(os.environ.get("APEX_MOCK_THINK_S", "0.02"))
 
 APPLE_HTML = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -252,7 +252,7 @@ async def health() -> JSONResponse:
 @app.get("/v1/models")
 async def models() -> JSONResponse:
     return JSONResponse(
-        {"object": "list", "data": [{"id": MODEL_ID, "object": "model", "owned_by": "mipmoe-mock"}]}
+        {"object": "list", "data": [{"id": MODEL_ID, "object": "model", "owned_by": "apex-mock"}]}
     )
 
 

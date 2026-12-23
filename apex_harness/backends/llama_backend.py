@@ -1,0 +1,75 @@
+"""llama.cpp backend: the verified fallback and 1M-needle baseline.
+
+Flags confirmed in tools/llama_src/build/bin/llama-server.exe --help: -m, --host,
+--port, -c, -t, --cache-type-k, --cache-type-v, --cpu-moe, --moe-cache-mib,
+--moe-cache-cpu-share, -b, -ub, --flash-attn, -np, -nkvo.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from apex_harness import engine_release
+from apex_harness.backends.base import ROOT, Backend, Capabilities, LaunchCommand, find_binary
+
+KV_TYPES = ("f32", "f16", "bf16", "f8_e4m3", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1")
+
+
+class LlamaBackend(Backend):
+    name = "llama"
+    verified = True
+    launch_real = True
+    capabilities = Capabilities(
+        openai_http=True, max_parallel=None, kv_quant=KV_TYPES, health_path="/health",
+        slot_erase_api=True,
+        notes="-np N server slots share the -c context; GET /slots and "
+              "POST /slots/{id}?action=erase are in tools/server/README.md")
+
+    def __init__(self) -> None:
+        super().__init__(find_binary(
+            [str(ROOT / "tools/llama_src/build/bin/llama-server.exe"), str(ROOT / "tools/llama_src/build/bin/llama-server"),
+             *map(str, filter(None, [engine_release.installed_binary()]))],
+            ["llama-server"], env_var="APEX_LLAMA_BIN"))
+
+    def launch_command(self, model: str, ctx: int, port: int, **opts: object) -> LaunchCommand:
+        self._require()
+        kv = str(opts.get("kv", "q4_0"))
+        if kv not in KV_TYPES:
+            raise ValueError(f"llama: --cache-type-k accepts {', '.join(KV_TYPES)}, not {kv}")
+        resident = opts.get("resident_cpu_moe_layers")
+        if resident is not None:
+            return self._resident_command(model, ctx, port, kv, int(resident), opts)
+        return LaunchCommand([
+            self.binary, "-m", model, "--host", "127.0.0.1", "--port", str(port),
+            "-c", str(ctx), "-t", str(opts.get("threads", 8)),
+            "--cache-type-k", kv, "--cache-type-v", kv,
+            "--cpu-moe", "--moe-cache-mib", "128", "--moe-cache-cpu-share", "0.9",
+            "-b", "256", "-ub", "128", "--flash-attn", "on",
+            "-np", str(opts.get("slots", 1)), "-nkvo",
+        ], env=engine_release.library_env(self.binary))
+
+    def _resident_command(self, model: str, ctx: int, port: int, kv: str, cpu_moe_layers: int, opts: dict) -> LaunchCommand:
+        """Experts live in VRAM except the first cpu_moe_layers. Repeated text is drafted 48-64 tokens at a time from
+        the context, or, with opts["drafter"], new text is drafted 4 tokens at a time by a DFlash2 model.
+
+        MIPMOE_NGRAM_RS=1 (our patch in tools/llama_src/common/common.h) gives n-gram drafts a rollback budget, so a
+        round neither checkpoints the recurrent state nor re-decodes kept tokens. An unpatched build ignores it.
+        ngram_rollback=False leaves it off: the budget holds 64 copies of the recurrent state, about 3 GiB for Mamba-2.
+        """
+        slots = int(opts.get("slots", 1))
+        drafter = opts.get("drafter")
+        if drafter and not Path(str(drafter)).is_file():
+            raise ValueError(f"llama: drafter {drafter} not found; README.md says how to download and convert it")
+        # 4 beat 3, 5 and 7 on this host: longer drafts touch more experts that sit in host RAM
+        spec = (["-md", str(drafter), "-ngld", "99", "--spec-type", "draft-dflash2", "--spec-draft-n-max", "4"]
+                if drafter else ["--spec-type", "ngram-mod"])
+        return LaunchCommand([
+            self.binary, "-m", model, "--host", "127.0.0.1", "--port", str(port),
+            "-c", str(ctx * slots), "-np", str(slots), "-t", str(opts.get("threads", 8)),
+            "-ngl", "99", "-ncmoe", str(cpu_moe_layers), "-fit", "off", "-fa", "on",
+            "--load-mode", "mmap", "--lazy-mode", "on", "-ot", "per_layer_token_embd=CPU,token_embd=CPU",
+            "--cache-type-k", kv, "--cache-type-v", kv, "-b", "1024", "-ub", "256", "--jinja",
+            *spec, "-cram", "0", *(["-nkvo"] if opts.get("kv_in_host") else []),
+        ], env={**({"MIPMOE_NGRAM_RS": "1"} if opts.get("ngram_rollback", True) else {}), **engine_release.library_env(self.binary)})
+
+    def install_hint(self) -> str:
+        return f"llama: get the engine with `apex setup`, or build it with scripts/build_llama_src.bat, or .sh on Linux ({ROOT / 'tools/llama_src'})"

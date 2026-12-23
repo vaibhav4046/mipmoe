@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T03:48:07",
+  "generated_at": "2026-12-22T17:10:59",
   "source": "MEASURED on real Qwen4-35B-A3B layer-0 experts (no synthetic weights)",
   "prompts": 8,
   "culling": [
@@ -13,71 +13,71 @@
     {
       "keep_ratio": 0.7,
       "importance": "naive",
-      "output_cosine_median": 0.99483,
-      "output_cosine_min": 0.99387,
+      "output_cosine_median": 0.99668,
+      "output_cosine_min": 0.99626,
       "active_byte_factor": 0.8
     },
     {
       "keep_ratio": 0.7,
       "importance": "coupled",
-      "output_cosine_median": 0.9949,
-      "output_cosine_min": 0.9936,
+      "output_cosine_median": 0.99672,
+      "output_cosine_min": 0.99639,
       "active_byte_factor": 0.8
     },
     {
       "keep_ratio": 0.6,
       "importance": "naive",
-      "output_cosine_median": 0.98842,
-      "output_cosine_min": 0.98565,
+      "output_cosine_median": 0.99218,
+      "output_cosine_min": 0.99139,
       "active_byte_factor": 0.7333
     },
     {
       "keep_ratio": 0.6,
       "importance": "coupled",
-      "output_cosine_median": 0.9883,
-      "output_cosine_min": 0.98551,
+      "output_cosine_median": 0.99227,
+      "output_cosine_min": 0.99148,
       "active_byte_factor": 0.7333
     },
     {
       "keep_ratio": 0.5,
       "importance": "naive",
-      "output_cosine_median": 0.97773,
-      "output_cosine_min": 0.97218,
+      "output_cosine_median": 0.98549,
+      "output_cosine_min": 0.98334,
       "active_byte_factor": 0.6667
     },
     {
       "keep_ratio": 0.5,
       "importance": "coupled",
-      "output_cosine_median": 0.97815,
-      "output_cosine_min": 0.97127,
+      "output_cosine_median": 0.98592,
+      "output_cosine_min": 0.98334,
       "active_byte_factor": 0.6667
     },
     {
       "keep_ratio": 0.4,
       "importance": "naive",
-      "output_cosine_median": 0.96238,
-      "output_cosine_min": 0.95297,
+      "output_cosine_median": 0.97325,
+      "output_cosine_min": 0.97043,
       "active_byte_factor": 0.6
     },
     {
       "keep_ratio": 0.4,
       "importance": "coupled",
-      "output_cosine_median": 0.96173,
-      "output_cosine_min": 0.95354,
+      "output_cosine_median": 0.97324,
+      "output_cosine_min": 0.97121,
       "active_byte_factor": 0.6
     },
     {
       "keep_ratio": 0.3,
       "importance": "naive",
-      "output_cosine_median": 0.94131,
-      "output_cosine_min": 0.93069,
+      "output_cosine_median": 0.95254,
+      "output_cosine_min": 0.94769,
       "active_byte_factor": 0.5333
     },
     {
       "keep_ratio": 0.3,
       "importance": "coupled",
-      "output_cosine_median": 0.94311,
-      "output_cosine_min": 0.9295,
+      "output_cosine_median": 0.95359,
+      "output_cosine_min": 0.94763,
       "active_byte_factor": 0.5333
     }
   ],
@@ -90,20 +90,20 @@
     },
     {
       "k_eff": 6,
-      "output_cosine_median": 0.87608,
-      "output_cosine_min": 0.68602,
+      "output_cosine_median": 0.90346,
+      "output_cosine_min": 0.87403,
       "active_byte_factor": 0.75
     },
     {
       "k_eff": 5,
-      "output_cosine_median": 0.75416,
-      "output_cosine_min": 0.65147,
+      "output_cosine_median": 0.84836,
+      "output_cosine_min": 0.82065,
       "active_byte_factor": 0.625
     },
     {
       "k_eff": 4,
-      "output_cosine_median": 0.68984,
-      "output_cosine_min": 0.48273,
+      "output_cosine_median": 0.76843,
+      "output_cosine_min": 0.73263,
       "active_byte_factor": 0.5
     }
   ],

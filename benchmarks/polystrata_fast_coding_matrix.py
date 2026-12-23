@@ -33,11 +33,11 @@ import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mipmoe.daemon.probes import read_gpu, read_sample  # noqa: E402
-from mipmoe.swarm import SwarmScheduler  # noqa: E402
+from apex_harness.daemon.probes import read_gpu, read_sample  # noqa: E402
+from apex_harness.swarm import SwarmScheduler  # noqa: E402
 
 RESULTS = ROOT / "benchmarks" / "results"
-WORK = Path(os.environ.get("MIPMOE_WORK_DIR", ROOT / ".mipmoe_work"))
+WORK = Path(os.environ.get("APEX_WORK_DIR", ROOT / ".apex_work"))
 MODEL = ROOT / "tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
 POLY = ROOT / "tools/polystrata"
 SERVER = POLY / "terminal/serve/server.py"
@@ -64,13 +64,13 @@ def _json(path: str, timeout: float = 5.0) -> dict:
 
 
 def server_python() -> str:
-    """A Python that has the PolyStrata server's requirements (jinja2 ...); MIPMOE_SERVER_PYTHON overrides."""
-    override = os.environ.get("MIPMOE_SERVER_PYTHON")
+    """A Python that has the PolyStrata server's requirements (jinja2 ...); APEX_SERVER_PYTHON overrides."""
+    override = os.environ.get("APEX_SERVER_PYTHON")
     for cand in (override, sys.executable, shutil.which("python"), shutil.which("python3")):
         if cand and subprocess.run([cand, "-c", "import jinja2"], capture_output=True, check=False).returncode == 0:
             return cand
     raise RuntimeError("no Python with the PolyStrata server requirements (pip install -r "
-                       "tools/polystrata/terminal/requirements.txt); set MIPMOE_SERVER_PYTHON")
+                       "tools/polystrata/terminal/requirements.txt); set APEX_SERVER_PYTHON")
 
 
 def host_snapshot() -> dict:
@@ -90,11 +90,11 @@ def gate(min_avail_mib: float) -> str | None:
 
 
 def write_config(ctx: int) -> Path:
-    tok_src = Path(os.environ.get("MIPMOE_POLY_TOKENIZER", str(Path(os.environ.get("MIPMOE_WORK_DIR", ".mipmoe_work")) / "polystrata_tok" / "tokenizer")))
+    tok_src = Path(os.environ.get("APEX_POLY_TOKENIZER", str(Path(os.environ.get("APEX_WORK_DIR", ".apex_work")) / "polystrata_tok" / "tokenizer")))
     tok = WORK / "polystrata_tok" / "tokenizer"
     if not tok.exists():
         if not tok_src.exists():
-            raise FileNotFoundError(f"tokenizer dir not found: set MIPMOE_POLY_TOKENIZER ({tok_src})")
+            raise FileNotFoundError(f"tokenizer dir not found: set APEX_POLY_TOKENIZER ({tok_src})")
         shutil.copytree(tok_src, tok)
     profile = WORK / "polystrata_expert_profile_qwen4.txt"
     if not profile.exists():
@@ -244,7 +244,7 @@ def main() -> int:
     ap.add_argument("--max-tokens", type=int, default=64)
     ap.add_argument("--min-avail-mib", type=float, default=SOFT_FLOOR_MIB)
     ap.add_argument("--write-config-only", action="store_true",
-                    help="write the run configs to $MIPMOE_WORK_DIR (what `mipmoe serve --mode fast-coding` reads) and exit")
+                    help="write the run configs to $APEX_WORK_DIR (what `apex serve --mode fast-coding` reads) and exit")
     args = ap.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     if args.write_config_only:

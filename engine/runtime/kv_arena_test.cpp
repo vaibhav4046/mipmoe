@@ -47,7 +47,7 @@ int main() {
     CHECK(kv_bytes == 5760ull*MiB);
 
     tier_arena nvme;
-    CHECK(nvme.open_file(placement_tier::nvme, kv_bytes, ".mipmoe_work\\kv_arena_test.sparse"));
+    CHECK(nvme.open_file(placement_tier::nvme, kv_bytes, ".apex_work\\kv_arena_test.sparse"));
 
     // fill a block of rows with a per-row pattern and remember the expected hash
     const int32_t n_pos = 4096;

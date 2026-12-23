@@ -22,11 +22,11 @@ jobs:
       - name: Path hygiene (no personal paths in tracked files)
         shell: bash
         run: |
-          if git grep -nE "C:[\\/]+Users[\\/]+lalwa|D:[\\/]+tmp[\\/]+opencode"; then
+          if git grep -nE "C:[\\/]+Users[\\/]+[A-Za-z0-9._-]{3,}|D:[\\/]+tmp[\\/]+opencode"; then
             echo "personal path found in tracked files"; exit 1
           fi
       - name: Lint (correctness rules)
-        run: python -m ruff check mipmoe meta_harness tests
+        run: python -m ruff check apex_harness meta_harness tests
       - name: Registry schema
         run: python -m pytest tests/test_registry.py -q
       - name: Connector backup and byte-exact restore round trip

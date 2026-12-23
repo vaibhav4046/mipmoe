@@ -3321,6 +3321,2057 @@
     "spillover_detected": true,
     "spillover_reason": "Dedicated VRAM 5989.0 MiB > 5734.4 MiB"
    }
+  },
+  {
+   "at": "2026-12-22T17:26:29",
+   "label": "cascade3-q2-ncmoe30",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "30"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 42.72,
+    "code_log": 42.94,
+    "prose_dns": 41.69,
+    "math": 42.32
+   },
+   "decode_tok_s_median": 40.730000000000004,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 24.45,
+   "same_text_as": null,
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 33.45,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 29.8,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nclass LRUCache:\n    class Node:\n        def __init__(self, key, value):\n            self.key = key\n            self.value = value\n            self.prev = None\n            self.next = None\n\n    def __init__(self):\n        self.cache = {}\n        self.head = None  # Pointer to the most recently used item\n        self.tail = None  # Pointer to the least recently used item\n\n    def _remove_node(self, node):\n        \"\"\"Helper to remove a node from the linked list.\"\"\"\n        if node.prev:\n            node.prev.next = node.next\n        if node.next:\n            node.next.prev = node.prev\n\n    def get(self, key):\n        if key in self.cache:\n            node = self.cache[key]\n            \n            # Move the accessed node to the front (most recent)\n            if node.prev:\n                node.prev.next = node.next\n            if node"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 41.49,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.0,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple, Dict\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    Assumes CSV format: id, customer, amount\n    \"\"\"\n    # Dictionary to store totals: {customer_name: total_amount}\n    customer_totals: Dict[str, float] = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.reader(file)\n            \n            # Skip the header row\n            next(reader) \n            \n            for row in reader:\n                if len(row) < 3:\n                    continue # Skip malformed rows\n                \n                # Convert amount to float and add to the customer total\n                try:\n                    amount = float(row[2])\n                    customer_totals[row[1]] += amount\n                except ValueError:\n                    continue #"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 41.1,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.2,
+     "text": "When a TCP connection experiences packet loss, it is almost always because the receiver (the server) dropped the packet or the network path failed to deliver it. TCP handles this using a mechanism called **Selective Retransmission**.\n\nHere is how a new engineer should understand the reaction to packet loss.\n\n### 1. The Trigger: The Missing Acknowledgment\nTCP relies on a strict handshake: the sender sends a packet, and the receiver sends an acknowledgment (ACK) back. \n\nIf the receiver never sends an ACK for a specific packet, the sender assumes that the packet was lost. This is the primary trigger for congestion control. The sender doesn't guess; it knows with certainty that a packet is missing because the protocol requires a response for every single piece of data sent.\n\n### 2. The Reaction: Selective Retransmission\nWhen a packet is lost, the sender does not simply \"retry\" the whole connection. Instead, it uses **Selective Retransmission**. \n\nThe sender identifies exactly which packet was lost and sends a new copy of *only* that packet. This is highly efficient because it avoids resending data that was successfully delivered.\n\n### 3. The Feedback Loop: Backoff and Jitter\nOnce a"
+    },
+    "math": {
+     "tokens": 236,
+     "decode_tok_s": 40.36,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.7,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate ($R$):** 12 litres/min (in) - 5 litres/min (out) = **7 litres/min**\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 2. Determine the Missing Volume\nFirst, we need to find out how much more water is needed to reach the capacity of 350 litres.\n$$Missing\\ Volume = 350 - 70 = 280\\text{ litres}$$\n\n### 3. Calculate the Time\nUsing the net fill rate, we divide the missing volume by the rate to find the time in minutes.\n$$\\text{Time} = \\frac{\\text{Missing Volume}}{\\text{Net Rate}}$$\n$$\\text{Time} = \\frac{280}{7} = 40\\text{ minutes}$$\n\n### 4. Final Result\nThe tank will be full in **40 minutes**."
+    }
+   },
+   "pagefile_delta_mib": 1159.2,
+   "telemetry": {
+    "sample_count_10hz": 771,
+    "wddm_sample_count": 83,
+    "peak_dedicated_vram_mib": 5009.0,
+    "peak_dedicated_vram_gib": 4.892,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 544.69,
+    "peak_shared_gpu_memory_mb": 648.45,
+    "shared_gpu_memory_growth_mb": 103.76,
+    "peak_ram_used_gb": 15.699,
+    "min_ram_avail_gb": 0.015,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 103.8 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T17:27:57",
+   "label": "cascade3-q2-ncmoe26",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 45.19,
+    "code_log": 45.52,
+    "prose_dns": 43.64,
+    "math": 44.03
+   },
+   "decode_tok_s_median": 43.455,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 22.9,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 42.28,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 23.6,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nclass LRUCache:\n    class Node:\n        def __init__(self, key, value):\n            self.key = key\n            self.value = value\n            self.prev = None\n            self.next = None\n\n    def __init__(self):\n        self.cache = {}       # Maps key -> Node object\n        self.head = None        # Most recently used node\n        self.tail = None        # Least recently used node\n\n    def _remove_node(self, node):\n        \"\"\"Helper to remove a node from the linked list.\"\"\"\n        if node.prev:\n            node.prev.next = node.next\n        if node.next:\n            node.next.prev = node.next.next if node.next.next else None\n\n    def get(self, key):\n        if key in self.cache:\n            node = self.cache[key]\n            # Move node to the head (most recent)\n            if self.head:\n                self.head.prev.next"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 45.4,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.9,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple, Dict\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    Assumes CSV format: id, customer, amount\n    \"\"\"\n    # Dictionary to store totals: {customer_name: total_amount}\n    customer_totals: Dict[str, float] = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.reader(file)\n            \n            # Skip header row\n            next(reader) \n            \n            for row in reader:\n                if len(row) < 3:\n                    continue # Skip malformed rows\n                \n                # Convert amount to float and add to customer total\n                try:\n                    amount = float(row[2])\n                    customer_name = row[1]\n                    customer_totals[customer_name] += amount\n                except"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 43.33,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 23.0,
+     "text": "To explain TCP congestion control to a new engineer, you need to move from the **symptom** (packet loss) to the **cause** (buffer overflow) and then the **cure** (congestion control).\n\nHere is a structured explanation you can use to onboard a new engineer.\n\n---\n\n### 1. The Symptom: What does \"Packet Loss\" actually mean?\nWhen a network engineer says \"TCP is losing packets,\" they aren't talking about the packets disappearing into thin air. They are talking about **buffer overflows**.\n\nImagine a network path as a series of pipes:\n1. **The Source:** Your application sends data into a socket buffer.\n2. **The Kernel:** The Operating System (Linux/Windows) manages this buffer.\n3. **The Network:** The physical cable/interfaces between the source and destination.\n\n**Packet Loss occurs when the buffer (the pipe) becomes full.** If the application tries to push 1,000 packets into a buffer that can only hold 500, the excess packets are discarded. To the application, these packets simply \"vanished.\"\n\n### 2. The Cause: Why does this happen?\nThere are two primary reasons why buffers overflow:\n\n#### A. The \"Burst\" ("
+    },
+    "math": {
+     "tokens": 236,
+     "decode_tok_s": 43.58,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.8,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate ($R$):** 12 litres/min (in) - 5 litres/min (out) = **7 litres/min**\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 2. Determine the Missing Volume\nFirst, we need to find out how much more water is needed to reach the capacity of 350 litres.\n$$Missing\\ Volume = 350 - 70 = 280\\text{ litres}$$\n\n### 3. Calculate the Time\nUsing the net fill rate, we divide the missing volume by the rate to find the time in minutes.\n$$\\text{Time} = \\frac{\\text{Missing Volume}}{\\text{Net Rate}}$$\n$$\\text{Time} = \\frac{280}{7} = 40\\text{ minutes}$$\n\n### 4. Final Result\nThe tank will be full in **40 minutes**."
+    }
+   },
+   "pagefile_delta_mib": 388.8,
+   "telemetry": {
+    "sample_count_10hz": 684,
+    "wddm_sample_count": 73,
+    "peak_dedicated_vram_mib": 5695.0,
+    "peak_dedicated_vram_gib": 5.562,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 85.0,
+    "baseline_shared_gpu_memory_mb": 544.69,
+    "peak_shared_gpu_memory_mb": 642.69,
+    "shared_gpu_memory_growth_mb": 98.0,
+    "peak_ram_used_gb": 13.574,
+    "min_ram_avail_gb": 2.141,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 98.0 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T18:51:42",
+   "label": "fast",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 49.55,
+    "code_log": 50.76,
+    "prose_dns": 50.64,
+    "math": 50.44
+   },
+   "decode_tok_s_median": 49.345,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 20.200000000000003,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 49.57,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.1,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 49.71,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.0,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 48.78,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.4,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 49.12,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.3,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 478.7,
+   "telemetry": {
+    "sample_count_10hz": 611,
+    "wddm_sample_count": 64,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 87.0,
+    "baseline_shared_gpu_memory_mb": 439.31,
+    "peak_shared_gpu_memory_mb": 554.7,
+    "shared_gpu_memory_growth_mb": 115.39,
+    "peak_ram_used_gb": 14.76,
+    "min_ram_avail_gb": 0.955,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T18:52:57",
+   "label": "fast",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 46.09,
+    "code_log": 48.5,
+    "prose_dns": 48.41,
+    "math": 48.21
+   },
+   "decode_tok_s_median": 47.855000000000004,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 20.799999999999997,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 48.15,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.7,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 48.01,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.7,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 47.59,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.9,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 47.7,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.9,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 1014.5,
+   "telemetry": {
+    "sample_count_10hz": 647,
+    "wddm_sample_count": 68,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 439.27,
+    "peak_shared_gpu_memory_mb": 596.89,
+    "shared_gpu_memory_growth_mb": 157.62,
+    "peak_ram_used_gb": 13.413,
+    "min_ram_avail_gb": 2.302,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T18:54:22",
+   "label": "fast",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 48.46,
+    "code_log": 48.38,
+    "prose_dns": 48.34,
+    "math": 48.76
+   },
+   "decode_tok_s_median": 48.16,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 20.7,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 48.0,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.8,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 48.13,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.7,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 48.2,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.7,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 48.19,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.7,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 65.8,
+   "telemetry": {
+    "sample_count_10hz": 680,
+    "wddm_sample_count": 72,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 91.0,
+    "baseline_shared_gpu_memory_mb": 439.27,
+    "peak_shared_gpu_memory_mb": 549.27,
+    "shared_gpu_memory_growth_mb": 110.0,
+    "peak_ram_used_gb": 13.207,
+    "min_ram_avail_gb": 2.508,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T20:35:17",
+   "label": "cache-ab-experts",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "52",
+    "--moe-cache-mib",
+    "3700"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 6.77,
+    "code_log": 4.88,
+    "prose_dns": 5.65,
+    "math": 5.51
+   },
+   "decode_tok_s_median": 5.045,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 197.55,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 5.08,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 196.2,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put` operations, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our map for O(1) access.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key in self.cache:\n            # Move the accessed item to the end to mark it as \"recently used\"\n            value = self.cache.pop(key)\n            self.cache[key] = value\n            return value\n        return -1  # Not found\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update existing value and move to end\n            self.cache.pop(key)\n            self.cache[key] = value\n        else:\n            # If cache is full"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 5.01,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 198.9,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \n    Expected CSV format:\n    customer_id,customer_name,amount\n    \"\"\"\n    # Dictionary to store totals: {customer_id: total_amount}\n    customer_totals = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.DictReader(file)\n            \n            for row in reader:\n                # Assuming columns are 'customer_id' and 'amount'\n                # You can change these keys based on your actual CSV header\n                cid = row['customer_id']\n                amount = float(row['amount'])\n                \n                customer_totals[cid] += amount\n\n        # Sort the dictionary items by value (amount) in descending order\n        # We take the top 5 using a"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 4.98,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 200.2,
+     "text": "To explain TCP congestion control to a new engineer, you need to bridge the gap between **the network layer** (where packets move) and the **transport layer** (where reliability is managed).\n\nHere is a structured explanation you can use, moving from the basic concept to the sophisticated mechanisms.\n\n---\n\n### 1. The Core Concept: TCP is \"Loss-Tolerant\"\nThe most important thing for a new engineer to understand is that **TCP is designed to handle loss.** \n\nUnlike UDP (which assumes packets arrive in order and are delivered), TCP assumes that packets might be dropped, arrive out of order, or be corrupted. Because TCP is designed for reliability, it doesn't panic when a packet is lost; instead, it uses a specific strategy to recover.\n\n### 2. The Immediate Reaction: The Retransmission Timer\nWhen a packet is lost, TCP doesn't immediately assume the connection is dead. Instead, it starts a timer called the **retransmission timer**.\n\n*   **The Logic:** \"I sent Packet A. I waited $X$ seconds. Packet A never arrived. Therefore, it must have been lost.\"\n*   **The Action:** TCP triggers a **retransmission**. It sends a new copy of Packet A.\n\n### "
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 5.41,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 184.0,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Goal\nWe need to find the **time** ($t$) when the volume of liquid in the tank reaches its maximum capacity of **350 litres**.\n\n### 2. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate:** The tank gains 12 litres per minute and loses 5 litres per minute.\n    *   Net Rate = $12 - 5 = 7$ litres per minute.\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 3. Set Up the Equation\nWe use the formula for volume over time:\n$$V(t) = V_{start} + (\\text{Net Rate} \\times t)$$\n\nSubstituting our values:\n$$350 = 70 + (7t)$$\n\n### 4. Solve for Time ($t$)\nNow, we solve for $t$:\n\n1.  Subtract the starting volume from both sides:\n    $$350 - 70 = 7t$$\n    $$280 = 7t$$\n\n2"
+    }
+   },
+   "pagefile_delta_mib": 264.7,
+   "telemetry": {
+    "sample_count_10hz": 4481,
+    "wddm_sample_count": 463,
+    "peak_dedicated_vram_mib": 5285.0,
+    "peak_dedicated_vram_gib": 5.161,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 98.0,
+    "baseline_shared_gpu_memory_mb": 568.71,
+    "peak_shared_gpu_memory_mb": 738.02,
+    "shared_gpu_memory_growth_mb": 169.31,
+    "peak_ram_used_gb": 13.698,
+    "min_ram_avail_gb": 2.017,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 169.3 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T20:36:38",
+   "label": "cache-ab-layers",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 48.48,
+    "code_log": 42.35,
+    "prose_dns": 47.21,
+    "math": 45.73
+   },
+   "decode_tok_s_median": 47.635,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 20.950000000000003,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 41.82,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 23.8,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nclass LRUCache:\n    class Node:\n        def __init__(self, key, value):\n            self.key = key\n            self.value = value\n            self.prev = None\n            self.next = None\n\n    def __init__(self):\n        self.cache = {}       # Maps key -> Node object\n        self.head = None        # Most recently used node\n        self.tail = None        # Least recently used node\n\n    def _remove_node(self, node):\n        \"\"\"Helper to remove a node from the linked list.\"\"\"\n        if node.prev:\n            node.prev.next = node.next\n        if node.next:\n            node.next.prev = node.next.next if node.next.next else None\n\n    def get(self, key):\n        if key in self.cache:\n            node = self.cache[key]\n            # Move node to the head (most recent)\n            if self.head:\n                self.head.prev.next"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 47.29,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.1,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple, Dict\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    Assumes CSV format: id, customer, amount\n    \"\"\"\n    # Dictionary to store totals: {customer_name: total_amount}\n    customer_totals: Dict[str, float] = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.reader(file)\n            \n            # Skip header row\n            next(reader) \n            \n            for row in reader:\n                if len(row) < 3:\n                    continue # Skip malformed rows\n                \n                # Convert amount to float and add to customer total\n                try:\n                    amount = float(row[2])\n                    customer_name = row[1]\n                    customer_totals[customer_name] += amount\n                except"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 47.98,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.8,
+     "text": "To explain TCP congestion control to a new engineer, you need to move from the **symptom** (packet loss) to the **cause** (buffer overflow) and then the **cure** (congestion control).\n\nHere is a structured explanation you can use to onboard a new engineer.\n\n---\n\n### 1. The Symptom: What does \"Packet Loss\" actually mean?\nWhen a network engineer says \"TCP is losing packets,\" they aren't talking about the packets disappearing into thin air. They are talking about **buffer overflows**.\n\nImagine a network path as a series of pipes:\n1. **The Source:** Your application sends data into a socket buffer.\n2. **The Kernel:** The Operating System (Linux/Windows) manages this buffer.\n3. **The Network:** The physical cable/interfaces between the source and destination.\n\n**Packet Loss occurs when the buffer (the pipe) becomes full.** If the application tries to push 1,000 packets into a buffer that can only hold 500, the excess packets are discarded. To the application, these packets simply \"vanished.\"\n\n### 2. The Cause: Why does this happen?\nThere are two primary reasons why buffers overflow:\n\n#### A. The \"Burst\" ("
+    },
+    "math": {
+     "tokens": 236,
+     "decode_tok_s": 48.21,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.7,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate ($R$):** 12 litres/min (in) - 5 litres/min (out) = **7 litres/min**\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 2. Determine the Missing Volume\nFirst, we need to find out how much more water is needed to reach the capacity of 350 litres.\n$$Missing\\ Volume = 350 - 70 = 280\\text{ litres}$$\n\n### 3. Calculate the Time\nUsing the net fill rate, we divide the missing volume by the rate to find the time in minutes.\n$$\\text{Time} = \\frac{\\text{Missing Volume}}{\\text{Net Rate}}$$\n$$\\text{Time} = \\frac{280}{7} = 40\\text{ minutes}$$\n\n### 4. Final Result\nThe tank will be full in **40 minutes**."
+    }
+   },
+   "pagefile_delta_mib": 596.9,
+   "telemetry": {
+    "sample_count_10hz": 724,
+    "wddm_sample_count": 77,
+    "peak_dedicated_vram_mib": 5695.0,
+    "peak_dedicated_vram_gib": 5.562,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 93.0,
+    "baseline_shared_gpu_memory_mb": 569.27,
+    "peak_shared_gpu_memory_mb": 722.19,
+    "shared_gpu_memory_growth_mb": 152.92,
+    "peak_ram_used_gb": 15.626,
+    "min_ram_avail_gb": 0.089,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 152.9 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T20:39:04",
+   "label": "cache-ab-experts",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "52",
+    "--moe-cache-mib",
+    "3700"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 8.75,
+    "code_log": 23.48,
+    "prose_dns": 17.88,
+    "math": 35.87
+   },
+   "decode_tok_s_median": 37.68,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 26.4,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 36.16,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 27.5,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put` operations, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our map for O(1) access.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key in self.cache:\n            # Move the accessed item to the end to mark it as \"recently used\"\n            value = self.cache.pop(key)\n            self.cache[key] = value\n            return value\n        return -1  # Not found\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update existing value and move to end\n            self.cache.pop(key)\n            self.cache[key] = value\n        else:\n            # If cache is full"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 37.95,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 26.2,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \n    Expected CSV format:\n    customer_id,customer_name,amount\n    \"\"\"\n    # Dictionary to store totals: {customer_id: total_amount}\n    customer_totals = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.DictReader(file)\n            \n            for row in reader:\n                # Assuming columns are 'customer_id' and 'amount'\n                # You can change these keys based on your actual CSV header\n                cid = row['customer_id']\n                amount = float(row['amount'])\n                \n                customer_totals[cid] += amount\n\n        # Sort the dictionary items by value (amount) in descending order\n        # We take the top 5 using a"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 37.41,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 26.6,
+     "text": "To explain TCP congestion control to a new engineer, you need to bridge the gap between **the network layer** (where packets move) and the **transport layer** (where reliability is managed).\n\nHere is a structured explanation you can use, moving from the basic concept to the sophisticated mechanisms.\n\n---\n\n### 1. The Core Concept: TCP is \"Loss-Tolerant\"\nThe most important thing for a new engineer to understand is that **TCP is designed to handle loss.** \n\nUnlike UDP (which assumes packets arrive in order and are delivered), TCP assumes that packets might be dropped, arrive out of order, or be corrupted. Because TCP is designed for reliability, it doesn't panic when a packet is lost; instead, it uses a specific strategy to recover.\n\n### 2. The Immediate Reaction: The Retransmission Timer\nWhen a packet is lost, TCP doesn't immediately assume the connection is dead. Instead, it starts a timer called the **retransmission timer**.\n\n*   **The Logic:** \"I sent Packet A. I waited $X$ seconds. Packet A never arrived. Therefore, it must have been lost.\"\n*   **The Action:** TCP triggers a **retransmission**. It sends a new copy of Packet A.\n\n### "
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 39.41,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.3,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Goal\nWe need to find the **time** ($t$) when the volume of liquid in the tank reaches its maximum capacity of **350 litres**.\n\n### 2. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate:** The tank gains 12 litres per minute and loses 5 litres per minute.\n    *   Net Rate = $12 - 5 = 7$ litres per minute.\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 3. Set Up the Equation\nWe use the formula for volume over time:\n$$V(t) = V_{start} + (\\text{Net Rate} \\times t)$$\n\nSubstituting our values:\n$$350 = 70 + (7t)$$\n\n### 4. Solve for Time ($t$)\nNow, we solve for $t$:\n\n1.  Subtract the starting volume from both sides:\n    $$350 - 70 = 7t$$\n    $$280 = 7t$$\n\n2"
+    }
+   },
+   "pagefile_delta_mib": 2231.3,
+   "telemetry": {
+    "sample_count_10hz": 1303,
+    "wddm_sample_count": 135,
+    "peak_dedicated_vram_mib": 5295.0,
+    "peak_dedicated_vram_gib": 5.171,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 96.0,
+    "baseline_shared_gpu_memory_mb": 593.57,
+    "peak_shared_gpu_memory_mb": 751.83,
+    "shared_gpu_memory_growth_mb": 158.26,
+    "peak_ram_used_gb": 15.418,
+    "min_ram_avail_gb": 0.297,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 158.3 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T20:40:15",
+   "label": "cache-ab-layers",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 46.21,
+    "code_log": 47.69,
+    "prose_dns": 47.69,
+    "math": 46.73
+   },
+   "decode_tok_s_median": 44.775,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 22.200000000000003,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 46.84,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.3,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nclass LRUCache:\n    class Node:\n        def __init__(self, key, value):\n            self.key = key\n            self.value = value\n            self.prev = None\n            self.next = None\n\n    def __init__(self):\n        self.cache = {}       # Maps key -> Node object\n        self.head = None        # Most recently used node\n        self.tail = None        # Least recently used node\n\n    def _remove_node(self, node):\n        \"\"\"Helper to remove a node from the linked list.\"\"\"\n        if node.prev:\n            node.prev.next = node.next\n        if node.next:\n            node.next.prev = node.next.next if node.next.next else None\n\n    def get(self, key):\n        if key in self.cache:\n            node = self.cache[key]\n            # Move node to the head (most recent)\n            if self.head:\n                self.head.prev.next"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 44.98,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.1,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple, Dict\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    Assumes CSV format: id, customer, amount\n    \"\"\"\n    # Dictionary to store totals: {customer_name: total_amount}\n    customer_totals: Dict[str, float] = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.reader(file)\n            \n            # Skip header row\n            next(reader) \n            \n            for row in reader:\n                if len(row) < 3:\n                    continue # Skip malformed rows\n                \n                # Convert amount to float and add to customer total\n                try:\n                    amount = float(row[2])\n                    customer_name = row[1]\n                    customer_totals[customer_name] += amount\n                except"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 44.57,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.3,
+     "text": "To explain TCP congestion control to a new engineer, you need to move from the **symptom** (packet loss) to the **cause** (buffer overflow) and then the **cure** (congestion control).\n\nHere is a structured explanation you can use to onboard a new engineer.\n\n---\n\n### 1. The Symptom: What does \"Packet Loss\" actually mean?\nWhen a network engineer says \"TCP is losing packets,\" they aren't talking about the packets disappearing into thin air. They are talking about **buffer overflows**.\n\nImagine a network path as a series of pipes:\n1. **The Source:** Your application sends data into a socket buffer.\n2. **The Kernel:** The Operating System (Linux/Windows) manages this buffer.\n3. **The Network:** The physical cable/interfaces between the source and destination.\n\n**Packet Loss occurs when the buffer (the pipe) becomes full.** If the application tries to push 1,000 packets into a buffer that can only hold 500, the excess packets are discarded. To the application, these packets simply \"vanished.\"\n\n### 2. The Cause: Why does this happen?\nThere are two primary reasons why buffers overflow:\n\n#### A. The \"Burst\" ("
+    },
+    "math": {
+     "tokens": 236,
+     "decode_tok_s": 40.66,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.5,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate ($R$):** 12 litres/min (in) - 5 litres/min (out) = **7 litres/min**\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 2. Determine the Missing Volume\nFirst, we need to find out how much more water is needed to reach the capacity of 350 litres.\n$$Missing\\ Volume = 350 - 70 = 280\\text{ litres}$$\n\n### 3. Calculate the Time\nUsing the net fill rate, we divide the missing volume by the rate to find the time in minutes.\n$$\\text{Time} = \\frac{\\text{Missing Volume}}{\\text{Net Rate}}$$\n$$\\text{Time} = \\frac{280}{7} = 40\\text{ minutes}$$\n\n### 4. Final Result\nThe tank will be full in **40 minutes**."
+    }
+   },
+   "pagefile_delta_mib": -110.7,
+   "telemetry": {
+    "sample_count_10hz": 612,
+    "wddm_sample_count": 64,
+    "peak_dedicated_vram_mib": 5695.0,
+    "peak_dedicated_vram_gib": 5.562,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 98.0,
+    "baseline_shared_gpu_memory_mb": 593.48,
+    "peak_shared_gpu_memory_mb": 733.77,
+    "shared_gpu_memory_growth_mb": 140.29,
+    "peak_ram_used_gb": 12.645,
+    "min_ram_avail_gb": 3.069,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 140.3 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T20:42:13",
+   "label": "cache-ab-experts",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "52",
+    "--moe-cache-mib",
+    "3700"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 22.69,
+    "code_log": 27.25,
+    "prose_dns": 16.68,
+    "math": 34.0
+   },
+   "decode_tok_s_median": 36.125,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 27.6,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 37.73,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 26.4,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put` operations, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our map for O(1) access.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key in self.cache:\n            # Move the accessed item to the end to mark it as \"recently used\"\n            value = self.cache.pop(key)\n            self.cache[key] = value\n            return value\n        return -1  # Not found\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update existing value and move to end\n            self.cache.pop(key)\n            self.cache[key] = value\n        else:\n            # If cache is full"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 31.24,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 31.9,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \n    Expected CSV format:\n    customer_id,customer_name,amount\n    \"\"\"\n    # Dictionary to store totals: {customer_id: total_amount}\n    customer_totals = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.DictReader(file)\n            \n            for row in reader:\n                # Assuming columns are 'customer_id' and 'amount'\n                # You can change these keys based on your actual CSV header\n                cid = row['customer_id']\n                amount = float(row['amount'])\n                \n                customer_totals[cid] += amount\n\n        # Sort the dictionary items by value (amount) in descending order\n        # We take the top 5 using a"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 37.24,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 26.7,
+     "text": "To explain TCP congestion control to a new engineer, you need to bridge the gap between **the network layer** (where packets move) and the **transport layer** (where reliability is managed).\n\nHere is a structured explanation you can use, moving from the basic concept to the sophisticated mechanisms.\n\n---\n\n### 1. The Core Concept: TCP is \"Loss-Tolerant\"\nThe most important thing for a new engineer to understand is that **TCP is designed to handle loss.** \n\nUnlike UDP (which assumes packets arrive in order and are delivered), TCP assumes that packets might be dropped, arrive out of order, or be corrupted. Because TCP is designed for reliability, it doesn't panic when a packet is lost; instead, it uses a specific strategy to recover.\n\n### 2. The Immediate Reaction: The Retransmission Timer\nWhen a packet is lost, TCP doesn't immediately assume the connection is dead. Instead, it starts a timer called the **retransmission timer**.\n\n*   **The Logic:** \"I sent Packet A. I waited $X$ seconds. Packet A never arrived. Therefore, it must have been lost.\"\n*   **The Action:** TCP triggers a **retransmission**. It sends a new copy of Packet A.\n\n### "
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 35.01,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.5,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Goal\nWe need to find the **time** ($t$) when the volume of liquid in the tank reaches its maximum capacity of **350 litres**.\n\n### 2. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate:** The tank gains 12 litres per minute and loses 5 litres per minute.\n    *   Net Rate = $12 - 5 = 7$ litres per minute.\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 3. Set Up the Equation\nWe use the formula for volume over time:\n$$V(t) = V_{start} + (\\text{Net Rate} \\times t)$$\n\nSubstituting our values:\n$$350 = 70 + (7t)$$\n\n### 4. Solve for Time ($t$)\nNow, we solve for $t$:\n\n1.  Subtract the starting volume from both sides:\n    $$350 - 70 = 7t$$\n    $$280 = 7t$$\n\n2"
+    }
+   },
+   "pagefile_delta_mib": 1250.7,
+   "telemetry": {
+    "sample_count_10hz": 1010,
+    "wddm_sample_count": 104,
+    "peak_dedicated_vram_mib": 5295.0,
+    "peak_dedicated_vram_gib": 5.171,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 90.0,
+    "baseline_shared_gpu_memory_mb": 607.56,
+    "peak_shared_gpu_memory_mb": 839.04,
+    "shared_gpu_memory_growth_mb": 231.48,
+    "peak_ram_used_gb": 15.462,
+    "min_ram_avail_gb": 0.253,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 231.5 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T21:38:14",
+   "label": "cache-ab-layers",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 45.82,
+    "code_log": 46.78,
+    "prose_dns": 45.99,
+    "math": 46.15
+   },
+   "decode_tok_s_median": 43.14,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 23.15,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 40.75,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.4,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nclass LRUCache:\n    class Node:\n        def __init__(self, key, value):\n            self.key = key\n            self.value = value\n            self.prev = None\n            self.next = None\n\n    def __init__(self):\n        self.cache = {}       # Maps key -> Node object\n        self.head = None        # Most recently used node\n        self.tail = None        # Least recently used node\n\n    def _remove_node(self, node):\n        \"\"\"Helper to remove a node from the linked list.\"\"\"\n        if node.prev:\n            node.prev.next = node.next\n        if node.next:\n            node.next.prev = node.next.next if node.next.next else None\n\n    def get(self, key):\n        if key in self.cache:\n            node = self.cache[key]\n            # Move node to the head (most recent)\n            if self.head:\n                self.head.prev.next"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 47.06,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.2,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple, Dict\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    Assumes CSV format: id, customer, amount\n    \"\"\"\n    # Dictionary to store totals: {customer_name: total_amount}\n    customer_totals: Dict[str, float] = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.reader(file)\n            \n            # Skip header row\n            next(reader) \n            \n            for row in reader:\n                if len(row) < 3:\n                    continue # Skip malformed rows\n                \n                # Convert amount to float and add to customer total\n                try:\n                    amount = float(row[2])\n                    customer_name = row[1]\n                    customer_totals[customer_name] += amount\n                except"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 35.47,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.1,
+     "text": "To explain TCP congestion control to a new engineer, you need to move from the **symptom** (packet loss) to the **cause** (buffer overflow) and then the **cure** (congestion control).\n\nHere is a structured explanation you can use to onboard a new engineer.\n\n---\n\n### 1. The Symptom: What does \"Packet Loss\" actually mean?\nWhen a network engineer says \"TCP is losing packets,\" they aren't talking about the packets disappearing into thin air. They are talking about **buffer overflows**.\n\nImagine a network path as a series of pipes:\n1. **The Source:** Your application sends data into a socket buffer.\n2. **The Kernel:** The Operating System (Linux/Windows) manages this buffer.\n3. **The Network:** The physical cable/interfaces between the source and destination.\n\n**Packet Loss occurs when the buffer (the pipe) becomes full.** If the application tries to push 1,000 packets into a buffer that can only hold 500, the excess packets are discarded. To the application, these packets simply \"vanished.\"\n\n### 2. The Cause: Why does this happen?\nThere are two primary reasons why buffers overflow:\n\n#### A. The \"Burst\" ("
+    },
+    "math": {
+     "tokens": 236,
+     "decode_tok_s": 45.53,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.9,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate ($R$):** 12 litres/min (in) - 5 litres/min (out) = **7 litres/min**\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 2. Determine the Missing Volume\nFirst, we need to find out how much more water is needed to reach the capacity of 350 litres.\n$$Missing\\ Volume = 350 - 70 = 280\\text{ litres}$$\n\n### 3. Calculate the Time\nUsing the net fill rate, we divide the missing volume by the rate to find the time in minutes.\n$$\\text{Time} = \\frac{\\text{Missing Volume}}{\\text{Net Rate}}$$\n$$\\text{Time} = \\frac{280}{7} = 40\\text{ minutes}$$\n\n### 4. Final Result\nThe tank will be full in **40 minutes**."
+    }
+   },
+   "pagefile_delta_mib": 969.3,
+   "telemetry": {
+    "sample_count_10hz": 694,
+    "wddm_sample_count": 74,
+    "peak_dedicated_vram_mib": 5695.0,
+    "peak_dedicated_vram_gib": 5.562,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 593.52,
+    "peak_shared_gpu_memory_mb": 714.38,
+    "shared_gpu_memory_growth_mb": 120.86,
+    "peak_ram_used_gb": 14.515,
+    "min_ram_avail_gb": 1.2,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 120.9 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T21:39:59",
+   "label": "cache-ab-experts",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "52",
+    "--moe-cache-mib",
+    "3700"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 28.68,
+    "code_log": 27.76,
+    "prose_dns": 34.82,
+    "math": 37.42
+   },
+   "decode_tok_s_median": 39.61,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 25.15,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 38.93,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.6,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put` operations, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our map for O(1) access.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key in self.cache:\n            # Move the accessed item to the end to mark it as \"recently used\"\n            value = self.cache.pop(key)\n            self.cache[key] = value\n            return value\n        return -1  # Not found\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update existing value and move to end\n            self.cache.pop(key)\n            self.cache[key] = value\n        else:\n            # If cache is full"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 40.29,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.7,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \n    Expected CSV format:\n    customer_id,customer_name,amount\n    \"\"\"\n    # Dictionary to store totals: {customer_id: total_amount}\n    customer_totals = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.DictReader(file)\n            \n            for row in reader:\n                # Assuming columns are 'customer_id' and 'amount'\n                # You can change these keys based on your actual CSV header\n                cid = row['customer_id']\n                amount = float(row['amount'])\n                \n                customer_totals[cid] += amount\n\n        # Sort the dictionary items by value (amount) in descending order\n        # We take the top 5 using a"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 38.13,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 26.1,
+     "text": "To explain TCP congestion control to a new engineer, you need to bridge the gap between **the network layer** (where packets move) and the **transport layer** (where reliability is managed).\n\nHere is a structured explanation you can use, moving from the basic concept to the sophisticated mechanisms.\n\n---\n\n### 1. The Core Concept: TCP is \"Loss-Tolerant\"\nThe most important thing for a new engineer to understand is that **TCP is designed to handle loss.** \n\nUnlike UDP (which assumes packets arrive in order and are delivered), TCP assumes that packets might be dropped, arrive out of order, or be corrupted. Because TCP is designed for reliability, it doesn't panic when a packet is lost; instead, it uses a specific strategy to recover.\n\n### 2. The Immediate Reaction: The Retransmission Timer\nWhen a packet is lost, TCP doesn't immediately assume the connection is dead. Instead, it starts a timer called the **retransmission timer**.\n\n*   **The Logic:** \"I sent Packet A. I waited $X$ seconds. Packet A never arrived. Therefore, it must have been lost.\"\n*   **The Action:** TCP triggers a **retransmission**. It sends a new copy of Packet A.\n\n### "
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 42.63,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 23.4,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Goal\nWe need to find the **time** ($t$) when the volume of liquid in the tank reaches its maximum capacity of **350 litres**.\n\n### 2. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate:** The tank gains 12 litres per minute and loses 5 litres per minute.\n    *   Net Rate = $12 - 5 = 7$ litres per minute.\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 3. Set Up the Equation\nWe use the formula for volume over time:\n$$V(t) = V_{start} + (\\text{Net Rate} \\times t)$$\n\nSubstituting our values:\n$$350 = 70 + (7t)$$\n\n### 4. Solve for Time ($t$)\nNow, we solve for $t$:\n\n1.  Subtract the starting volume from both sides:\n    $$350 - 70 = 7t$$\n    $$280 = 7t$$\n\n2"
+    }
+   },
+   "pagefile_delta_mib": 927.0,
+   "telemetry": {
+    "sample_count_10hz": 939,
+    "wddm_sample_count": 99,
+    "peak_dedicated_vram_mib": 5295.0,
+    "peak_dedicated_vram_gib": 5.171,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 91.0,
+    "baseline_shared_gpu_memory_mb": 597.12,
+    "peak_shared_gpu_memory_mb": 701.79,
+    "shared_gpu_memory_growth_mb": 104.67,
+    "peak_ram_used_gb": 15.441,
+    "min_ram_avail_gb": 0.274,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 104.7 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T21:41:09",
+   "label": "cache-ab-layers",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 44.9,
+    "code_log": 48.07,
+    "prose_dns": 48.09,
+    "math": 48.09
+   },
+   "decode_tok_s_median": 47.295,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 21.05,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 1,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 47.64,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 20.9,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nclass LRUCache:\n    class Node:\n        def __init__(self, key, value):\n            self.key = key\n            self.value = value\n            self.prev = None\n            self.next = None\n\n    def __init__(self):\n        self.cache = {}       # Maps key -> Node object\n        self.head = None        # Most recently used node\n        self.tail = None        # Least recently used node\n\n    def _remove_node(self, node):\n        \"\"\"Helper to remove a node from the linked list.\"\"\"\n        if node.prev:\n            node.prev.next = node.next\n        if node.next:\n            node.next.prev = node.next.next if node.next.next else None\n\n    def get(self, key):\n        if key in self.cache:\n            node = self.cache[key]\n            # Move node to the head (most recent)\n            if self.head:\n                self.head.prev.next"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 47.44,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.0,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple, Dict\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    Assumes CSV format: id, customer, amount\n    \"\"\"\n    # Dictionary to store totals: {customer_name: total_amount}\n    customer_totals: Dict[str, float] = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.reader(file)\n            \n            # Skip header row\n            next(reader) \n            \n            for row in reader:\n                if len(row) < 3:\n                    continue # Skip malformed rows\n                \n                # Convert amount to float and add to customer total\n                try:\n                    amount = float(row[2])\n                    customer_name = row[1]\n                    customer_totals[customer_name] += amount\n                except"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 46.96,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.2,
+     "text": "To explain TCP congestion control to a new engineer, you need to move from the **symptom** (packet loss) to the **cause** (buffer overflow) and then the **cure** (congestion control).\n\nHere is a structured explanation you can use to onboard a new engineer.\n\n---\n\n### 1. The Symptom: What does \"Packet Loss\" actually mean?\nWhen a network engineer says \"TCP is losing packets,\" they aren't talking about the packets disappearing into thin air. They are talking about **buffer overflows**.\n\nImagine a network path as a series of pipes:\n1. **The Source:** Your application sends data into a socket buffer.\n2. **The Kernel:** The Operating System (Linux/Windows) manages this buffer.\n3. **The Network:** The physical cable/interfaces between the source and destination.\n\n**Packet Loss occurs when the buffer (the pipe) becomes full.** If the application tries to push 1,000 packets into a buffer that can only hold 500, the excess packets are discarded. To the application, these packets simply \"vanished.\"\n\n### 2. The Cause: Why does this happen?\nThere are two primary reasons why buffers overflow:\n\n#### A. The \"Burst\" ("
+    },
+    "math": {
+     "tokens": 236,
+     "decode_tok_s": 47.15,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.1,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate ($R$):** 12 litres/min (in) - 5 litres/min (out) = **7 litres/min**\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 2. Determine the Missing Volume\nFirst, we need to find out how much more water is needed to reach the capacity of 350 litres.\n$$Missing\\ Volume = 350 - 70 = 280\\text{ litres}$$\n\n### 3. Calculate the Time\nUsing the net fill rate, we divide the missing volume by the rate to find the time in minutes.\n$$\\text{Time} = \\frac{\\text{Missing Volume}}{\\text{Net Rate}}$$\n$$\\text{Time} = \\frac{280}{7} = 40\\text{ minutes}$$\n\n### 4. Final Result\nThe tank will be full in **40 minutes**."
+    }
+   },
+   "pagefile_delta_mib": -17.9,
+   "telemetry": {
+    "sample_count_10hz": 613,
+    "wddm_sample_count": 65,
+    "peak_dedicated_vram_mib": 5695.0,
+    "peak_dedicated_vram_gib": 5.562,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 82.0,
+    "baseline_shared_gpu_memory_mb": 584.89,
+    "peak_shared_gpu_memory_mb": 683.27,
+    "shared_gpu_memory_growth_mb": 98.38,
+    "peak_ram_used_gb": 12.355,
+    "min_ram_avail_gb": 3.36,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 98.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-22T21:43:47",
+   "label": "cache-ab-experts",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 8192,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "52",
+    "--moe-cache-mib",
+    "3700"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": "other prompts",
+   "settled": true,
+   "cold_decode_tok_s": {
+    "code_heap": 39.92,
+    "code_log": 42.44,
+    "prose_dns": 43.45,
+    "math": 41.84
+   },
+   "decode_tok_s_median": 21.22,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 47.0,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 21.9,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 45.5,
+     "text": "To implement an LRU (Least Recently Used) Cache with $O(1)$ time complexity for both `get` and `put` operations, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for efficient reordering).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our map for O(1) access.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key in self.cache:\n            # Move the accessed item to the end to mark it as \"recently used\"\n            value = self.cache.pop(key)\n            self.cache[key] = value\n            return value\n        return -1  # Not found\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # Update existing value and move to end\n            self.cache.pop(key)\n            self.cache[key] = value\n        else:\n            # If cache is full"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 22.46,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 44.3,
+     "text": "To achieve this, the most efficient way is to use the `csv` module for reading the file and a dictionary to aggregate the totals before sorting.\n\nHere is the complete implementation:\n\n```python\nimport csv\nfrom collections import defaultdict\nfrom typing import List, Tuple\n\ndef get_top_customers(file_path: str) -> List[Tuple[str, float]]:\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \n    Expected CSV format:\n    customer_id,customer_name,amount\n    \"\"\"\n    # Dictionary to store totals: {customer_id: total_amount}\n    customer_totals = defaultdict(float)\n\n    try:\n        with open(file_path, mode='r', encoding='utf-8') as file:\n            reader = csv.DictReader(file)\n            \n            for row in reader:\n                # Assuming columns are 'customer_id' and 'amount'\n                # You can change these keys based on your actual CSV header\n                cid = row['customer_id']\n                amount = float(row['amount'])\n                \n                customer_totals[cid] += amount\n\n        # Sort the dictionary items by value (amount) in descending order\n        # We take the top 5 using a"
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 19.87,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 50.1,
+     "text": "To explain TCP congestion control to a new engineer, you need to bridge the gap between **the network layer** (where packets move) and the **transport layer** (where reliability is managed).\n\nHere is a structured explanation you can use, moving from the basic concept to the sophisticated mechanisms.\n\n---\n\n### 1. The Core Concept: TCP is \"Loss-Tolerant\"\nThe most important thing for a new engineer to understand is that **TCP is designed to handle loss.** \n\nUnlike UDP (which assumes packets arrive in order and are delivered), TCP assumes that packets might be dropped, arrive out of order, or be corrupted. Because TCP is designed for reliability, it doesn't panic when a packet is lost; instead, it uses a specific strategy to recover.\n\n### 2. The Immediate Reaction: The Retransmission Timer\nWhen a packet is lost, TCP doesn't immediately assume the connection is dead. Instead, it starts a timer called the **retransmission timer**.\n\n*   **The Logic:** \"I sent Packet A. I waited $X$ seconds. Packet A never arrived. Therefore, it must have been lost.\"\n*   **The Action:** TCP triggers a **retransmission**. It sends a new copy of Packet A.\n\n### "
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 20.54,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 48.5,
+     "text": "Here is the step-by-step solution to determine when the tank will be full.\n\n### 1. Identify the Goal\nWe need to find the **time** ($t$) when the volume of liquid in the tank reaches its maximum capacity of **350 litres**.\n\n### 2. Identify the Variables\n*   **Current Volume ($V_{start}$):** 70 litres\n*   **Net Fill Rate:** The tank gains 12 litres per minute and loses 5 litres per minute.\n    *   Net Rate = $12 - 5 = 7$ litres per minute.\n*   **Target Volume ($V_{target}$):** 350 litres\n\n### 3. Set Up the Equation\nWe use the formula for volume over time:\n$$V(t) = V_{start} + (\\text{Net Rate} \\times t)$$\n\nSubstituting our values:\n$$350 = 70 + (7t)$$\n\n### 4. Solve for Time ($t$)\nNow, we solve for $t$:\n\n1.  Subtract the starting volume from both sides:\n    $$350 - 70 = 7t$$\n    $$280 = 7t$$\n\n2"
+    }
+   },
+   "pagefile_delta_mib": 2478.2,
+   "telemetry": {
+    "sample_count_10hz": 1245,
+    "wddm_sample_count": 128,
+    "peak_dedicated_vram_mib": 5295.0,
+    "peak_dedicated_vram_gib": 5.171,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 575.49,
+    "peak_shared_gpu_memory_mb": 852.96,
+    "shared_gpu_memory_growth_mb": 277.47,
+    "peak_ram_used_gb": 15.709,
+    "min_ram_avail_gb": 0.006,
+    "spillover_detected": true,
+    "spillover_reason": "Shared GPU Memory grew by 277.5 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T14:00:03",
+   "label": "fast-32k-nmax192",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "192"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 35.055,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 28.900000000000002,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 26.98,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 36.9,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 30.42,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 32.7,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 39.69,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.1,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 42.26,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 23.6,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 3533.9,
+   "telemetry": {
+    "sample_count_10hz": 647,
+    "wddm_sample_count": 68,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 503.26,
+    "peak_shared_gpu_memory_mb": 615.03,
+    "shared_gpu_memory_growth_mb": 111.77,
+    "peak_ram_used_gb": 15.7,
+    "min_ram_avail_gb": 0.015,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T14:00:56",
+   "label": "fast-32k-nmax192",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "192"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 38.775,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 25.700000000000003,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 37.32,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 26.7,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 41.43,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.0,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 39.66,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.1,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 37.89,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 26.3,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 260.9,
+   "telemetry": {
+    "sample_count_10hz": 379,
+    "wddm_sample_count": 40,
+    "peak_dedicated_vram_mib": 5791.0,
+    "peak_dedicated_vram_gib": 5.655,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 60.0,
+    "baseline_shared_gpu_memory_mb": 512.7,
+    "peak_shared_gpu_memory_mb": 601.59,
+    "shared_gpu_memory_growth_mb": 88.89,
+    "peak_ram_used_gb": 15.438,
+    "min_ram_avail_gb": 0.276,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5791.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T14:01:53",
+   "label": "fast-32k-nmax192",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "192"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 31.98,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 31.3,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 26.32,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 37.8,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 30.03,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 33.2,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 33.93,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 29.4,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 38.67,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.8,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": -43.1,
+   "telemetry": {
+    "sample_count_10hz": 424,
+    "wddm_sample_count": 44,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 96.0,
+    "baseline_shared_gpu_memory_mb": 476.84,
+    "peak_shared_gpu_memory_mb": 588.7,
+    "shared_gpu_memory_growth_mb": 111.86,
+    "peak_ram_used_gb": 15.424,
+    "min_ram_avail_gb": 0.291,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T15:09:54",
+   "label": "fast-32k-warm-nmax64",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "64"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 43.06999999999999,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 23.200000000000003,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 33.53,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 29.7,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 41.41,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.1,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 45.44,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.9,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 44.73,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.3,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 737.7,
+   "telemetry": {
+    "sample_count_10hz": 489,
+    "wddm_sample_count": 52,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 463.44,
+    "peak_shared_gpu_memory_mb": 588.16,
+    "shared_gpu_memory_growth_mb": 124.72,
+    "peak_ram_used_gb": 15.638,
+    "min_ram_avail_gb": 0.077,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T15:10:35",
+   "label": "fast-32k-warm-nmax192",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "192"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 42.56,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 23.45,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 40.67,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.5,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 39.05,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.5,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 44.45,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.4,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 45.93,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.7,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 288.0,
+   "telemetry": {
+    "sample_count_10hz": 308,
+    "wddm_sample_count": 33,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 70.0,
+    "baseline_shared_gpu_memory_mb": 432.93,
+    "peak_shared_gpu_memory_mb": 545.63,
+    "shared_gpu_memory_growth_mb": 112.7,
+    "peak_ram_used_gb": 15.402,
+    "min_ram_avail_gb": 0.313,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T15:12:48",
+   "label": "fast-32k-warm-nmax64",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "64"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 43.94,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 22.7,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 33.94,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 29.4,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 45.67,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.8,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 44.92,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.2,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 42.96,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 23.2,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": -19.3,
+   "telemetry": {
+    "sample_count_10hz": 318,
+    "wddm_sample_count": 33,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 86.0,
+    "baseline_shared_gpu_memory_mb": 462.74,
+    "peak_shared_gpu_memory_mb": 594.82,
+    "shared_gpu_memory_growth_mb": 132.08,
+    "peak_ram_used_gb": 15.32,
+    "min_ram_avail_gb": 0.395,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T15:13:30",
+   "label": "fast-32k-warm-nmax192",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "192"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 40.105000000000004,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 24.85,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 41.36,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 24.1,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 35.99,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 27.7,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 42.84,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 23.3,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 38.85,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.6,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 181.4,
+   "telemetry": {
+    "sample_count_10hz": 333,
+    "wddm_sample_count": 35,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 90.0,
+    "baseline_shared_gpu_memory_mb": 458.64,
+    "peak_shared_gpu_memory_mb": 583.13,
+    "shared_gpu_memory_growth_mb": 124.49,
+    "peak_ram_used_gb": 15.514,
+    "min_ram_avail_gb": 0.201,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T15:15:49",
+   "label": "fast-32k-warm-nmax64",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "64"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 39.125,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 25.5,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 39.43,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.3,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 34.99,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 28.5,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 44.59,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.3,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 38.82,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 25.7,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": 374.1,
+   "telemetry": {
+    "sample_count_10hz": 342,
+    "wddm_sample_count": 36,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 76.0,
+    "baseline_shared_gpu_memory_mb": 417.93,
+    "peak_shared_gpu_memory_mb": 549.73,
+    "shared_gpu_memory_growth_mb": 131.8,
+    "peak_ram_used_gb": 15.712,
+    "min_ram_avail_gb": 0.003,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-23T15:16:28",
+   "label": "fast-32k-warm-nmax192",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "speculative": false,
+   "ctx": 32768,
+   "ubatch": 256,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-max",
+    "192"
+   ],
+   "engine_bin": "MIPMOE_LLAMA_BIN override",
+   "error": null,
+   "max_tokens": 256,
+   "warm": null,
+   "settled": false,
+   "cold_decode_tok_s": {},
+   "decode_tok_s_median": 44.92,
+   "tokens_per_pass_median": 1.0,
+   "ms_per_pass_median": 22.15,
+   "same_text_as": {
+    "label": "cascade3-q2-ncmoe30",
+    "at": "2026-12-22T17:26:29",
+    "same": 0,
+    "of": 4
+   },
+   "runs": {
+    "code_lru": {
+     "tokens": 256,
+     "decode_tok_s": 43.86,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.7,
+     "text": "To achieve $O(1)$ time complexity for both `get` and `put`, the best approach is to combine a **Hash Map** (for fast lookups) and a **Doubly Linked List** (for tracking the order of items).\n\nHere is the complete implementation:\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        # OrderedDict maintains insertion order. \n        # We use it as our primary data store.\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        \n        # Move the accessed item to the end to mark it as \"recently used\"\n        value = self.cache.pop(key)\n        self.cache[key] = value\n        \n        return value\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # If key exists, update value and move to end\n            self.cache[key] = value\n            self.cache.move_to_end(key)\n        else:\n            # If key doesn't exist, check capacity\n            if len(self.cache"
+    },
+    "code_csv": {
+     "tokens": 256,
+     "decode_tok_s": 46.01,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 21.6,
+     "text": "To achieve this, the most efficient way is to use the `pandas` library, which is the industry standard for data manipulation in Python.\n\nHere is the complete implementation:\n\n```python\nimport pandas as pd\n\ndef get_top_customers(file_path):\n    \"\"\"\n    Reads a CSV of orders and returns the top 5 customers by total amount.\n    \"\"\"\n    # Load the CSV into a DataFrame\n    df = pd.read_csv(file_path)\n\n    # Group by customer and sum the 'amount' column\n    # Then sort by the sum in descending order\n    totals = df.groupby('customer')['amount'].sum().sort_values(ascending=False)\n\n    # Return the top 5 rows\n    return totals.head(5)\n\n# --- Example Usage ---\nif __name__ == \"__main__\":\n    # Creating a dummy CSV file for demonstration\n    # id, customer, amount\n    # 1, Alice, 100\n    # 2, Bob, 200\n    # 3, Alice, 50\n    # 4, Charlie, 300\n    # 5, Bob, 100\n    # 6, Alice, 20\n    \n   "
+    },
+    "prose_tcp": {
+     "tokens": 256,
+     "decode_tok_s": 44.61,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.3,
+     "text": "When a new engineer joins a team, they often focus on the \"happy path\"\u2014the scenario where everything works. However, in distributed systems, **packet loss** is the most common source of latency and instability.\n\nTCP congestion control is the mechanism that prevents a network from collapsing under too much traffic. To understand how it reacts to packet loss, you have to understand the core philosophy of TCP: **TCP assumes that any packet that disappears is a sign that the network is congested.**\n\nHere is the explanation broken down into the \"Why,\" the \"How,\" and the \"Result.\"\n\n---\n\n### 1. The Philosophy: Loss = Congestion\nTCP is designed with a fundamental assumption: **Packet loss is a symptom of network congestion.**\n\nIf a packet is sent but never arrives, TCP doesn't assume the packet was simply dropped by a router; it assumes the network is overloaded. Therefore, TCP treats packet loss as a \"warning\" that the current data rate is too high for the available bandwidth.\n\n### 2. The Reaction: Exponential Backoff\nWhen TCP detects packet loss, it doesn't just \"try again.\" It performs a **congestion control reaction** to throttle the connection.\n\n*   **The Slowdown:** Upon detecting a loss, TCP"
+    },
+    "math": {
+     "tokens": 256,
+     "decode_tok_s": 45.23,
+     "drafted": 0,
+     "accepted": 0,
+     "tokens_per_pass": 1.0,
+     "ms_per_pass": 22.0,
+     "text": "Here is the step-by-step solution to find out when the tank will be full.\n\n### 1. Identify the given values\n*   **Current volume:** 70 litres\n*   **Fill rate:** 12 litres per minute\n*   **Drain rate:** 5 litres per minute\n*   **Target volume (Capacity):** 350 litres\n\n### 2. Calculate the net change per minute\nFirst, we need to determine how much the volume increases in one minute by subtracting the drain rate from the fill rate:\n$$\\text{Net Rate} = \\text{Fill Rate} - \\text{Drain Rate}$$\n$$12 - 5 = 7 \\text{ litres per minute}$$\n\n### 3. Calculate the amount needed to reach the target\nWe need to find the difference between the current volume and the maximum capacity:\n$$\\text{Amount to gain} = \\text{Capacity} - \\text{Current Volume}$$\n$$350 - 70 = 280 \\text{ litres}$$\n\n### 4. Calculate the time required\nTo find the time, divide the amount needed by the net rate:\n$$\\text{Time} = \\frac{\\text{Amount to gain}}{\\text"
+    }
+   },
+   "pagefile_delta_mib": -24.4,
+   "telemetry": {
+    "sample_count_10hz": 303,
+    "wddm_sample_count": 32,
+    "peak_dedicated_vram_mib": 5797.0,
+    "peak_dedicated_vram_gib": 5.661,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 89.0,
+    "baseline_shared_gpu_memory_mb": 422.68,
+    "peak_shared_gpu_memory_mb": 546.31,
+    "shared_gpu_memory_growth_mb": 123.63,
+    "peak_ram_used_gb": 15.299,
+    "min_ram_avail_gb": 0.415,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5797.0 MiB > 5734.4 MiB"
+   }
   }
  ]
 }

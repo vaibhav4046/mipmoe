@@ -18,7 +18,7 @@ from pathlib import Path
 import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = Path(os.environ.get("MIPMOE_WORK_DIR", ROOT / ".mipmoe_work"))
+WORK = Path(os.environ.get("APEX_WORK_DIR", ROOT / ".apex_work"))
 OUT = ROOT / "benchmarks" / "results" / "w2_ternary_vq_bench.json"
 KERNELS = ROOT / "engine" / "kernels"
 VCVARS = r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"

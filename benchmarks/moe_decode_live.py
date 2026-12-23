@@ -82,8 +82,8 @@ def main() -> int:
         samples.append((time.perf_counter() - t0) * 1000.0)
     median_ms = statistics.median(samples)
 
-    # Software optimization: repack [hidden, ffn, expert] into contiguous
-    # [expert, hidden, ffn] so each selected expert's rows are adjacent.
+    # Control: the same experts copied to an explicit [expert, hidden, ffn] array. GGUF already stores each expert in
+    # one block, so this must not be faster.
     packed = {
         "gate": np.ascontiguousarray(np.transpose(w["gate"], (2, 0, 1))),
         "up": np.ascontiguousarray(np.transpose(w["up"], (2, 0, 1))),

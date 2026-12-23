@@ -7,8 +7,8 @@ import sys
 import psutil
 import pytest
 
-from mipmoe.daemon import workingset
-from mipmoe.daemon.workingset import cpu_expert_ranges, read_cpu_experts, settle_experts, trim_working_set
+from apex_harness.daemon import workingset
+from apex_harness.daemon.workingset import cpu_expert_ranges, read_cpu_experts, settle_experts, trim_working_set
 
 CHILD = ("import sys; b = bytearray(b'x') * (64 << 20); print('ready', flush=True); sys.stdin.readline(); "
          "print(b.count(b'x') == 64 << 20, flush=True)")

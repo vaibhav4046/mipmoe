@@ -1,6 +1,6 @@
-# Contributing to MipMoE
+# Contributing to Apex
 
-MipMoE is a **bandwidth-honest** local MoE inference and research harness. We value reproducible measurements, clean falsifications, and minimal working code over hype.
+Apex is a **bandwidth-honest** local MoE inference and research harness. We value reproducible measurements, clean falsifications, and minimal working code over hype.
 
 > **Negative results are first-class contributions.** If you test a kernel, codec, or pruning idea on real weights and prove it fails the quality gate or bandwidth roofline, submit the PR or benchmark issue with raw JSON artifacts. Killing dead ends publicly saves the entire local-AI community weeks of wasted effort.
 
@@ -21,8 +21,8 @@ MipMoE is a **bandwidth-honest** local MoE inference and research harness. We va
 ## Development Setup
 
 ```powershell
-git clone https://github.com/<your-fork>/mipmoe.git
-cd mipmoe
+git clone https://github.com/<your-fork>/apex_harness.git
+cd apex
 python -m pip install -e ".[dev]"
 playwright install chromium   # only needed for interactive UI loop in verify_all.py
 ```

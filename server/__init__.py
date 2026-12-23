@@ -1,1 +1,1 @@
-"""MipMoE server package: hardware discovery, guardrail gateway, and Control Center UI."""
+"""Apex server package: hardware discovery, guardrail gateway, and Control Center UI."""

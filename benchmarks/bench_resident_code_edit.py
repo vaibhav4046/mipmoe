@@ -38,8 +38,8 @@ MODES = {
     "ngram-simple+mtp1": ["--spec-type", "ngram-simple,draft-mtp", "--spec-draft-n-max", "1"],
 }
 # Identifiers that appear only as whole names in their file, so the expected answer is unambiguous.
-TASKS = ["mipmoe/agent/compaction.py:compact_with_model:summarize_with_model",
-         "mipmoe/backends/mantissa_backend.py:KV_FORMATS:CACHE_FORMATS", "mipmoe/tokenomics/pricing.py:LABEL:NOTICE"]
+TASKS = ["apex_harness/agent/compaction.py:compact_with_model:summarize_with_model",
+         "apex_harness/backends/mantissa_backend.py:KV_FORMATS:CACHE_FORMATS", "apex_harness/tokenomics/pricing.py:LABEL:NOTICE"]
 
 
 def tasks(specs: list[str]) -> list[dict]:
@@ -115,8 +115,8 @@ def main() -> int:
                 proc.kill()
                 proc.wait(10)
         row = {"at": datetime.datetime.now().isoformat(timespec="seconds"), "model": a.model.name, "metric": "speculative_code",
-               "mode": mode, "flags": MODES[mode] + a.extra, "ctx": a.ctx, "trim": os.environ.get("MIPMOE_BENCH_TRIM") == "1",
-               "engine_bin": "MIPMOE_LLAMA_BIN override" if "MIPMOE_LLAMA_BIN" in os.environ else "tools/llama (prebuilt)", "ngram_rs": os.environ.get("MIPMOE_NGRAM_RS") == "1", "error": error,
+               "mode": mode, "flags": MODES[mode] + a.extra, "ctx": a.ctx, "trim": os.environ.get("APEX_BENCH_TRIM") == "1",
+               "engine_bin": "APEX_LLAMA_BIN override" if "APEX_LLAMA_BIN" in os.environ else "tools/llama (prebuilt)", "ngram_rs": os.environ.get("MIPMOE_NGRAM_RS") == "1", "error": error,
                "quality": next((v for k, v in QUALITY.items() if k in a.model.name), "not evaluated"),
                # ngram-mod keeps its table across requests, so later passes over a file draft from the earlier answer
                "first_pass_decode_tok_s_median": statistics.median(r["decode_tok_s"] for r in runs[:len(todo)]) if runs else None,

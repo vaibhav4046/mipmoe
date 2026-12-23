@@ -1,7 +1,7 @@
 """Pre-execution workload router: request -> branch -> that branch's best config.
 
 A request is classified with the existing deterministic classifier in
-``mipmoe.router`` (no model call) and mapped onto one of three branches:
+``apex_harness.router`` (no model call) and mapped onto one of three branches:
 
   coding   -> coding_long_horizon
   research -> research_1m_retrieval
@@ -30,7 +30,7 @@ import json
 import re
 from pathlib import Path
 
-from mipmoe import router
+from apex_harness import router
 
 WORKLOAD_BRANCHES = {
     "coding": "coding_long_horizon",

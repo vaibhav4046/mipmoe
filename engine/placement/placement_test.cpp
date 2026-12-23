@@ -1,5 +1,5 @@
 // Checks placement_table against the measured inventory of Qwen4-35B-A3B IQ2_XXS
-// on 16 GB RAM / 6 GB VRAM (see docs/PHASE0_EXECUTION_LOG.md).
+// on 16 GB RAM / 6 GB VRAM.
 #include "placement.h"
 
 #include <cstdio>

@@ -1,7 +1,7 @@
 $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
 $py = (Get-Command python).Source
-$model = 'D:\project\mipmoe\tools\models\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf'
-$out = 'D:\project\mipmoe\benchmarks\results\sweep_1m_spec.json'
+$model = 'D:\project\apex\tools\models\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf'
+$out = 'D:\project\apex\benchmarks\results\sweep_1m_spec.json'
 $arms = @(
   @{ name = 'mtp_nmax2'; spec = 'draft-mtp'; nmax = '2' },
   @{ name = 'mtp_nmax4'; spec = 'draft-mtp'; nmax = '4' },
@@ -20,8 +20,8 @@ foreach ($arm in $arms) {
     '--spec-type', $arm.spec, '--spec-draft-n-max', $arm.nmax
   )
   $p = Start-Process -FilePath 'llama-server' -ArgumentList $a -PassThru -WindowStyle Hidden `
-    -RedirectStandardOutput "D:\project\mipmoe\benchmarks\results\1m_$($arm.name)_out.log" `
-    -RedirectStandardError  "D:\project\mipmoe\benchmarks\results\1m_$($arm.name)_err.log"
+    -RedirectStandardOutput "D:\project\apex\benchmarks\results\1m_$($arm.name)_out.log" `
+    -RedirectStandardError  "D:\project\apex\benchmarks\results\1m_$($arm.name)_err.log"
   $ready = $false
   for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep -Seconds 5

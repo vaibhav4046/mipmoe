@@ -30,18 +30,18 @@ from bench_reap_vram import LLAMA_SERVER, REAP_DIR, ROOT, TelemetryMonitor, make
 from polystrata_fast_coding_matrix import CODING  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
-from mipmoe.daemon.workingset import trim_working_set  # noqa: E402
+from apex_harness.daemon.workingset import trim_working_set  # noqa: E402
 
 OUT = ROOT / "benchmarks/results/resident_swarm.json"
-WORK = ROOT / ".mipmoe_work"
+WORK = ROOT / ".apex_work"
 PORT = 8097
 URL = f"http://127.0.0.1:{PORT}"
 MIN_AVAIL_MIB = 4096
-QUALITY = {"REAP96-UD": "FAILS quality gate: PPL +23.29%, 1 of 3 coding cases (docs/RESEARCH_PLAN_1M_100TPS.md)"}
+QUALITY = {"REAP96-UD": "FAILS quality gate: PPL +23.29%, 1 of 3 coding cases (ASTRA_BUILD_LEDGER.json)"}
 
 
 def launch(model: Path, streams: int, ctx: int, ubatch: int, extra: list[str], log: Path) -> subprocess.Popen:
-    cmd = [os.environ.get("MIPMOE_LLAMA_BIN", str(LLAMA_SERVER)), "-m", str(model), "--host", "127.0.0.1", "--port", str(PORT),
+    cmd = [os.environ.get("APEX_LLAMA_BIN", str(LLAMA_SERVER)), "-m", str(model), "--host", "127.0.0.1", "--port", str(PORT),
            "-c", str(ctx * streams), "-np", str(streams), "-t", "8", "-ngl", "99", "-ncmoe", "0", "-fit", "off",
            "-fa", "on", "--load-mode", "mmap", "--lazy-mode", "on",
            "-ot", "per_layer_token_embd=CPU,token_embd=CPU", "--cache-type-k", "q4_0", "--cache-type-v", "q4_0",
@@ -54,7 +54,7 @@ def launch(model: Path, streams: int, ctx: int, ubatch: int, extra: list[str], l
             raise RuntimeError(f"llama-server exited {proc.returncode}: {log.read_text('utf-8', 'replace')[-600:]}")
         try:
             if httpx.get(URL + "/health", timeout=2).status_code == 200:
-                if os.environ.get("MIPMOE_BENCH_TRIM") == "1":             # A/B switch for the working-set trim
+                if os.environ.get("APEX_BENCH_TRIM") == "1":             # A/B switch for the working-set trim
                     before = psutil.virtual_memory().available
                     ok = trim_working_set(proc.pid)
                     print(f"trim ok={ok}: available {before / 2**30:.2f} -> {psutil.virtual_memory().available / 2**30:.2f} GiB")

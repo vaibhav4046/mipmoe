@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace mipmoe {
+namespace apex {
 
 struct VnniMatrix {
     int M = 0;          // rows
@@ -43,4 +43,4 @@ void vnni_gemv_rows(const VnniMatrix& w, int r0, int r1, const int8_t* xq, const
 void vnni_gemv_avx2(const VnniMatrix& w, const int8_t* xq, const float* xs, float* y, int nthreads);
 void vnni_gemv_vnni(const VnniMatrix& w, const int8_t* xq, const float* xs, float* y, int nthreads);
 
-}  // namespace mipmoe
+}  // namespace apex

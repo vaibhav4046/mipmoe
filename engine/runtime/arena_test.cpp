@@ -20,7 +20,7 @@ int main(int argc, char ** argv) {
         std::fprintf(stderr, "usage: %s <inventory.txt> [sparse-file]\n", argv[0]);
         return 1;
     }
-    const std::string sparse_path = argc > 2 ? argv[2] : ".mipmoe_work\\arena_test.sparse";
+    const std::string sparse_path = argc > 2 ? argv[2] : ".apex_work\\arena_test.sparse";
 
     std::ifstream in(argv[1]);
     if (!in) {

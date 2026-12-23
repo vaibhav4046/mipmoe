@@ -8,7 +8,7 @@ import textwrap
 import psutil
 import pytest
 
-from mipmoe.agent import (
+from apex_harness.agent import (
     ApprovalRequired,
     McpError,
     McpStdioClient,
@@ -18,8 +18,8 @@ from mipmoe.agent import (
     ToolRegistry,
     attach_mcp_tools,
 )
-from mipmoe.agent.entry import build_agent
-from mipmoe.governance import Manifest, PolicyStore
+from apex_harness.agent.entry import build_agent
+from apex_harness.governance import Manifest, PolicyStore
 
 SERVER = textwrap.dedent('''
     import json, sys
@@ -113,8 +113,8 @@ def test_plan_mode_refuses_mcp_unless_user_marked_it_read_only(ws, mcp):
 
 
 def test_guard_mcp_call_governance_can_deny_an_otherwise_allowed_tool(ws, mcp, tmp_path, monkeypatch):
-    monkeypatch.setenv("MIPMOE_GOVERNANCE", "enforce")
-    monkeypatch.setenv("MIPMOE_GOVERNANCE_DIR", str(tmp_path / "gov"))
+    monkeypatch.setenv("APEX_GOVERNANCE", "enforce")
+    monkeypatch.setenv("APEX_GOVERNANCE_DIR", str(tmp_path / "gov"))
     store = PolicyStore(tmp_path / "gov")
     store.save(Manifest.from_dict({"agent_id": "a1", "delegating_user_id": "u", "allow": ["read"]}))
     engine = PermissionEngine("default", allow=("mcp__fake__echo",), agent_id="a1", store=store)
@@ -130,8 +130,8 @@ def test_guard_mcp_call_governance_can_deny_an_otherwise_allowed_tool(ws, mcp, t
 
 
 def test_project_mcp_servers_start_only_when_trusted(ws, tmp_path, server_argv):
-    (ws / ".mipmoe").mkdir()
-    (ws / ".mipmoe" / "settings.json").write_text(json.dumps({
+    (ws / ".apex").mkdir()
+    (ws / ".apex" / "settings.json").write_text(json.dumps({
         "permissions": {"allow": ["mcp__docs__echo"]},
         "mcp_servers": {"docs": {"command": server_argv, "read_only_tools": ["echo"]}}}), encoding="utf-8")
 

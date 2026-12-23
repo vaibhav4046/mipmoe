@@ -41,7 +41,7 @@ def bench_ram_bandwidth(size_mb: int = WORKING_SET_MB, iters: int = 8) -> float:
 
 def bench_disk_seq_read(size_mb: int = 128) -> float:
     block = os.urandom(1024 * 1024)
-    fd, path = tempfile.mkstemp(prefix="mipmoe_roofline_")
+    fd, path = tempfile.mkstemp(prefix="apex_roofline_")
     try:
         with os.fdopen(fd, "wb") as fh:
             for _ in range(size_mb):
@@ -90,7 +90,7 @@ def run_cpp_stream(executable: Path) -> float | None:
 
 def main() -> None:
     hw = probe_hardware()
-    print("=== MipMoE Hardware Roofline Benchmark ===")
+    print("=== Apex Hardware Roofline Benchmark ===")
     print(
         f"Host: {hw.os_name} | GPU: {hw.gpu_name} ({hw.vram_total_mb} MB) | "
         f"RAM: {hw.ram_total_gb} GB"
@@ -118,7 +118,7 @@ def main() -> None:
     ceilings = {}
     for label, active_gb in (
         ("2bit_lod0", 0.93),
-        ("mipmoe_dynamic", 1.25),
+        ("apex_dynamic", 1.25),
         ("4bit_uniform", 1.68),
         ("fp8_parity", 3.00),
     ):

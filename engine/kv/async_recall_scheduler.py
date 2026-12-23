@@ -57,7 +57,7 @@ class AsyncRecallScheduler:
             buffers = [bytearray(self.buffer_bytes), bytearray(self.buffer_bytes)]
             thread = threading.Thread(
                 target=self._worker, args=(worker_id, buffers), daemon=True,
-                name=f"mipmoe-recall-{worker_id}",
+                name=f"apex-recall-{worker_id}",
             )
             thread.start()
             self.threads.append(thread)

@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe.governance.middleware import (
+from apex_harness.governance.middleware import (
     GovernanceMiddleware,
     loopback_only,
     peer_is_loopback,
 )
-from mipmoe.workflows.adapters import AdapterError, AdapterManager
+from apex_harness.workflows.adapters import AdapterError, AdapterManager
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY_PATH = ROOT / "registry" / "models.json"
@@ -61,7 +61,7 @@ def test_the_local_qwen4_abliterated_variant_matches_the_stock_quant_layout() ->
 
 
 def test_registry_keeps_the_original_model_list() -> None:
-    assert REGISTRY["models"][0]["id"] == "qwen4-35b-a3b" and len(REGISTRY["models"]) == 8
+    assert REGISTRY["models"][0]["id"] == "qwen4-35b-a3b" and len(REGISTRY["models"]) == 9
 
 
 @pytest.mark.parametrize("adapter", REGISTRY["adapters"]["entries"], ids=lambda a: a["id"])
@@ -194,7 +194,7 @@ def test_loopback_helpers() -> None:
 
 
 def test_cli_serve_commands_default_to_127_0_0_1() -> None:
-    from mipmoe.cli import build_parser
+    from apex_harness.cli import build_parser
 
     parser = build_parser()
     assert parser.parse_args(["serve-api"]).host == "127.0.0.1"
@@ -225,7 +225,7 @@ def test_gateway_rejects_a_remote_peer_even_if_bound_wide() -> None:
 def test_adapter_cli_list_and_refusal(tmp_path: Path, capsys) -> None:
     import argparse
 
-    from mipmoe.workflows import cli as wf_cli
+    from apex_harness.workflows import cli as wf_cli
 
     parser = argparse.ArgumentParser()
     wf_cli.register(parser.add_subparsers(dest="command", required=True))

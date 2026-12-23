@@ -127,7 +127,7 @@ def test_gateway_endpoints():
 
     ui = client.get("/")
     assert ui.status_code == 200
-    assert "MipMoE Control Center" in ui.text
+    assert "Apex Control Center" in ui.text
 
     models = client.get("/v1/models")  # backend absent -> local fallback
     assert models.status_code == 200
@@ -144,7 +144,7 @@ def test_gateway_blocks_when_ram_is_low(monkeypatch):
         json={"model": "local", "messages": [{"role": "user", "content": "hi"}]},
     )
     assert response.status_code == 503
-    assert response.json()["error"]["type"] == "mipmoe_memory_guardrail"
+    assert response.json()["error"]["type"] == "apex_memory_guardrail"
 
 
 def test_mock_backend_is_deterministic_html():

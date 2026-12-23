@@ -1,8 +1,7 @@
 """Portable prototype: confidence-gated resident routing for MoE experts.
 
-This is the MipMoE-side prototype of the routing idea intended for Strata's
-`STRATA_ROUTE_RESIDENT` hook. It does not modify Strata; see
-`docs/STRATA_PORT_PLAN.md` for the exact C++ port points.
+This is the Apex-side prototype of the routing idea intended for Strata's
+`STRATA_ROUTE_RESIDENT` hook. It does not modify Strata.
 
 Rule:
   * Let g_cold be the gate of the best non-resident expert and g_res the gate of

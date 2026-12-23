@@ -228,7 +228,7 @@ def main() -> int:
         print("not_measured: capture helper source missing")
         return 0
 
-    work = Path(tempfile.mkdtemp(prefix="mipmoe_depth_flux_"))
+    work = Path(tempfile.mkdtemp(prefix="apex_depth_flux_"))
     try:
         exe = Path(args.capture_bin) if args.capture_bin else None
         build_detail = "prebuilt"

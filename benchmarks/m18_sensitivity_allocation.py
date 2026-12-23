@@ -38,7 +38,7 @@ import numpy as np
 MIB = 1024 * 1024
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DEFAULT = ROOT / "tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
-IMATRIX_DEFAULT = Path(os.environ.get("MIPMOE_WORK_DIR", ".mipmoe_work")) / "qwen4_imatrix.dat"
+IMATRIX_DEFAULT = Path(os.environ.get("APEX_WORK_DIR", ".apex_work")) / "qwen4_imatrix.dat"
 OUT_DEFAULT = ROOT / "benchmarks/results/m18_sensitivity_allocation.json"
 
 DEMOTE_TARGET = "Q3_K"

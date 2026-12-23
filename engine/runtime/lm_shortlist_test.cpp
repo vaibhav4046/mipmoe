@@ -70,10 +70,10 @@ static float h_norm(const std::vector<float> & h) {
 }
 
 // one shortlist decision: returns true when the bound decided, fills the argmaxes
-static bool run_case(const mipmoe_lm_shortlist_core & core, const test_head & head,
+static bool run_case(const apex_lm_shortlist_core & core, const test_head & head,
         const std::vector<float> & h, const int32_t * tokens, int64_t n_tokens,
         int64_t n_short, int64_t n_inject, int32_t & amax_sub, int32_t & amax_full, float margin) {
-    mipmoe_lm_shortlist_core c = core;
+    apex_lm_shortlist_core c = core;
     c.build(tokens, n_tokens, n_short, n_inject);
 
     float best = -INFINITY;
@@ -96,7 +96,7 @@ static bool run_case(const mipmoe_lm_shortlist_core & core, const test_head & he
         }
     }
 
-    if (!mipmoe_lm_shortlist_core::bound_holds(best, h_norm(h), c.max_norm_unselected(), margin)) {
+    if (!apex_lm_shortlist_core::bound_holds(best, h_norm(h), c.max_norm_unselected(), margin)) {
         return false;
     }
 
@@ -110,7 +110,7 @@ int main() {
 
     test_head head(rng);
 
-    mipmoe_lm_shortlist_core core;
+    apex_lm_shortlist_core core;
     core.set_norms(head.norm);
 
     CHECK(core.n_rows() == n_rows);
@@ -126,7 +126,7 @@ int main() {
 
     // shortlist shape: exactly n_short ids, injected prompt ids present, no duplicates
     {
-        mipmoe_lm_shortlist_core c = core;
+        apex_lm_shortlist_core c = core;
         c.build(tokens.data(), (int64_t) tokens.size(), n_short, n_inject);
 
         CHECK(c.n_ids() == n_short);
@@ -155,7 +155,7 @@ int main() {
     int64_t n_fallback = 0;
 
     {
-        mipmoe_lm_shortlist_core c = core;
+        apex_lm_shortlist_core c = core;
         c.build(tokens.data(), (int64_t) tokens.size(), n_short, n_inject);
 
         for (int trial = 0; trial < 200; ++trial) {
@@ -196,7 +196,7 @@ int main() {
         spike_head.w[0] = 100.0f;
         spike_head.norm[0] = 100.0f;
 
-        mipmoe_lm_shortlist_core spike_core;
+        apex_lm_shortlist_core spike_core;
         spike_core.set_norms(spike_head.norm);
 
         std::vector<float> h(n_embd, 0.0f);
@@ -212,7 +212,7 @@ int main() {
     // guaranteed fallback: h points at the smallest unselected row, its norm is
     // below max_norm_unselected so the bound stays above every shortlisted logit
     {
-        mipmoe_lm_shortlist_core c = core;
+        apex_lm_shortlist_core c = core;
         c.build(nullptr, 0, n_short, 0);
 
         std::vector<uint8_t> selected(n_rows, 0);
@@ -243,8 +243,8 @@ int main() {
     }
 
     // margin: a value exactly at the bound must not decide
-    CHECK(!mipmoe_lm_shortlist_core::bound_holds(1.0f, 1.0f, 1.0f, 0.01f));
-    CHECK( mipmoe_lm_shortlist_core::bound_holds(1.0f, 1.0f, 1.0f, 0.0f));
+    CHECK(!apex_lm_shortlist_core::bound_holds(1.0f, 1.0f, 1.0f, 0.01f));
+    CHECK( apex_lm_shortlist_core::bound_holds(1.0f, 1.0f, 1.0f, 0.0f));
 
     if (failures != 0) {
         std::printf("%d check(s) failed\n", failures);

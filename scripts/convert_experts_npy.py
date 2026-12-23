@@ -1,8 +1,7 @@
 """Repack layer-0 experts into contiguous [expert, hidden, ffn] .npy files.
 
-The GGUF stores experts as [hidden, ffn, expert], so reading one expert is a
-strided page-fault storm. Contiguous per-expert layout was measured 59.67x
-faster (benchmarks/results/moe_decode_live_latest.json).
+A GGUF already stores each expert in one block. These files only give the experiment scripts an array that they can
+memory-map with the expert as its first axis.
 """
 from pathlib import Path
 

@@ -35,7 +35,6 @@
           ],
           "size_bytes": 23396782368,
           "size_gib": 21.79,
-          "local": true,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main",
@@ -75,7 +74,6 @@
           ],
           "size_bytes": 22346076448,
           "size_gib": 20.81,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main",
@@ -113,7 +111,6 @@
           ],
           "size_bytes": 30881001760,
           "size_gib": 28.76,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main",
@@ -138,21 +135,80 @@
       ],
       "speed": {
         "measured": true,
-        "tok_s": 1.598,
-        "source": "benchmarks/results/measure_1m_cpu100.json",
-        "note": "1M context generation on UD-IQ2_XXS, single slot; 1.08-1.60 tok/s across measured runs"
+        "tok_s": 23.0,
+        "source": "benchmarks/results/filled_context.json",
+        "note": "UD-IQ2_XXS, one stream, serve --mode resident-full with 30K tokens in the window, median of 3; 12.4 with a 1M window allocated (kv_tier_1m.json)"
       },
       "architecture": "sparse-moe",
       "active_params_b": 3.0,
       "recommended_for_6gb": true,
       "fit_6gb_speed": {
-        "tok_s": 1.598,
-        "source": "benchmarks/results/measure_1m_cpu100.json"
+        "tok_s": 23.0,
+        "source": "benchmarks/results/filled_context.json"
       },
       "verified": {
         "status": "verified",
         "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
         "checked": "2026-12-21"
+      }
+    },
+    {
+      "id": "cascade3-30b-a3b",
+      "name": "Nemotron-Labs-Cascade-3-30B-A3B",
+      "repo": "netprojects/Nemotron-Labs-Cascade-3-30B-A3B-GGUF",
+      "context_length": 1048576,
+      "variants": [
+        {
+          "name": "LayerFit-Q2_0",
+          "quant": "Q2_0",
+          "file": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+          "files": [
+            {
+              "path": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+              "size_bytes": 9715461248
+            }
+          ],
+          "size_bytes": 9715461248,
+          "size_gib": 9.05,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/netprojects/Nemotron-Labs-Cascade-3-30B-A3B-GGUF/tree/main",
+            "checked": "2026-12-22",
+            "note": "downloaded; the SHA-256 matches the one the repository states"
+          },
+          "fit": {
+            "4gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "gpu+ram",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": true,
+        "tok_s": 48.2,
+        "source": "benchmarks/results/new_text_drafter.json",
+        "note": "LayerFit-Q2_0, one stream, new text, serve --mode fast with a 32K window, median of 3"
+      },
+      "architecture": "sparse-moe",
+      "active_params_b": 3.0,
+      "recommended_for_6gb": true,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B",
+        "checked": "2026-12-22"
+      },
+      "fit_6gb_speed": {
+        "tok_s": 48.2,
+        "source": "benchmarks/results/new_text_drafter.json"
       }
     },
     {
@@ -173,7 +229,6 @@
           ],
           "size_bytes": 10047749088,
           "size_gib": 9.36,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/tree/main",
@@ -207,7 +262,6 @@
           ],
           "size_bytes": 10756586464,
           "size_gib": 10.02,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/tree/main",
@@ -241,7 +295,6 @@
           ],
           "size_bytes": 12290628576,
           "size_gib": 11.45,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/tree/main",
@@ -296,7 +349,6 @@
           ],
           "size_bytes": 21713463040,
           "size_gib": 20.22,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF/tree/main",
@@ -362,7 +414,6 @@
           ],
           "size_bytes": 10656955008,
           "size_gib": 9.93,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/tree/main",
@@ -396,7 +447,6 @@
           ],
           "size_bytes": 12156754560,
           "size_gib": 11.32,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF/tree/main",
@@ -451,7 +501,6 @@
           ],
           "size_bytes": 9627540640,
           "size_gib": 8.97,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main",
@@ -485,7 +534,6 @@
           ],
           "size_bytes": 10333691040,
           "size_gib": 9.62,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main",
@@ -519,7 +567,6 @@
           ],
           "size_bytes": 11788590240,
           "size_gib": 10.98,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main",
@@ -574,7 +621,6 @@
           ],
           "size_bytes": 9922480608,
           "size_gib": 9.24,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/tree/main",
@@ -608,7 +654,6 @@
           ],
           "size_bytes": 10546934240,
           "size_gib": 9.82,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/tree/main",
@@ -663,7 +708,6 @@
           ],
           "size_bytes": 10740580128,
           "size_gib": 10.0,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/tree/main",
@@ -697,7 +741,6 @@
           ],
           "size_bytes": 12439331104,
           "size_gib": 11.59,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/tree/main",
@@ -754,7 +797,6 @@
           ],
           "size_bytes": 9138716608,
           "size_gib": 8.51,
-          "local": false,
           "verified": {
             "status": "verified",
             "source": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/main",
@@ -840,7 +882,6 @@
             ],
             "size_bytes": 7764293056,
             "size_gib": 7.23,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -878,7 +919,6 @@
             ],
             "size_bytes": 8024442304,
             "size_gib": 7.47,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -916,7 +956,6 @@
             ],
             "size_bytes": 8486237632,
             "size_gib": 7.9,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -994,7 +1033,6 @@
             ],
             "size_bytes": 8975863424,
             "size_gib": 8.36,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1032,7 +1070,6 @@
             ],
             "size_bytes": 9792516224,
             "size_gib": 9.12,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1110,7 +1147,6 @@
             ],
             "size_bytes": 19429059648,
             "size_gib": 18.09,
-            "local": false,
             "requires_user_approval": true,
             "verified": {
               "status": "verified",
@@ -1176,7 +1212,6 @@
             ],
             "size_bytes": 9685733792,
             "size_gib": 9.02,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1214,7 +1249,6 @@
             ],
             "size_bytes": 10341814688,
             "size_gib": 9.63,
-            "local": false,
             "requires_user_approval": true,
             "verified": {
               "status": "verified",
@@ -1280,7 +1314,6 @@
             ],
             "size_bytes": 6536330976,
             "size_gib": 6.09,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1318,7 +1351,6 @@
             ],
             "size_bytes": 7205191392,
             "size_gib": 6.71,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1356,7 +1388,6 @@
             ],
             "size_bytes": 8238016224,
             "size_gib": 7.67,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1388,7 +1419,7 @@
           "checked": "2026-12-21",
           "base_source": "https://huggingface.co/cerebras/GLM-4.7-Flash-REAP-23B-A3B"
         },
-        "note": "Pruned model: expert pruning costs quality; MipMoE's own REAP96 on Qwen4 failed the PPL gate (+23.29%). Check the cerebras evaluation before relying on it."
+        "note": "Pruned model: expert pruning costs quality; Apex's own REAP96 on Qwen4 failed the PPL gate (+23.29%). Check the cerebras evaluation before relying on it."
       },
       {
         "id": "kimi-linear-48b-a3b",
@@ -1422,7 +1453,6 @@
             ],
             "size_bytes": 10489931680,
             "size_gib": 9.77,
-            "local": false,
             "requires_user_approval": true,
             "verified": {
               "status": "verified",
@@ -1460,7 +1490,6 @@
             ],
             "size_bytes": 12129177504,
             "size_gib": 11.3,
-            "local": false,
             "requires_user_approval": true,
             "verified": {
               "status": "verified",
@@ -1526,7 +1555,6 @@
             ],
             "size_bytes": 7468302592,
             "size_gib": 6.96,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1564,7 +1592,6 @@
             ],
             "size_bytes": 8042561760,
             "size_gib": 7.49,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1630,7 +1657,6 @@
             ],
             "size_bytes": 6555206496,
             "size_gib": 6.11,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1668,7 +1694,6 @@
             ],
             "size_bytes": 8482186080,
             "size_gib": 7.9,
-            "local": false,
             "requires_user_approval": false,
             "verified": {
               "status": "verified",
@@ -1734,7 +1759,6 @@
             ],
             "size_bytes": 12109566624,
             "size_gib": 11.28,
-            "local": false,
             "requires_user_approval": true,
             "verified": {
               "status": "verified",
@@ -1783,7 +1807,7 @@
     ]
   },
   "uncensored": {
-    "note": "Abliterated / uncensored community builds. Sizes and sha256 (LFS oid) come from the Hugging Face API responses fetched on the 'checked' date; nothing is downloaded by MipMoE. Safety filtering is reduced in these models: review outputs. They are alternatives, not part of the benchmark set, and have no MipMoE speed measurement.",
+    "note": "Abliterated / uncensored community builds. Sizes and sha256 (LFS oid) come from the Hugging Face API responses fetched on the 'checked' date; nothing is downloaded by Apex. Safety filtering is reduced in these models: review outputs. They are alternatives, not part of the benchmark set, and have no Apex speed measurement.",
     "entries": [
       {
         "id": "huihui-qwen4-35b-a3b-abliterated",
@@ -1881,7 +1905,7 @@
         },
         "patch_option": {
           "path": "patch-unsloth/",
-          "note": "the repo also ships patches meant to be applied to stock unsloth/Qwen4-35B-A3B-GGUF files (see its patch-unsloth README); MipMoE does not run them"
+          "note": "the repo also ships patches meant to be applied to stock unsloth/Qwen4-35B-A3B-GGUF files (see its patch-unsloth README); Apex does not run them"
         }
       },
       {

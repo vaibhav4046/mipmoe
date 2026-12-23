@@ -1,4 +1,4 @@
-"""Serialized 24/7 persistent autonomy for MipMoE.
+"""Serialized 24/7 persistent autonomy for Apex.
 
 One warm model, one serialized state machine, one atomic disk ledger. No
 parallel local swarms: concurrent LLM instances on a single consumer GPU would

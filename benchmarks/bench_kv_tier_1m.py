@@ -1,4 +1,4 @@
-"""The 1M mode (host KV tier) as `mipmoe serve --mode raw-1m` starts it: VRAM, RAM, speed and recall on one short prompt.
+"""The 1M mode (host KV tier) as `apex serve --mode raw-1m` starts it: VRAM, RAM, speed and recall on one short prompt.
 
 Each prompt holds one fact. The model must return it, so a broken cold store or a broken indexer shows as a miss.
 Point --engine at another build of llama-server to compare two engines.
@@ -22,11 +22,11 @@ import psutil
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "benchmarks")]
 from bench_cold_start import PORT, URL, gpu_mib, wait_healthy  # noqa: E402
-from mipmoe import cli  # noqa: E402
-from mipmoe.backends import LlamaBackend  # noqa: E402
-from mipmoe.daemon import profiles  # noqa: E402
-from mipmoe.daemon.workingset import settle_experts  # noqa: E402
-from mipmoe.tokenomics.system import shared_gpu_spill_mib  # noqa: E402
+from apex_harness import cli  # noqa: E402
+from apex_harness.backends import LlamaBackend  # noqa: E402
+from apex_harness.daemon import profiles  # noqa: E402
+from apex_harness.daemon.workingset import settle_experts  # noqa: E402
+from apex_harness.tokenomics.system import shared_gpu_spill_mib  # noqa: E402
 
 OUT = ROOT / "benchmarks/results/kv_tier_1m.json"
 MAX_TOKENS = 400
@@ -43,7 +43,7 @@ def prompt(run: int) -> tuple[str, str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", required=True, help="name of the engine build in the result file")
-    ap.add_argument("--engine", type=Path, help="llama-server binary; default: the one mipmoe finds")
+    ap.add_argument("--engine", type=Path, help="llama-server binary; default: the one apex finds")
     ap.add_argument("--ctx", type=int, default=1_048_576)
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--cpu-layers", type=int, help="resident layout: experts in VRAM except this many layers; default: experts streamed")
@@ -58,8 +58,8 @@ def main() -> int:
         env["PATH"] = f"{a.engine.parent}{os.pathsep}{env.get('PATH', '')}"
     doc = json.loads(OUT.read_text("utf-8")) if OUT.exists() else {"rows": []}
     swap = psutil.swap_memory().used
-    (ROOT / ".mipmoe_work").mkdir(exist_ok=True)
-    with (ROOT / ".mipmoe_work/kv_tier_1m.log").open("w") as log:
+    (ROOT / ".apex_work").mkdir(exist_ok=True)
+    with (ROOT / ".apex_work/kv_tier_1m.log").open("w") as log:
         proc = subprocess.Popen(argv, env=env, stdout=log, stderr=log)
         try:
             wait_healthy(proc)

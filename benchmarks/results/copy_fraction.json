@@ -1,0 +1,19 @@
+{
+ "source": "agent_tasks.json, label shipped-resident-full-32k: 8 tasks x 3 runs, unpruned model",
+ "min_match_tokens": 8,
+ "output_tokens": 30062,
+ "copy_fraction": 0.421,
+ "per_task_median": {
+  "fix_failing_test": 0.339,
+  "add_feature": 0.464,
+  "find_across_files": 0.305,
+  "rename_across_files": 0.541,
+  "write_module": 0.247,
+  "bug_in_large_file": 0.453,
+  "three_bugs": 0.338,
+  "feature_across_files": 0.594
+ },
+ "average_tok_s_if_copy_150_and_new_45": 63.8,
+ "fraction_needed_for_100_tok_s": 0.786,
+ "note": "upper bound: hidden reasoning is not in the transcripts. The tok/s line is an estimate, not a measurement."
+}

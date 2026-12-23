@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bench_reap_vram import REAP_DIR, ROOT, TelemetryMonitor  # noqa: E402
 from bench_resident_swarm import URL, WORK, launch  # noqa: E402
 
-from mipmoe.daemon.workingset import settle_experts  # noqa: E402
+from apex_harness.daemon.workingset import settle_experts  # noqa: E402
 
 OUT = ROOT / "benchmarks/results/new_text_drafter.json"
 PROMPTS = {
@@ -96,7 +96,7 @@ def main() -> int:
     base = next((r for r in doc["rows"] if r["model"] == a.model.name and r.get("max_tokens", 256) == a.max_tokens and not r["error"] and not any(x["drafted"] for x in r["runs"].values())), None)
     row = {"at": datetime.datetime.now().isoformat(timespec="seconds"), "label": a.label, "model": a.model.name, "metric": "single_stream",
            "speculative": any(r["drafted"] for r in runs.values()), "ctx": a.ctx, "ubatch": a.ubatch, "flags": a.extra,
-           "engine_bin": "MIPMOE_LLAMA_BIN override" if "MIPMOE_LLAMA_BIN" in os.environ else "tools/llama (prebuilt)", "error": error,
+           "engine_bin": "APEX_LLAMA_BIN override" if "APEX_LLAMA_BIN" in os.environ else "tools/llama (prebuilt)", "error": error,
            "max_tokens": a.max_tokens, "warm": "other prompts" if a.warm else None, "settled": a.settle, "cold_decode_tok_s": cold,
            "decode_tok_s_median": statistics.median(r["decode_tok_s"] for r in runs.values()) if runs else None,
            "tokens_per_pass_median": statistics.median(r["tokens_per_pass"] for r in runs.values()) if runs else None,

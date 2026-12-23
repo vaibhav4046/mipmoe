@@ -18,11 +18,11 @@ from pathlib import Path
 import httpx
 import psutil
 
-ROOT = Path(r"D:\project\mipmoe")
+ROOT = Path(r"D:\project\apex")
 OUT = ROOT / "benchmarks/results/root_cause_profile.json"
 MODEL = str(ROOT / "tools/models/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf")
-LAUNCH = str(Path(os.environ.get("MIPMOE_WORK_DIR", ".mipmoe_work")) / "start_server_ctx.ps1")
-LOG_DIR = Path(os.environ.get("MIPMOE_WORK_DIR", ".mipmoe_work"))
+LAUNCH = str(Path(os.environ.get("APEX_WORK_DIR", ".apex_work")) / "start_server_ctx.ps1")
+LOG_DIR = Path(os.environ.get("APEX_WORK_DIR", ".apex_work"))
 PORT = 8088
 CTXS = [4096, 65536, 131072, 1048576]
 PROMPT = "The special verification code is PLATINUM-8842. Remember it. What is the code?"

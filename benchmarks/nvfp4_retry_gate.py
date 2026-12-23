@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mipmoe.daemon import nvfp4_retry_gate, read_sample  # noqa: E402
+from apex_harness.daemon import nvfp4_retry_gate, read_sample  # noqa: E402
 
 out = ROOT / "benchmarks" / "results" / "nvfp4_retry_gate.json"
 gate = nvfp4_retry_gate(read_sample())

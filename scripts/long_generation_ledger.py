@@ -15,8 +15,8 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = os.environ.get("MIPMOE_ACTIVE_MODEL", "qwen4-35b")
-URL = os.environ.get("MIPMOE_API_URL", "http://127.0.0.1:8083/v1/chat/completions")
+MODEL = os.environ.get("APEX_ACTIVE_MODEL", "qwen4-35b")
+URL = os.environ.get("APEX_API_URL", "http://127.0.0.1:8083/v1/chat/completions")
 
 
 def load(path: Path) -> dict:

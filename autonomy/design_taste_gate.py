@@ -59,7 +59,7 @@ _METRICS_JS = """() => {
 
 def collect_metrics(page: Any) -> dict[str, Any]:
     metrics = page.evaluate(_METRICS_JS)
-    errors = getattr(page, "_mipmoe_errors", None)
+    errors = getattr(page, "_apex_errors", None)
     if errors is None:
         errors = []
     return {
@@ -106,7 +106,7 @@ def audit(target: str, out_dir: str | Path, is_file: bool = True) -> dict[str, A
         page = browser.new_page(viewport={"width": 1280, "height": 800})
         page.on("pageerror", lambda e: errors.append(f"PageError: {e}"))
         page.on("console", lambda m: errors.append(f"ConsoleError: {m.text}") if m.type == "error" else None)
-        page._mipmoe_errors = errors
+        page._apex_errors = errors
         url = target if not is_file else Path(target).resolve().as_uri()
         page.goto(url, wait_until="domcontentloaded", timeout=20000)
         page.wait_for_timeout(400)

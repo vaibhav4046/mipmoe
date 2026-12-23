@@ -149,7 +149,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     args = parser.parse_args()
 
-    print("=== MipMoE expert-cache trace replay (synthetic Zipf trace) ===")
+    print("=== Apex expert-cache trace replay (synthetic Zipf trace) ===")
     print(
         f"Geometry: {LAYERS} layers x {EXPERTS} experts, top-{TOP_K}, "
         f"{args.steps} decode steps, seed={args.seed}"

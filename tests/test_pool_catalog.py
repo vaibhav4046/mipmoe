@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from mipmoe.pool import PROFILES, load_catalog, what_runs
-from mipmoe.pool.catalog import MID_MAX_ACTIVE_B, fit_class, fit_variant, get_profile, list_adapters
+from apex_harness.pool import PROFILES, load_catalog, what_runs
+from apex_harness.pool.catalog import MID_MAX_ACTIVE_B, fit_class, fit_variant, get_profile, list_adapters
 
 
 def _model(mid, active, variants, speed=None, **extra):

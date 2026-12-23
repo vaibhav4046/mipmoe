@@ -1,14 +1,14 @@
-# MipMoE Meta-Harness Domain Spec
+# Apex Meta-Harness Domain Spec
 
 Source directive: Meta-Harness, "End-to-End Optimization of Model Harnesses"
 (arXiv:2603.28052, accessed 2026-12-20). The paper's loop is: an agentic
 proposer inspects the full filesystem history of prior candidates (code,
 scores, raw execution traces), proposes new harnesses, and the loop keeps a
-Pareto frontier. This repo applies that loop to the MipMoE runtime harness.
+Pareto frontier. This repo applies that loop to the Apex runtime harness.
 
 ## 1. System under optimization
 
-The harness around a frozen local llama-server compatible MipMoE backend. The
+The harness around a frozen local llama-server compatible Apex backend. The
 runtime resources in play are the backend engine, KV/context budget, RAM kept
 resident, swarm slots and the context routing policy. The candidate's
 `config.json` exposes the bounded knobs the outer loop may mutate (the exact
@@ -66,7 +66,7 @@ Note: `BASELINE_FACTS.json` records a looser operational RAM ceiling of
 These are context for judging candidates, not candidate measurements:
 
 - Single stream, 1M context: **4.74 tok/s** (shootout run) and **5.16 tok/s**
-  best measured server-side (193.7 ms/token; `docs/PHASE0_EXECUTION_LOG.md`).
+  best measured server-side (193.7 ms/token).
 - Swarm aggregate throughput: **not measured**. `swarm_aggregate_tok_s`
   stays `null` until a real multi-slot run is recorded.
 - `candidates/cand_0000_baseline/metrics.json` is a placeholder: no candidate
@@ -139,7 +139,7 @@ Problem: under eval v3 `needle_1m_recall` and `ppl_delta_pct` were always `null`
 on this host (no live probe is wired in), so no candidate could ever be
 admitted: a gate deadlock. Change, all opt-in and default-off:
 
-- `--cached-gates` (or `MIPMOE_MH_CACHED_GATES=1`) reads the existing measured
+- `--cached-gates` (or `APEX_MH_CACHED_GATES=1`) reads the existing measured
   artifacts under `benchmarks/results/`: `needle_1m_recall` needs
   `live_1m_verified.json` (`needle_test.recalled`) and
   `measure_1m_kvtier_needle_check.json` (`recalled`) to both be `true`;
@@ -150,7 +150,7 @@ admitted: a gate deadlock. Change, all opt-in and default-off:
   `pass: null`. That still blocks admission (`gates_enforced` is unchanged: only
   `pass is True` passes). Cached gates are applied only when the backend probe
   says `real`; a mock backend stays unverified.
-- `--live-probe MODULE:FUNC` (or `MIPMOE_MH_LIVE_PROBE`) is a hook called as
+- `--live-probe MODULE:FUNC` (or `APEX_MH_LIVE_PROBE`) is a hook called as
   `func(gate_name)` returning `{"value", "pass", ...}`; it wins over the cache
   (`status: "verified_live"`). Nothing runs a probe by default and none is shipped.
 - `metrics.json` gains `gate_mode` (`none`, `cached`, `live_probe`,

@@ -31,8 +31,8 @@ tools/
 engine/build/
 
 # runtime state
-.mipmoe_slots*/
-.mipmoe/
+.apex_slots*/
+.apex/
 autonomy_runs_smoke/
 eval_outputs/
 *.bak
@@ -53,7 +53,7 @@ docs/VERIFICATION_REPORT.md
 .ruff_cache/
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
-.mipmoe_work/
+.apex_work/
 .env
 .env.*
 *.pem
@@ -62,3 +62,5 @@ docs/VERIFICATION_REPORT.md
 
 .venv/
 uv.lock
+*.npy
+.mipmoe_work/

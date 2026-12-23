@@ -98,7 +98,7 @@ def main() -> None:
     results_dir.mkdir(parents=True, exist_ok=True)
     backing = results_dir / "kv_pool_q4_0.bin"
 
-    print("=== MipMoE 1M QSA-Paged KV benchmark ===")
+    print("=== Apex 1M QSA-Paged KV benchmark ===")
     print(f"Host: {hw.os_name} | RAM {hw.ram_total_gb} GB | GPU {hw.gpu_name}")
     print("Formulas are exact geometry calculations; gather latencies are measured on this D: drive.")
 

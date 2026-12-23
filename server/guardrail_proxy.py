@@ -1,7 +1,7 @@
-"""MipMoE OpenAI-compatible gateway with RAM guardrails and token-economics telemetry.
+"""Apex OpenAI-compatible gateway with RAM guardrails and token-economics telemetry.
 
 Sits between any coding harness (OpenCode / Hermes / DeepSeek) and the local
-inference backend (llama-server, MipMoE Phase 2 engine, or the test mock backend).
+inference backend (llama-server, Apex Phase 2 engine, or the test mock backend).
 """
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ from server.hardware_probe import (
     profile_as_dict,
 )
 
-app = FastAPI(title="MipMoE Guardrail & Orchestration Gateway", version="2.0.0")
+app = FastAPI(title="Apex Guardrail & Orchestration Gateway", version="2.0.0")
 
-CONTEXT_CAP = int(os.environ.get("MIPMOE_CONTEXT_CAP", "1048576"))
+CONTEXT_CAP = int(os.environ.get("APEX_CONTEXT_CAP", "1048576"))
 
 
 def context_pressure(body: dict) -> tuple[float, int]:
@@ -33,16 +33,16 @@ def context_pressure(body: dict) -> tuple[float, int]:
     approx = len(text) // 4
     return round(min(1.0, approx / max(1, CONTEXT_CAP)), 6), approx
 
-BACKEND_URL = os.environ.get("MIPMOE_BACKEND_URL", "http://127.0.0.1:8081").rstrip("/")
-MIN_FREE_RAM_GB = float(os.environ.get("MIPMOE_MIN_FREE_RAM_GB", "1.2"))
+BACKEND_URL = os.environ.get("APEX_BACKEND_URL", "http://127.0.0.1:8081").rstrip("/")
+MIN_FREE_RAM_GB = float(os.environ.get("APEX_MIN_FREE_RAM_GB", "1.2"))
 ACTIVE_MODEL = os.environ.get(
-    "MIPMOE_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS"
+    "APEX_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS"
 )
 
 # Reference frontier-API price in USD per 1M tokens, used only for a rough
 # "cloud spend avoided" estimate. Override with env vars if desired.
-CLOUD_INPUT_USD_PER_M = float(os.environ.get("MIPMOE_CLOUD_IN_USD_PER_M", "3.0"))
-CLOUD_OUTPUT_USD_PER_M = float(os.environ.get("MIPMOE_CLOUD_OUT_USD_PER_M", "15.0"))
+CLOUD_INPUT_USD_PER_M = float(os.environ.get("APEX_CLOUD_IN_USD_PER_M", "3.0"))
+CLOUD_OUTPUT_USD_PER_M = float(os.environ.get("APEX_CLOUD_OUT_USD_PER_M", "15.0"))
 
 STATE: dict = {
     "started_at": time.time(),
@@ -146,8 +146,8 @@ async def dashboard() -> HTMLResponse:
     if UI_HTML_PATH.exists():
         return HTMLResponse(UI_HTML_PATH.read_text(encoding="utf-8"))
     return HTMLResponse(
-        "<html><title>MipMoE Control Center</title>"
-        "<h1>MipMoE Control Center</h1>"
+        "<html><title>Apex Control Center</title>"
+        "<h1>Apex Control Center</h1>"
         "<p>UI file missing. See <code>/metrics</code> and <code>/v1/models</code>.</p></html>"
     )
 
@@ -222,7 +222,7 @@ async def list_models() -> JSONResponse:
                 {
                     "id": ACTIVE_MODEL,
                     "object": "model",
-                    "owned_by": "mipmoe-local",
+                    "owned_by": "apex-local",
                 }
             ],
         }
@@ -238,7 +238,7 @@ async def chat_completions(request: Request):
             status_code=503,
             content={
                 "error": {
-                    "type": "mipmoe_memory_guardrail",
+                    "type": "apex_memory_guardrail",
                     "message": (
                         f"Blocked to prevent OS swap thrashing: {free_gb:.2f} GB RAM free "
                         f"< {MIN_FREE_RAM_GB:.2f} GB threshold. "
@@ -271,8 +271,8 @@ async def chat_completions(request: Request):
             event_stream(),
             media_type="text/event-stream",
             headers={
-                "X-MipMoE-Context-Ratio": str(ratio),
-                "X-MipMoE-Context-Approx-Tokens": str(approx_tokens),
+                "X-Apex-Context-Ratio": str(ratio),
+                "X-Apex-Context-Approx-Tokens": str(approx_tokens),
             },
         )
 
@@ -288,7 +288,7 @@ async def chat_completions(request: Request):
             status_code=502,
             content={
                 "error": {
-                    "type": "mipmoe_backend_unreachable",
+                    "type": "apex_backend_unreachable",
                     "message": f"Local inference backend ({BACKEND_URL}) unreachable: {exc}",
                 }
             },
@@ -312,7 +312,7 @@ async def chat_completions(request: Request):
     return JSONResponse(
         data,
         headers={
-            "X-MipMoE-Context-Ratio": str(ratio),
-            "X-MipMoE-Context-Approx-Tokens": str(approx_tokens),
+            "X-Apex-Context-Ratio": str(ratio),
+            "X-Apex-Context-Approx-Tokens": str(approx_tokens),
         },
     )

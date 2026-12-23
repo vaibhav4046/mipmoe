@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe.agent import (
+from apex_harness.agent import (
     AgentRuntime,
     ChatError,
     PathEscape,
@@ -26,9 +26,9 @@ from mipmoe.agent import (
     resolve_inside,
     run_coding,
 )
-from mipmoe.agent.coding import CODING_SYSTEM, parse_edits
-from mipmoe.agent.research import ANSWER_SYSTEM, PLAN_SYSTEM
-from mipmoe.agent.skills import DISTIL_SYSTEM, normalize_name, parse_skill_md
+from apex_harness.agent.coding import CODING_SYSTEM, parse_edits
+from apex_harness.agent.research import ANSWER_SYSTEM, PLAN_SYSTEM
+from apex_harness.agent.skills import DISTIL_SYSTEM, normalize_name, parse_skill_md
 
 CORPUS = {
     "docs/storage.md": (
@@ -275,7 +275,7 @@ def test_research_plans_sub_questions_and_retrieves_through_the_pager(corpus: Pa
     assert result["sub_questions"] == ["What is the index format?", "What is the hot window?"]
     assert {p["path"] for p in result["passages"]} == {"docs/storage.md", "docs/limits.md"}
     assert result["verified"] is True and result["citations_failed"] == 0
-    assert (corpus / ".mipmoe" / "context_index.json").is_file()
+    assert (corpus / ".apex" / "context_index.json").is_file()
     answer_prompts = [c["messages"][-1]["content"] for c in client.calls[1:]]
     assert "sha256 content hash" in answer_prompts[0]
     assert "clamped between" in answer_prompts[1]
@@ -343,6 +343,9 @@ def test_coding_loop_fixes_the_bug_on_a_working_copy(repo: Path) -> None:
     client = FakeClient({CODING_SYSTEM: [edit("calc.py", "    return a - b\n", "    return a + b\n")]})
 
     result = asyncio.run(run_coding(client, repo, "make add() in calc.py add", CHECK))
+
+    sent = client.calls[0]["messages"][1]["content"]
+    assert sent.startswith("<files>") and "make add()" in sent.split("</files>")[-1]  # the task stands after the border
 
     assert result["success"] is True
     assert result["steps_used"] == 1
@@ -421,7 +424,7 @@ def test_coding_loop_stops_at_the_step_limit(repo: Path) -> None:
 @pytest.mark.parametrize(
     "path",
     ["../outside.py", "sub/../../outside.py", "/abs/outside.py", "C:/outside.py",
-     ".git/hooks/pre-commit", ".GIT./config", ".mipmoe/skills/x/SKILL.md"],
+     ".git/hooks/pre-commit", ".GIT./config", ".apex/skills/x/SKILL.md"],
 )
 def test_edits_outside_the_repo_root_are_rejected(repo: Path, path: str) -> None:
     client = FakeClient({CODING_SYSTEM: [edit(path, "", "pwned\n")]})
@@ -436,7 +439,7 @@ def test_edits_outside_the_repo_root_are_rejected(repo: Path, path: str) -> None
     assert result["changed_files"] == []
     assert not (repo.parent / "outside.py").exists()
     assert not (repo / ".git").exists()
-    assert not (repo / ".mipmoe" / "skills").exists()
+    assert not (repo / ".apex" / "skills").exists()
 
 
 def test_check_command_must_be_an_argument_list(repo: Path) -> None:
@@ -523,7 +526,7 @@ def test_skill_store_writes_the_agentskills_layout(tmp_path: Path) -> None:
     store.write("index-repair", 'Repair a "broken" index: rebuild it.', "1. Delete it.\n2. Re-run.",
                 verified=True)
 
-    path = tmp_path / ".mipmoe" / "skills" / "index-repair" / "SKILL.md"
+    path = tmp_path / ".apex" / "skills" / "index-repair" / "SKILL.md"
     text = path.read_text(encoding="utf-8")
     assert text.startswith("---\nname: index-repair\ndescription: ")
     meta, body = parse_skill_md(text)
@@ -539,7 +542,7 @@ def test_skill_is_refused_without_verification(tmp_path: Path) -> None:
     for flag in (False, None, 1, "yes"):
         with pytest.raises(SkillError, match="verification did not pass"):
             store.write("some-skill", "desc", "body", verified=flag)  # type: ignore[arg-type]
-    assert not (tmp_path / ".mipmoe").exists()
+    assert not (tmp_path / ".apex").exists()
 
 
 @pytest.mark.parametrize(
@@ -554,7 +557,7 @@ def test_skill_names_cannot_escape_the_skills_directory(tmp_path: Path, name: st
         store.write(name, "desc", "body", verified=True)
     with pytest.raises(SkillError):
         store.read(name)
-    assert not (tmp_path / ".mipmoe").exists()
+    assert not (tmp_path / ".apex").exists()
     assert not (tmp_path / "evil").exists()
 
 
@@ -601,7 +604,7 @@ def test_skill_is_written_after_a_passing_coding_task(repo: Path) -> None:
 
     assert result["skill"] == {
         "written": True, "name": "fix-arithmetic-operator",
-        "path": ".mipmoe/skills/fix-arithmetic-operator/SKILL.md", "fix_recorded": False,
+        "path": ".apex/skills/fix-arithmetic-operator/SKILL.md", "fix_recorded": False,
     }
     skill = SkillStore(repo).read("fix-arithmetic-operator")
     assert "Correct the operator" in skill.body
@@ -624,7 +627,7 @@ def test_skill_is_not_written_when_the_check_fails(repo: Path) -> None:
     assert result["success"] is False
     assert result["skill"] == {"written": False, "reason": "verification did not pass"}
     assert client.count(DISTIL_SYSTEM) == 0  # the model was not even asked
-    assert not (repo / ".mipmoe" / "skills").exists()
+    assert not (repo / ".apex" / "skills").exists()
 
 
 def test_fix_after_failure_is_recorded_in_the_skill(repo: Path) -> None:
@@ -674,7 +677,7 @@ def test_research_skill_is_written_only_when_every_citation_verifies(corpus: Pat
     result = asyncio.run(AgentRuntime(failing, corpus).research("What is the index format?"))
     assert result["skill"]["written"] is False
     assert failing.count(DISTIL_SYSTEM) == 0
-    assert not (corpus / ".mipmoe" / "skills").exists()
+    assert not (corpus / ".apex" / "skills").exists()
 
     passing = FakeClient({PLAN_SYSTEM: ["index format"], ANSWER_SYSTEM: [good], DISTIL_SYSTEM: [reply]})
     result = asyncio.run(AgentRuntime(passing, corpus).research("What is the index format?"))
@@ -700,7 +703,7 @@ def test_learn_from_check_writes_only_when_the_check_passes(repo: Path) -> None:
     failed = asyncio.run(runtime.learn_from_check("fix add", failing))
     assert failed["check"]["returncode"] == 3
     assert failed["skill"]["written"] is False
-    assert not (repo / ".mipmoe" / "skills").exists()
+    assert not (repo / ".apex" / "skills").exists()
 
     passed = asyncio.run(runtime.learn_from_check("fix add", passing, notes="operator was wrong"))
     assert passed["skill"]["written"] is True

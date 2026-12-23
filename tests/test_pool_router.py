@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from mipmoe.pool import TierController, Verdict, estimate, load_catalog, pick_model, register, route, run_with_escalation, verify_exit_code, verify_json
-from mipmoe.pool.catalog import PROFILES, get_profile
-from mipmoe.pool.router import speed_ranking
+from apex_harness.pool import TierController, Verdict, estimate, load_catalog, pick_model, register, route, run_with_escalation, verify_exit_code, verify_json
+from apex_harness.pool.catalog import PROFILES, get_profile
+from apex_harness.pool.router import speed_ranking
 
 
 def _model(mid, active, variants, speed=None):

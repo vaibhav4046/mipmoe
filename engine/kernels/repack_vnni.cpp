@@ -45,7 +45,7 @@
 
 #include "ggml.h"
 
-namespace mipmoe {
+namespace apex {
 namespace {
 
 constexpr int kBlk = 256;           // values per IQ2_XXS block
@@ -54,12 +54,12 @@ constexpr int kSubs = kBlk / kSub;  // scale groups per block
 constexpr int kBlockBytes = 102;    // repacked bytes per 256 values
 
 #if defined(_MSC_VER)
-#define MIPMOE_FORCEINLINE __forceinline
+#define APEX_FORCEINLINE __forceinline
 #else
-#define MIPMOE_FORCEINLINE inline __attribute__((always_inline))
+#define APEX_FORCEINLINE inline __attribute__((always_inline))
 #endif
 
-MIPMOE_FORCEINLINE float fp16_to_fp32(uint16_t h) {
+APEX_FORCEINLINE float fp16_to_fp32(uint16_t h) {
     const uint32_t s = (uint32_t)(h & 0x8000u) << 16;
     const uint32_t e = (h >> 10) & 0x1Fu;
     uint32_t m = h & 0x3FFu;
@@ -163,7 +163,7 @@ Ctx make_ctx(const VnniMatrix& w) {
 }
 
 // 8 floats: d * 0.25 * (0.5 + sub_i) * xs_i
-MIPMOE_FORCEINLINE __m256 block_scales(const uint8_t* p, const float* xs8) {
+APEX_FORCEINLINE __m256 block_scales(const uint8_t* p, const float* xs8) {
     uint16_t d16;
     std::memcpy(&d16, p + 96, 2);
     const float d = fp16_to_fp32(d16);
@@ -179,7 +179,7 @@ MIPMOE_FORCEINLINE __m256 block_scales(const uint8_t* p, const float* xs8) {
     return _mm256_mul_ps(t, _mm256_loadu_ps(xs8));
 }
 
-MIPMOE_FORCEINLINE float hsum(__m256 v) {
+APEX_FORCEINLINE float hsum(__m256 v) {
     __m128 s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
     s = _mm_hadd_ps(s, s);
     s = _mm_hadd_ps(s, s);
@@ -570,4 +570,4 @@ void vnni_gemv_vnni(const VnniMatrix& w, const int8_t* xq, const float* xs, floa
     gemv_impl<true>(w, 0, w.M, xq, xs, y, nthreads);
 }
 
-}  // namespace mipmoe
+}  // namespace apex

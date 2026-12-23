@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe import cli
-from mipmoe.backends.base import LaunchCommand
-from mipmoe.daemon import profiles
+from apex_harness import cli
+from apex_harness.backends.base import LaunchCommand
+from apex_harness.daemon import profiles
 
 MODEL_ARG = ["--model", "x.gguf"]
 
@@ -95,7 +95,7 @@ def test_mode_raw_1m_uses_the_full_context(fake_backend, capsys):
     assert "profile raw-1m" in capsys.readouterr().out
 
 
-def test_mode_fast_coding_selects_polystrata_128k_four_slots(monkeypatch, capsys):
+def test_mode_fast_coding_selects_polystrata_with_four_32k_slots(monkeypatch, capsys):
     seen = {}
     backend = FakeBackend("polystrata")
 
@@ -108,11 +108,18 @@ def test_mode_fast_coding_selects_polystrata_128k_four_slots(monkeypatch, capsys
     assert cli.main(["serve", "--mode", "fast-coding", *MODEL_ARG]) == 0
     out = capsys.readouterr().out
     assert seen["backend"] == "polystrata"
-    assert "-c 131072" in out
+    assert "-c 32768" in out
     assert backend.calls[0]["slots"] == 4 and backend.calls[0]["ram_keep_gib"] == 4.0 and backend.calls[0]["kv"] == "q4_0"
     assert "virtual-1m" in out                       # the long-context fallback is the 1M pager
     assert "no tok/s is claimed" in out              # nothing saved -> nothing printed
 
+
+def test_mode_fast_leaves_the_rollback_budget_off(fake_backend, capsys):
+    backend = fake_backend("llama")
+    assert cli.main(["serve", "--mode", "fast"]) == 0
+    assert backend.calls[0]["ngram_rollback"] is False and backend.calls[0]["resident_cpu_moe_layers"] == 26
+    assert "Cascade-3" in capsys.readouterr().out
+    assert ("--spec-ngram-mod-n-max", "192") in profiles.get("fast").engine_overrides
 
 def test_mode_resident_edit_uses_its_own_model_and_keeps_experts_in_vram(fake_backend, capsys):
     backend = fake_backend("llama")
@@ -138,7 +145,7 @@ def test_resident_run_settles_the_experts_once_the_engine_is_healthy(fake_backen
     monkeypatch.setattr(cli, "run_preflight", lambda name: [])
     monkeypatch.setattr(cli.subprocess, "Popen", lambda *a, **k: engine)
     monkeypatch.setattr(cli.time, "sleep", lambda s: None)
-    monkeypatch.setattr("mipmoe.daemon.workingset.settle_experts", lambda pid, model, layers: settled.append((pid, layers)) or 3 << 30)
+    monkeypatch.setattr("apex_harness.daemon.workingset.settle_experts", lambda pid, model, layers: settled.append((pid, layers)) or 3 << 30)
     assert cli.main(["serve", "--mode", "resident-full", "--run", *MODEL_ARG]) == 0
     out = capsys.readouterr().out
     assert settled == [(4321, 26)] and answers == [] and "ready in" in out and "3.0 GiB" in out
@@ -159,7 +166,7 @@ def test_unpruned_resident_modes_keep_the_default_model(fake_backend, capsys, mo
 
 
 def test_llama_resident_command_replaces_the_expert_streaming_flags(monkeypatch):
-    from mipmoe.backends import LlamaBackend
+    from apex_harness.backends import LlamaBackend
 
     engine = LlamaBackend()
     engine.binary = "llama-server"
@@ -172,7 +179,7 @@ def test_llama_resident_command_replaces_the_expert_streaming_flags(monkeypatch)
 
 
 def test_resident_write_swaps_the_ngram_drafter_for_dflash2(monkeypatch, tmp_path, fake_backend):
-    from mipmoe.backends import LlamaBackend
+    from apex_harness.backends import LlamaBackend
 
     engine = LlamaBackend()
     engine.binary = "llama-server"

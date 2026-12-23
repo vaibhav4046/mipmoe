@@ -1,4 +1,4 @@
-// Optimized MipMoE bit-plane GEMV (sm_86).
+// Optimized Apex bit-plane GEMV (sm_86).
 //
 // Same group_size=128 / 2-bit LOD-0 / fused 4-bit layout as the reference kernel,
 // but removes the three things that capped it at ~11-20% of peak bandwidth:

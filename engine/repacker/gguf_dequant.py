@@ -66,8 +66,7 @@ def dequant_iq2_xxs(raw: bytes, n: int) -> np.ndarray:
         a1 = q[:, 4 * ib32 + 2] | (q[:, 4 * ib32 + 3] << 16)
         db = (d * (0.5 + (a1 >> 28).astype(np.float32)) * 0.25).astype(np.float32)
         for l in range(4):
-            word = a0 if l < 2 else a1
-            aux = (word >> (8 * l)) & 0xFF
+            aux = (a0 >> (8 * l)) & 0xFF  # all four grid indices are in the first word; the second holds signs and scale
             grid = _GRID_XXS[aux]
             sg = _signs((a1 >> (7 * l)) & 127)
             out[:, ib32 * 32 + l * 8 : ib32 * 32 + l * 8 + 8] = db[:, None] * grid * sg
@@ -124,11 +123,12 @@ def dequant_q6_k(raw: bytes, n: int) -> np.ndarray:
 
 
 def dequant_tensor(raw: bytes, gguf_type: int, shape: list[int]) -> np.ndarray:
+    """Index the result as [ne0, ne1, ne2]. GGUF stores ne0 fastest, NumPy stores the last axis fastest."""
     n = 1
     for dim in shape:
         n *= dim
     if gguf_type == GGUF_TYPE_F32:
-        return np.frombuffer(raw, dtype="<f4").reshape(shape).copy()
+        return np.frombuffer(raw, dtype="<f4").copy().reshape(shape[::-1]).T
     if gguf_type == GGUF_TYPE_Q6_K:
         arr = dequant_q6_k(raw, n)
     elif gguf_type == GGUF_TYPE_IQ2_XXS:
@@ -138,7 +138,7 @@ def dequant_tensor(raw: bytes, gguf_type: int, shape: list[int]) -> np.ndarray:
     else:
         raise ValueError(
             f"unsupported GGUF type {gguf_type} (expected 0/16/17)")
-    return arr.reshape(shape)
+    return arr.reshape(shape[::-1]).T
 
 
 def byte_size(gguf_type: int, n: int) -> int:

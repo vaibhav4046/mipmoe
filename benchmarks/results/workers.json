@@ -1,0 +1,979 @@
+{
+ "rows": [
+  {
+   "at": "2026-12-22T22:30:37",
+   "label": "neohorse-plain",
+   "model": "model-Paretrix-Mini-30pc.gguf",
+   "metric": "single_stream",
+   "streams": 1,
+   "ctx_each": 16384,
+   "flags": [],
+   "stream_tok_s_median": 50.3,
+   "aggregate_tok_s_median": 49.4,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 50.6,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 46.6
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 50.3,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 49.7
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 49.9,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 49.4
+    }
+   ],
+   "vram_mib": 4193,
+   "free_ram_gib": 6.55,
+   "pagefile_delta_mib": -17
+  },
+  {
+   "at": "2026-12-22T22:31:08",
+   "label": "neohorse-plain",
+   "model": "model-Paretrix-Mini-30pc.gguf",
+   "metric": "swarm_aggregate",
+   "streams": 4,
+   "ctx_each": 16384,
+   "flags": [],
+   "stream_tok_s_median": 40.0,
+   "aggregate_tok_s_median": 155.8,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 40.1,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 40.1,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 40.1,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 40.1,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 156.1
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 40.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 40.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 40.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 40.0,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 155.8
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 39.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 39.7,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 39.7,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 39.7,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 153.7
+    }
+   ],
+   "vram_mib": 4195,
+   "free_ram_gib": 6.4,
+   "pagefile_delta_mib": -39
+  },
+  {
+   "at": "2026-12-22T22:31:25",
+   "label": "neohorse-mtp",
+   "model": "model-Paretrix-Mini-30pc.gguf",
+   "metric": "single_stream",
+   "streams": 1,
+   "ctx_each": 16384,
+   "flags": [
+    "-md",
+    "tools/models/workers/NeoHorse-1-4B-MTP-Paretrix-GGUF/mtp-lite32K-Paretrix-Balanced.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-mtp",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "stream_tok_s_median": 111.5,
+   "aggregate_tok_s_median": 106.8,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 111.5,
+       "drafted": 484,
+       "accepted": 277
+      }
+     ],
+     "aggregate_tok_s": 106.8
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 97.4,
+       "drafted": 553,
+       "accepted": 260
+      }
+     ],
+     "aggregate_tok_s": 95.2
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 123.2,
+       "drafted": 437,
+       "accepted": 289
+      }
+     ],
+     "aggregate_tok_s": 119.2
+    }
+   ],
+   "vram_mib": 3731,
+   "free_ram_gib": 6.18,
+   "pagefile_delta_mib": -10
+  },
+  {
+   "at": "2026-12-22T22:31:41",
+   "label": "neohorse-mtp",
+   "model": "model-Paretrix-Mini-30pc.gguf",
+   "metric": "swarm_aggregate",
+   "streams": 2,
+   "ctx_each": 16384,
+   "flags": [
+    "-md",
+    "tools/models/workers/NeoHorse-1-4B-MTP-Paretrix-GGUF/mtp-lite32K-Paretrix-Balanced.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-mtp",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "stream_tok_s_median": 81.44999999999999,
+   "aggregate_tok_s_median": 150.2,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 91.3,
+       "drafted": 488,
+       "accepted": 276
+      },
+      {
+       "tokens": 400,
+       "tok_s": 78.3,
+       "drafted": 586,
+       "accepted": 252
+      }
+     ],
+     "aggregate_tok_s": 151.6
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 77.2,
+       "drafted": 591,
+       "accepted": 251
+      },
+      {
+       "tokens": 400,
+       "tok_s": 84.6,
+       "drafted": 528,
+       "accepted": 266
+      }
+     ],
+     "aggregate_tok_s": 150.2
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 76.5,
+       "drafted": 597,
+       "accepted": 249
+      },
+      {
+       "tokens": 400,
+       "tok_s": 85.5,
+       "drafted": 522,
+       "accepted": 267
+      }
+     ],
+     "aggregate_tok_s": 148.7
+    }
+   ],
+   "vram_mib": 3731,
+   "free_ram_gib": 6.16,
+   "pagefile_delta_mib": -15
+  },
+  {
+   "at": "2026-12-22T22:31:56",
+   "label": "lfm3-plain",
+   "model": "LFM3-1.7B-QAD-Q4_0.gguf",
+   "metric": "single_stream",
+   "streams": 1,
+   "ctx_each": 16384,
+   "flags": [],
+   "stream_tok_s_median": 119.2,
+   "aggregate_tok_s_median": 117.5,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 119.2,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 117.5
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 118.0,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 116.3
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 119.4,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 117.6
+    }
+   ],
+   "vram_mib": 2233,
+   "free_ram_gib": 8.05,
+   "pagefile_delta_mib": -7
+  },
+  {
+   "at": "2026-12-22T22:32:11",
+   "label": "lfm3-plain",
+   "model": "LFM3-1.7B-QAD-Q4_0.gguf",
+   "metric": "swarm_aggregate",
+   "streams": 4,
+   "ctx_each": 16384,
+   "flags": [],
+   "stream_tok_s_median": 83.4,
+   "aggregate_tok_s_median": 323.9,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 84.9,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 85.7,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 85.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 85.4,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 332.4
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 83.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 83.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 82.5,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 83.4,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 323.9
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 82.3,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 83.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 83.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 83.0,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 322.4
+    }
+   ],
+   "vram_mib": 2233,
+   "free_ram_gib": 8.04,
+   "pagefile_delta_mib": -9
+  },
+  {
+   "at": "2026-12-22T22:32:35",
+   "label": "lfm3-plain",
+   "model": "LFM3-1.7B-QAD-Q4_0.gguf",
+   "metric": "swarm_aggregate",
+   "streams": 8,
+   "ctx_each": 16384,
+   "flags": [],
+   "stream_tok_s_median": 52.2,
+   "aggregate_tok_s_median": 405.9,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 52.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 51.5,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.2,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.2,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.2,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.2,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.2,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.2,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 405.9
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 51.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 51.4,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 51.9,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.0,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 404.5
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 52.2,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.1,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.8,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.8,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.8,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.8,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.8,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.8,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 409.7
+    }
+   ],
+   "vram_mib": 2237,
+   "free_ram_gib": 8.02,
+   "pagefile_delta_mib": -12
+  },
+  {
+   "at": "2026-12-22T22:32:46",
+   "label": "lfm3-dflash2",
+   "model": "LFM3-1.7B-QAD-Q4_0.gguf",
+   "metric": "single_stream",
+   "streams": 1,
+   "ctx_each": 16384,
+   "flags": [
+    "-md",
+    "tools/models/workers/LFM3-1.7B-DFlash2-GGUF/LFM3-1.7B-DFlash2-Q4_K_M.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "stream_tok_s_median": 159.7,
+   "aggregate_tok_s_median": 155.6,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 159.7,
+       "drafted": 632,
+       "accepted": 241
+      }
+     ],
+     "aggregate_tok_s": 155.6
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 155.9,
+       "drafted": 637,
+       "accepted": 239
+      }
+     ],
+     "aggregate_tok_s": 152.2
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 187.5,
+       "drafted": 520,
+       "accepted": 269
+      }
+     ],
+     "aggregate_tok_s": 182.3
+    }
+   ],
+   "vram_mib": 2685,
+   "free_ram_gib": 7.6,
+   "pagefile_delta_mib": -2
+  },
+  {
+   "at": "2026-12-22T22:33:08",
+   "label": "lfm3-dflash2",
+   "model": "LFM3-1.7B-QAD-Q4_0.gguf",
+   "metric": "swarm_aggregate",
+   "streams": 4,
+   "ctx_each": 16384,
+   "flags": [
+    "-md",
+    "tools/models/workers/LFM3-1.7B-DFlash2-GGUF/LFM3-1.7B-DFlash2-Q4_K_M.gguf",
+    "-ngld",
+    "99",
+    "--spec-type",
+    "draft-dflash2",
+    "--spec-draft-n-max",
+    "4"
+   ],
+   "stream_tok_s_median": 56.6,
+   "aggregate_tok_s_median": 211.6,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 65.0,
+       "drafted": 566,
+       "accepted": 257
+      },
+      {
+       "tokens": 400,
+       "tok_s": 60.4,
+       "drafted": 640,
+       "accepted": 238
+      },
+      {
+       "tokens": 400,
+       "tok_s": 62.7,
+       "drafted": 596,
+       "accepted": 250
+      },
+      {
+       "tokens": 400,
+       "tok_s": 64.5,
+       "drafted": 569,
+       "accepted": 256
+      }
+     ],
+     "aggregate_tok_s": 238.7
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 51.8,
+       "drafted": 744,
+       "accepted": 212
+      },
+      {
+       "tokens": 400,
+       "tok_s": 63.8,
+       "drafted": 586,
+       "accepted": 252
+      },
+      {
+       "tokens": 400,
+       "tok_s": 53.4,
+       "drafted": 728,
+       "accepted": 217
+      },
+      {
+       "tokens": 400,
+       "tok_s": 52.5,
+       "drafted": 741,
+       "accepted": 213
+      }
+     ],
+     "aggregate_tok_s": 205.3
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 54.0,
+       "drafted": 714,
+       "accepted": 219
+      },
+      {
+       "tokens": 400,
+       "tok_s": 55.5,
+       "drafted": 660,
+       "accepted": 234
+      },
+      {
+       "tokens": 400,
+       "tok_s": 56.0,
+       "drafted": 651,
+       "accepted": 235
+      },
+      {
+       "tokens": 400,
+       "tok_s": 57.2,
+       "drafted": 638,
+       "accepted": 239
+      }
+     ],
+     "aggregate_tok_s": 211.6
+    }
+   ],
+   "vram_mib": 2687,
+   "free_ram_gib": 7.55,
+   "pagefile_delta_mib": -8
+  },
+  {
+   "at": "2026-12-22T23:04:51",
+   "label": "cascade3-streams",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "streams": 1,
+   "ctx_each": 16384,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "-ub",
+    "256",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0"
+   ],
+   "stream_tok_s_median": 39.1,
+   "aggregate_tok_s_median": 36.7,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 23.0,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 13.8
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 39.1,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 36.7
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 40.4,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 38.1
+    }
+   ],
+   "vram_mib": 5837,
+   "free_ram_gib": 0.23,
+   "pagefile_delta_mib": 721
+  },
+  {
+   "at": "2026-12-22T23:26:16",
+   "label": "cascade3-streams",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "streams": 1,
+   "ctx_each": 16384,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "-ub",
+    "256",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0"
+   ],
+   "stream_tok_s_median": 37.6,
+   "aggregate_tok_s_median": 36.0,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 24.1,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 13.9
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 40.4,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 38.2
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 37.6,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 36.0
+    }
+   ],
+   "vram_mib": 5837,
+   "free_ram_gib": 1.03,
+   "pagefile_delta_mib": 767
+  },
+  {
+   "at": "2026-12-22T23:27:09",
+   "label": "cascade3-streams",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "swarm_aggregate",
+   "streams": 2,
+   "ctx_each": 16384,
+   "flags": [
+    "-ncmoe",
+    "26",
+    "-ub",
+    "256",
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0"
+   ],
+   "stream_tok_s_median": 26.75,
+   "aggregate_tok_s_median": 49.7,
+   "runs": [
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 19.9,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 20.0,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 37.8
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 26.8,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 26.7,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 49.7
+    },
+    {
+     "streams": [
+      {
+       "tokens": 400,
+       "tok_s": 27.0,
+       "drafted": 0,
+       "accepted": 0
+      },
+      {
+       "tokens": 400,
+       "tok_s": 27.1,
+       "drafted": 0,
+       "accepted": 0
+      }
+     ],
+     "aggregate_tok_s": 50.7
+    }
+   ],
+   "vram_mib": 5837,
+   "free_ram_gib": 3.46,
+   "pagefile_delta_mib": 670
+  }
+ ]
+}

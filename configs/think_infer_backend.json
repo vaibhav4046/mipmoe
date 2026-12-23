@@ -2,10 +2,10 @@
   "backend": "think-infer",
   "version": "y442108983-png/think-infer (MIT), cloned 2026-12-12",
   "openai_base_url": "http://127.0.0.1:18096/v1",
-  "mipmoe_gateway_url": "http://127.0.0.1:8080/v1",
+  "apex_gateway_url": "http://127.0.0.1:8080/v1",
   "wsl_distro": "Ubuntu-24.04",
   "engine_path": "/root/think-infer/build/strata",
   "build_arch": "sm_86",
   "launch": "python scripts/launch.py --backend think-infer",
-  "notes": "Engine must be started separately inside WSL2. Model shards stay on D:/project/mipmoe/tools/models (NO new download). Active .wslconfig caps RAM at 3 GB; configs/wslconfig.recommended proposes 12 GB / 12 cores. Live 35B benchmark is BLOCKED until user raises that cap."
+  "notes": "Engine must be started separately inside WSL2. Model shards stay on D:/project/apex_harness/tools/models (NO new download). Active .wslconfig caps RAM at 3 GB; configs/wslconfig.recommended proposes 12 GB / 12 cores. Live 35B benchmark is BLOCKED until user raises that cap."
 }

@@ -519,20 +519,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tasks", default=str(TASKS_SEARCH), help="task JSONL (search set only)")
     parser.add_argument(
         "--backend-url",
-        default=os.environ.get("MIPMOE_BACKEND_URL", DEFAULT_BACKEND_URL),
-        help="OpenAI-compatible backend (default: MIPMOE_BACKEND_URL)",
+        default=os.environ.get("APEX_BACKEND_URL", DEFAULT_BACKEND_URL),
+        help="OpenAI-compatible backend (default: APEX_BACKEND_URL)",
     )
     parser.add_argument(
         "--cached-gates",
         action="store_true",
-        default=os.environ.get("MIPMOE_MH_CACHED_GATES") == "1",
+        default=os.environ.get("APEX_MH_CACHED_GATES") == "1",
         help="verify needle_1m_recall/ppl_delta_pct from benchmarks/results/*.json "
-        "(real backend only; env MIPMOE_MH_CACHED_GATES=1)",
+        "(real backend only; env APEX_MH_CACHED_GATES=1)",
     )
     parser.add_argument("--results-dir", default=None, help="override the cached-artifact directory")
     parser.add_argument(
         "--live-probe",
-        default=os.environ.get("MIPMOE_MH_LIVE_PROBE"),
+        default=os.environ.get("APEX_MH_LIVE_PROBE"),
         help="MODULE:FUNC probe, called as func(gate_name); not run unless given",
     )
     args = parser.parse_args(argv)

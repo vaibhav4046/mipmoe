@@ -1,4 +1,4 @@
-// MipMoE CPU bit-plane GEMV: portable float scalar oracle + Q8_1/VPMADDUBSW
+// Apex CPU bit-plane GEMV: portable float scalar oracle + Q8_1/VPMADDUBSW
 // integer AVX2 kernel. Activations are quantized once per call to int8 with a
 // per-128-element scale; 2-bit/4-bit weights are unpacked into unsigned bytes
 // and multiplied with _mm256_maddubs_epi16 / _mm256_madd_epi16. Scale and

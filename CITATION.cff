@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: Apex Harness
+message: If you use Apex Harness or its recorded benchmark artifacts in your work, please cite it using this metadata.
+type: software
+license: MIT
+repository-code: https://github.com/vaibhav4046/mipmoe
+authors:
+  - alias: vaibhav4046
+abstract: >-
+  Local sparse-MoE inference harness, coding agent and benchmark artifacts for
+  consumer laptops with 4-6 GB VRAM, 16 GB RAM, and NVMe storage.
+keywords:
+  - llm
+  - inference
+  - moe
+  - llama-cpp
+  - cuda
+  - speculative-decoding
+  - agent-harness
+  - local-llm
+  - meta-harness

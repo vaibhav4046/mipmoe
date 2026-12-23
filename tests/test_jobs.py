@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-import mipmoe.mcp_tools.jobs as jobs_pkg
-from mipmoe import governance as gov
-from mipmoe.mcp_tools.jobs import (
+import apex_harness.mcp_tools.jobs as jobs_pkg
+from apex_harness import governance as gov
+from apex_harness.mcp_tools.jobs import (
     ApprovalRequired,
     Bullet,
     CvTooLong,
@@ -23,9 +23,9 @@ from mipmoe.mcp_tools.jobs import (
     submit_application,
     verify_bullet,
 )
-from mipmoe.mcp_tools.jobs import cli as jobs_cli
-from mipmoe.mcp_tools.jobs import tools as jobs_tools
-from mipmoe.vault import Vault
+from apex_harness.mcp_tools.jobs import cli as jobs_cli
+from apex_harness.mcp_tools.jobs import tools as jobs_tools
+from apex_harness.vault import Vault
 
 CV = """- Built a Python CLI for benchmarking sparse MoE inference on an RTX 3050.
 - Reduced KV cache spill from 13.9 GiB to 5.7 GiB with a host KV tier.
@@ -209,7 +209,7 @@ def test_approval_required_cannot_be_switched_off(env) -> None:
 
 def test_an_agent_identity_can_never_submit_even_with_an_approval(env, monkeypatch) -> None:
     vault, tracker, tmp = env
-    monkeypatch.setenv("MIPMOE_GOVERNANCE_DIR", str(tmp / "gov"))
+    monkeypatch.setenv("APEX_GOVERNANCE_DIR", str(tmp / "gov"))
     store = gov.PolicyStore(tmp / "gov")
     store.save(gov.Manifest.from_dict({"agent_id": "bot", "delegating_user_id": "u", "task": "jobs",
                                        "allow": ["read", "search", "draft"], "deny": []}))
@@ -218,7 +218,7 @@ def test_an_agent_identity_can_never_submit_even_with_an_approval(env, monkeypat
     rec = Recorder()
     with pytest.raises((gov.PolicyDenied, ApprovalRequired)):
         submit_application(tracker, job, rec, agent_id="bot")
-    monkeypatch.setenv("MIPMOE_GOVERNANCE", "audit")  # audit never blocks, the gate still must
+    monkeypatch.setenv("APEX_GOVERNANCE", "audit")  # audit never blocks, the gate still must
     with pytest.raises(ApprovalRequired):
         submit_application(tracker, job, rec, agent_id="bot")
     assert rec.calls == []

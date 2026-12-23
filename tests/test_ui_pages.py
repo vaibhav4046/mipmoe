@@ -1,4 +1,4 @@
-"""Control Center (mipmoe/server/ui_pages.py): page render, panel contracts, safety gates, asset hygiene.
+"""Control Center (apex_harness/server/ui_pages.py): page render, panel contracts, safety gates, asset hygiene.
 
 Every store is redirected to tmp_path through the same environment variables
 the real code reads, so no test touches real configs, vaults or logs.
@@ -8,7 +8,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import socket
+import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -20,17 +22,17 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import mipmoe.server.app as api
-from mipmoe.connectors import core as conn_core
-from mipmoe.governance import Manifest, PolicyDenied, PolicyStore, enforce
-from mipmoe.mcp_tools.jobs.tracker import Tracker
-from mipmoe.server import ui_pages
-from mipmoe.tokenomics import routes as tokenomics_routes
-from mipmoe.tokenomics.tracker import Tracker as RateTracker
-from mipmoe.vault.store import Vault
+import apex_harness.server.app as api
+from apex_harness.connectors import core as conn_core
+from apex_harness.governance import Manifest, PolicyDenied, PolicyStore, enforce
+from apex_harness.mcp_tools.jobs.tracker import Tracker
+from apex_harness.server import ui_pages
+from apex_harness.tokenomics import routes as tokenomics_routes
+from apex_harness.tokenomics.tracker import Tracker as RateTracker
+from apex_harness.vault.store import Vault
 
 HUMAN = {"Sec-Fetch-Site": "same-origin"}
-PAGES = ("/ui/", "/ui/models", "/ui/telemetry", "/ui/provenance", "/ui/vault", "/ui/jobs", "/ui/connectors")
+PAGES = ("/ui/chat", "/ui/swarm", "/ui/", "/ui/models", "/ui/telemetry", "/ui/provenance", "/ui/vault", "/ui/jobs", "/ui/connectors")
 TOKENOMICS_KEYS = ("single", "swarm", "ttft", "abt", "cache", "vram", "spill", "ram", "pagefile", "temp", "saved")
 ALLOWED_HOSTS = ("127.0.0.1", "localhost", "[::1]", "www.w3.org")
 URL = re.compile(r"https?://([^/\s\"'<>)\]:]+|\[[^\]]+\])")
@@ -41,10 +43,10 @@ EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D
 def stores(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for name in ("home", "governance", "vault", "work"):
         (tmp_path / name).mkdir()
-    monkeypatch.setenv("MIPMOE_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("MIPMOE_GOVERNANCE_DIR", str(tmp_path / "governance"))
-    monkeypatch.setenv("MIPMOE_VAULT_DIR", str(tmp_path / "vault"))
-    monkeypatch.setenv("MIPMOE_WORK_DIR", str(tmp_path / "work"))
+    monkeypatch.setenv("APEX_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("APEX_GOVERNANCE_DIR", str(tmp_path / "governance"))
+    monkeypatch.setenv("APEX_VAULT_DIR", str(tmp_path / "vault"))
+    monkeypatch.setenv("APEX_WORK_DIR", str(tmp_path / "work"))
     return tmp_path
 
 
@@ -139,7 +141,8 @@ def test_static_assets_are_self_contained(client: TestClient) -> None:
         for host in URL.findall(response.text):
             assert host in ALLOWED_HOSTS or host == "www.w3.org", f"{name}: {host}"
         assert "@font-face" not in response.text and "@import" not in response.text
-        assert "innerHTML" not in response.text and "eval(" not in response.text
+        for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+            assert sink not in response.text, f"{name}: {sink}"
     assert client.get("/ui/static/icons.json").status_code == 404
     assert client.get("/ui/static/..%2fapp.py").status_code in (404, 422)
 
@@ -148,7 +151,7 @@ def test_static_assets_are_self_contained(client: TestClient) -> None:
 def test_no_emoji_and_no_icon_fonts(client: TestClient, path: str) -> None:
     markup = page(client, path)
     assert not EMOJI.search(markup), EMOJI.search(markup)
-    for sheet in ("control.css", "control.js"):
+    for sheet in ui_pages.STATIC_TYPES:
         assert not EMOJI.search(client.get(f"/ui/static/{sheet}").text)
     assert not EMOJI.search((ui_pages.STATIC_DIR / "icons.json").read_text(encoding="utf-8"))
     assert not re.search(r"\b(fa-|fas |material-icons|bi-|glyphicon|icon-font)", markup)
@@ -319,8 +322,8 @@ def test_approval_is_gated_recorded_and_sends_nothing(client: TestClient, stores
     url = f"/ui/api/jobs/{job_id}/approve"
     body = {"approved_by": "Pat Reviewer", "cv_sha256": digest}
     assert client.post(url, json=body).status_code == 403  # not from the page
-    assert client.post(url, json=body, headers={**HUMAN, "X-MipMoE-Agent-Id": "bot"}).status_code == 403
-    assert client.post(url, json=body, headers={**HUMAN, "Host": "evil.example"}).status_code == 403
+    assert client.post(url, json=body, headers={**HUMAN, "X-Apex-Agent-Id": "bot"}).status_code == 403
+    assert client.post(url, json=body, headers={**HUMAN, "Host": "evil.example"}).status_code == 400  # refused before any route
     assert client.post(url, json={**body, "approved_by": " "}, headers=HUMAN).status_code == 400
     assert client.post(url, json={**body, "cv_sha256": "0" * 64}, headers=HUMAN).status_code == 409
 
@@ -363,8 +366,8 @@ def test_connectors_page_lists_every_app_with_actions(client: TestClient, stores
 
 def test_paths_render_home_relative_and_never_absolute(client: TestClient, stores: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     home = stores / "home"
-    monkeypatch.setenv("MIPMOE_GOVERNANCE_DIR", str(home / ".mipmoe" / "governance"))  # stores under HOME render as ~
-    monkeypatch.setenv("MIPMOE_VAULT_DIR", str(home / ".mipmoe" / "vault"))
+    monkeypatch.setenv("APEX_GOVERNANCE_DIR", str(home / ".apex" / "governance"))  # stores under HOME render as ~
+    monkeypatch.setenv("APEX_VAULT_DIR", str(home / ".apex" / "vault"))
     config = home / ".codex" / "config.toml"
     config.parent.mkdir(parents=True)
     config.write_text('model = "x"\n', encoding="utf-8")
@@ -400,7 +403,7 @@ def test_connector_actions_need_the_page_and_a_confirm(client: TestClient, store
     config.write_text(original, encoding="utf-8")
     url = "/ui/api/apps/opencode/{}"
     assert client.post(url.format("connect"), json={"confirm": True}).status_code == 403  # no browser provenance
-    assert client.post(url.format("connect"), json={"confirm": True}, headers={**HUMAN, "X-MipMoE-Agent-Id": "bot"}).status_code == 403
+    assert client.post(url.format("connect"), json={"confirm": True}, headers={**HUMAN, "X-Apex-Agent-Id": "bot"}).status_code == 403
     assert config.read_text(encoding="utf-8") == original
 
     preview = client.post(url.format("connect"), json={"mode": "provider"}, headers=HUMAN)
@@ -442,5 +445,220 @@ def test_connector_errors_and_test_action(client: TestClient, stores: Path, monk
     assert reply.status_code == 200 and reply.json()["reachable"] is False and seen == {"app": "opencode", "mode": "provider"}
 
 
-def test_legacy_connector_endpoint_still_works(client: TestClient) -> None:
-    assert client.post("/ui/connectors/nope/connect").status_code == 404
+# --- design tokens --------------------------------------------------------------------------
+
+
+def css_tokens() -> dict[str, str]:
+    css = (ui_pages.STATIC_DIR / "control.css").read_text(encoding="utf-8")
+    return dict(re.findall(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6});", css))
+
+
+def contrast(one: str, two: str) -> float:
+    def luminance(colour: str) -> float:
+        channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    high, low = sorted((luminance(one), luminance(two)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_palette_is_defined_once_as_tokens() -> None:
+    tokens = {value.upper() for value in css_tokens().values()}
+    assert {"#080A0D", "#11151A", "#1B2027", "#343E49", "#8D211B", "#C34A35", "#167C87", "#D6D8DE", "#D89A55", "#7774A8"} <= tokens
+    css = (ui_pages.STATIC_DIR / "control.css").read_text(encoding="utf-8")
+    rules = css.split("/* end of tokens */", 1)[1]
+    assert not re.search(r"(?<!%23)#[0-9A-Fa-f]{3,8}\b", rules), "a rule hard-codes a colour; add a token"
+
+
+def test_text_tokens_reach_wcag_aa_on_every_surface() -> None:
+    tokens = css_tokens()
+    for text in (name for name in tokens if name.startswith("text")):
+        for surface in ("obsidian", "charcoal", "graphite", "lift"):
+            assert contrast(tokens[text], tokens[surface]) >= 4.5, f"--{text} on --{surface}"
+    assert contrast(tokens["on-danger"], tokens["blood"]) >= 4.5 and contrast(tokens["on-danger"], tokens["blood-lit"]) >= 4.5
+    assert contrast(tokens["obsidian"], tokens["text"]) >= 4.5  # the primary button
+    for surface in ("obsidian", "charcoal", "graphite"):
+        assert contrast(tokens["edge"], tokens[surface]) >= 3, "field borders need 3:1"
+
+
+def test_motion_stops_when_the_user_asks_for_less() -> None:
+    css = (ui_pages.STATIC_DIR / "control.css").read_text(encoding="utf-8")
+    reduced = css.split("@media (prefers-reduced-motion: reduce)", 1)[1]
+    assert "animation: none !important" in reduced and "transition: none !important" in reduced
+
+
+# --- the page scripts, run in node ------------------------------------------------------------
+
+NODE = shutil.which("node")
+
+
+def run_js(expression: str):
+    """Load the page scripts with an inert document and return one expression as JSON."""
+    files = [str(ui_pages.STATIC_DIR / name) for name in ("control.js", "markdown.js", "chat.js", "swarm.js")]
+    program = (
+        "const fs=require('fs'),vm=require('vm');"
+        "globalThis.document={addEventListener(){},getElementById(){return null}};"
+        f"for(const f of {json.dumps(files)})vm.runInThisContext(fs.readFileSync(f,'utf8'),f);"
+        f"process.stdout.write(JSON.stringify(vm.runInThisContext({json.dumps('(' + expression + ')')})))"
+    )
+    done = subprocess.run([NODE, "-e", program], capture_output=True, text=True, encoding="utf-8", timeout=30, check=False)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+needs_node = pytest.mark.skipif(NODE is None, reason="node is not installed")
+
+
+@needs_node
+def test_markdown_subset_is_parsed_and_html_stays_text() -> None:
+    source = "# Plan\n\nUse **bold** and `code`.\nNext <img src=x onerror=alert(1)> line\n\n- one\n  - two\n3. three\n\n```py\nprint('**x**')\n```\ntail"
+    blocks = run_js(f"parseMarkdown({json.dumps(source)})")
+    assert [b["type"] for b in blocks] == ["heading", "text", "list", "code", "text"]
+    assert blocks[0] == {"type": "heading", "level": 1, "text": "Plan"}
+    assert "<img src=x onerror=alert(1)>" in blocks[1]["text"]
+    assert [(i["depth"], i["ordered"], i["text"]) for i in blocks[2]["items"]] == [(0, False, "one"), (1, False, "two"), (0, True, "three")]
+    assert blocks[2]["items"][2]["number"] == 3
+    assert blocks[3] == {"type": "code", "lang": "py", "text": "print('**x**')"}
+    assert run_js(f"parseInline({json.dumps('a **b `c`** `**d**` *e*')})") == [
+        ["text", "a "], ["bold", [["text", "b "], ["code", "c"]]], ["text", " "], ["code", "**d**"], ["text", " *e*"]]
+
+
+@needs_node
+def test_markdown_accepts_unfinished_and_odd_input() -> None:
+    assert run_js("parseMarkdown('```js\\nlet a')") == [{"type": "code", "lang": "js", "text": "let a"}]  # still streaming
+    assert run_js("parseMarkdown('')") == []
+    assert run_js("parseMarkdown('**open')") == [{"type": "text", "text": "**open"}]
+    assert run_js("parseMarkdown('````\\n```\\n````')")[0]["text"] == "```"
+    assert run_js("parseMarkdown('x\\r\\n\\r\\ny').length") == 2
+
+
+@needs_node
+def test_chat_stream_is_split_on_lines_not_on_chunks() -> None:
+    chunks = ['data: {"choices":[{"delta":{"con', 'tent":"hi"}}]}\r\n\r\n: ping\ndata: [DO', "NE]\n", "data: broken\n"]
+    code = f"(() => {{ const r = sseReader(); return {json.dumps(chunks)}.map((c) => r(c)); }})()"
+    assert run_js(code) == [[], [{"choices": [{"delta": {"content": "hi"}}]}], [], []]
+
+
+@needs_node
+def test_chat_shows_only_numbers_that_the_engine_reported() -> None:
+    assert run_js("statsText({predicted_per_second: 48.123, predicted_n: 212}, {completion_tokens: 212})") == "48.1 tok/s, 212 tokens"
+    assert run_js("statsText(null, {completion_tokens: 9})") == "9 tokens"
+    assert run_js("statsText(null, {completion_tokens: 1})") == "1 token"
+    assert run_js("statsText(null, null)") == ""
+    assert run_js("statsText({predicted_per_second: 1000000, predicted_n: 1}, null)") == "1 token"  # one token has no rate
+
+
+@needs_node
+def test_chat_failure_text_names_the_command() -> None:
+    down = run_js("failureText(503, {error: {type: 'apex_backend_unreachable', message: 'No inference backend reachable'}})")
+    assert down["command"] == "apex serve --mode fast --run" and "No engine runs" in down["text"]
+    loading = run_js("failureText(503, {error: {type: 'unavailable_error', message: 'Loading model'}})")
+    assert loading["command"] is None and "loads the model" in loading["text"]
+    signed_out = run_js("failureText(401, {error: {type: 'authentication_error', message: 'Missing or wrong key.'}})")
+    assert "session ended" in signed_out["text"] and "auth login-link" in signed_out["text"] and signed_out["command"] is None
+    refused = run_js("failureText(403, {error: {type: 'apex_policy_denied', message: 'draft: default-deny'}})")
+    assert "draft: default-deny" in refused["text"] and "governance policy-add" in refused["text"] and "anonymous" in refused["text"]
+    assert "context is full" in run_js("failureText(400, {error: {message: 'context is full'}})")["text"]
+    assert "HTTP 500" in run_js("failureText(500, null)")["text"]
+
+
+@needs_node
+def test_swarm_polls_only_while_it_runs_and_the_tab_is_visible() -> None:
+    states = ("idle", "planning", "working", "reviewing", "done", "failed", "stopped", "constructor")
+    assert [s for s in states if run_js(f"shouldPoll('{s}', false)")] == ["planning", "working", "reviewing"]
+    assert not any(run_js(f"shouldPoll('{s}', true)") for s in ("planning", "working", "reviewing"))
+    assert run_js("[9, 75.4, 3700].map(elapsed)") == ["0:09", "1:15", "1:01:40"]
+
+
+@needs_node
+def test_swarm_diff_lines_are_classified() -> None:
+    diff = "--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-old\n+new\n same\n--- a/y.py\n+++ /dev/null"
+    assert run_js(f"diffLines({json.dumps(diff)}).map((l) => l.kind)") == ["file", "file", "hunk", "del", "add", "", "file", "file"]
+    assert run_js(f"diffFileCount({json.dumps(diff)})") == 2
+    # a removed line that starts with two dashes is not a file header
+    tricky = "--- a/q.sql\n+++ b/q.sql\n@@ -1,2 +1,2 @@\n--- note\n+++ note\n same"
+    assert run_js(f"diffLines({json.dumps(tricky)}).map((l) => l.kind)") == ["file", "file", "hunk", "del", "add", ""]
+    assert run_js(f"diffFileCount({json.dumps(tricky)})") == 1
+
+
+# --- chat ---------------------------------------------------------------------------------------
+
+
+def test_navigation_starts_with_chat_then_swarm(client: TestClient) -> None:
+    assert [item[:2] for item in ui_pages.NAV[:2]] == [("Chat", "/ui/chat"), ("Swarm", "/ui/swarm")]
+    markup = page(client, "/ui/chat")
+    assert 'popovertarget="nav"' in markup and '<nav id="nav" popover' in markup and "Menu" in markup
+
+
+def test_chat_page_contract(client: TestClient) -> None:
+    markup = page(client, "/ui/chat")
+    for hook in ("chat", "chat-log", "chat-form", "chat-input", "chat-send", "chat-stop", "chat-new", "chat-clear", "chat-saved", "chat-status"):
+        assert f'id="{hook}"' in markup, hook
+    assert '<label for="chat-input"' in markup and 'data-endpoint="/v1/chat/completions"' in markup
+    assert "/ui/static/chat.js" in markup and "/ui/static/markdown.js" in markup and "/ui/static/swarm.js" not in markup
+    assert "/ui/static/chat.js" not in page(client, "/ui/")
+    js = client.get("/ui/static/chat.js").text
+    assert "stream: true" in js and "reasoning_content" in js and "AbortController" in js and "localStorage" in js
+    assert "sessionStorage" not in js and "document.cookie" not in js
+
+
+def test_chat_endpoint_answers_503_when_no_engine_runs(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(api, "BACKEND_URL", "http://127.0.0.1:9")
+    reply = client.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "hi"}], "stream": True})
+    assert reply.status_code == 503 and reply.json()["error"]["type"] == "apex_backend_unreachable"
+
+
+@needs_node
+def test_error_objects_become_words_for_every_page() -> None:
+    def reply(status: int, body: str) -> str:
+        return run_js(f"errorWords({status}, {body}).error")
+
+    assert reply(400, "{error: 'no such folder'}") == "no such folder"
+    assert reply(403, "{error: {type: 'permission_error', message: 'not from this page'}}") == "not from this page"
+    assert "auth login-link" in reply(401, "{error: {type: 'authentication_error', message: 'wrong key'}}")
+
+
+# --- swarm --------------------------------------------------------------------------------------
+
+
+def test_swarm_page_contract(client: TestClient) -> None:
+    markup = page(client, "/ui/swarm")
+    for hook in ("swarm", "swarm-form", "swarm-goal", "swarm-folder", "swarm-check", "swarm-check-help", "swarm-planner-mode", "swarm-worker-mode", "swarm-start", "swarm-stop", "swarm-planner", "swarm-lanes", "swarm-tasks",
+                 "swarm-log", "swarm-report", "swarm-diff", "swarm-apply", "swarm-notice", "swarm-status"):
+        assert f'id="{hook}"' in markup, hook
+    for field in ("goal", "folder", "check", "planner-mode", "worker-mode"):
+        assert f'<label for="swarm-{field}"' in markup, field
+    assert "runs on this computer" in markup and 'aria-describedby="swarm-check-help"' in markup
+    assert markup.count('<option value="fast" selected>') == 2
+    assert 'data-endpoint="/ui/api/swarm"' in markup and "/ui/static/swarm.js" in markup and "/ui/static/chat.js" not in markup
+    js = client.get("/ui/static/swarm.js").text
+    for path in ("/start", "/stop", "/apply", "/check"):
+        assert f'"{path}"' in js
+    assert "POLL_MS = 1500" in js and "404" in js and "Confirm apply" in js
+
+
+@needs_node
+def test_swarm_apply_is_offered_only_for_a_finished_unapplied_diff() -> None:
+    def offered(**state) -> bool:
+        return run_js(f"canApply({json.dumps(state)})")
+
+    assert offered(state="done", diff="+x", applied=False) and offered(state="failed", diff="+x", applied=False)
+    assert not offered(state="done", diff="+x", applied=True) and not offered(state="done", diff=None) and not offered(state="done", diff="")
+    assert not offered(state="reviewing", diff="+x") and not offered(state="stopped", diff="+x")
+    doubts = run_js("applyDoubts({state: 'failed', check: 'pytest -q', check_ok: false})")
+    assert len(doubts) == 2 and "pytest -q" in doubts[1]
+    assert run_js("applyDoubts({state: 'done', check: 'pytest -q', check_ok: true})") == []
+    assert "No check command" in run_js("applyDoubts({state: 'done', check: '', check_ok: null})")[0]
+
+
+@needs_node
+def test_swarm_never_mixes_the_planner_and_the_team_speed() -> None:
+    assert run_js("speedLabel('planning')") == "Planner speed, one stream" == run_js("speedLabel('reviewing')")
+    assert run_js("speedLabel('working')") == "Swarm aggregate" == run_js("speedLabel('done')")
+
+
+def test_swarm_api_serves_the_fields_that_the_page_reads(client: TestClient) -> None:
+    state = client.get("/ui/api/swarm").json()
+    assert {"state", "goal", "folder", "check", "phase_model", "elapsed_s", "tok_s", "tasks", "log", "report", "diff"} <= set(state)
+    assert client.post("/ui/api/swarm/check", json={"folder": "."}).status_code == 403  # the page sends the browser header

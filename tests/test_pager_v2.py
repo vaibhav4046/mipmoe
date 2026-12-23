@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe.context_pager import (
+from apex_harness.context_pager import (
     AnchorError,
     SlotError,
     anchor_backend_status,
@@ -27,7 +27,7 @@ from mipmoe.context_pager import (
     slot_filename,
     verify_anchor,
 )
-from mipmoe.context_pager.ledger import default_ledger_path
+from apex_harness.context_pager.ledger import default_ledger_path
 
 FILLER = "".join(f"    total += {i}\n" for i in range(40))
 REPO = {
@@ -97,7 +97,7 @@ def test_second_run_on_unchanged_repo_does_not_reparse(
 
     first = index_repository(repo)
     assert first["stats"] == {"parsed": len(REPO), "reused": 0}
-    assert (repo / ".mipmoe" / "context_index.json").is_file()
+    assert (repo / ".apex" / "context_index.json").is_file()
 
     parsed.clear()
     second = index_repository(repo)
@@ -133,7 +133,7 @@ def test_index_stores_hash_and_survives_corrupt_file(repo: Path) -> None:
     index = index_repository(repo)
     assert all(len(record["sha256"]) == 64 for record in index["files"].values())
 
-    (repo / ".mipmoe" / "context_index.json").write_text("{not json", encoding="utf-8")
+    (repo / ".apex" / "context_index.json").write_text("{not json", encoding="utf-8")
     assert index_repository(repo)["stats"]["parsed"] == len(REPO)
 
 
@@ -263,7 +263,7 @@ def test_unknown_mode_is_rejected(repo: Path) -> None:
 def test_plan_reuses_the_index_on_the_second_call(repo: Path) -> None:
     assert plan_context(repo, "parse")["index"]["parsed"] == len(REPO)
     assert plan_context(repo, "parse")["index"] == {
-        "path": ".mipmoe/context_index.json", "parsed": 0, "reused": len(REPO),
+        "path": ".apex/context_index.json", "parsed": 0, "reused": len(REPO),
     }
 
 
@@ -282,14 +282,14 @@ def test_ledger_entries_are_dated_and_deduplicated(repo: Path) -> None:
         ("Invariants", "Index writes are atomic"),
         ("Gotchas", "Index writes are atomic"),
     ]
-    assert default_ledger_path(repo) == repo / ".mipmoe" / "memory_ledger.md"
+    assert default_ledger_path(repo) == repo / ".apex" / "memory_ledger.md"
 
 
 def test_ledger_is_last_and_appending_keeps_the_prefix_stable(repo: Path) -> None:
     before = plan_context(repo, "run_service", include_text=True)
     assert before["layout"] == ["source", "ledger"]
     assert before["ledger"] == {
-        "path": ".mipmoe/memory_ledger.md", "entries": 0, "tokens": before["ledger"]["tokens"],
+        "path": ".apex/memory_ledger.md", "entries": 0, "tokens": before["ledger"]["tokens"],
         "position": "last",
     }
     assert before["context"][before["ledger_offset"]:].startswith("## Memory ledger")
@@ -316,7 +316,7 @@ def test_ledger_is_included_in_raw_mode_too(repo: Path) -> None:
 def test_ledger_file_is_not_indexed_as_source(repo: Path) -> None:
     remember(repo, "Invariants", "ledger stays out of the corpus")
 
-    assert all(not path.startswith(".mipmoe") for path in index_repository(repo)["files"])
+    assert all(not path.startswith(".apex") for path in index_repository(repo)["files"])
 
 
 # --- cold-prefix slot persistence -------------------------------------------

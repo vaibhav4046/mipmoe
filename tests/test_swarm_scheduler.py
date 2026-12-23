@@ -5,9 +5,9 @@ import json
 import httpx
 import pytest
 
-from mipmoe.daemon.policy import Policy, admission
-from mipmoe.daemon.probes import RamSample, Sample
-from mipmoe.swarm import (
+from apex_harness.daemon.policy import Policy, admission
+from apex_harness.daemon.probes import RamSample, Sample
+from apex_harness.swarm import (
     BLOCKED,
     CANCELLED,
     FAILED,

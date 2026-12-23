@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
 
 def _load_eval_module():
     path = ROOT / "tests" / "self_healing_eval.py"
-    spec = importlib.util.spec_from_file_location("mipmoe_self_healing_eval", path)
+    spec = importlib.util.spec_from_file_location("apex_self_healing_eval", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

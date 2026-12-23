@@ -1,0 +1,145 @@
+# Builds the patched llama.cpp for Windows and Linux and puts it in a GitHub release. `apex setup` downloads it from there.
+#
+# Start it by hand (Actions, "Engine release", Run workflow) or push a tag engine-v*. The release is a draft: test and measure the
+# files first, because the README speeds are from a local build. Then copy the SHA-256 and the size of each file from the run
+# summary into ASSETS in apex_harness/engine_release.py, and publish the release.
+name: Engine release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, the same as TAG in apex_harness/engine_release.py"
+        required: true
+        default: engine-v1
+  push:
+    tags: ["engine-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-release
+  cancel-in-progress: false
+
+env:
+  LLAMA_COMMIT: 630552ef9d2c990b88a8fd75d34595082f6970ea
+  # RTX 20 and GTX 16, RTX 30, RTX 40, RTX 50
+  CUDA_ARCHS: "75;86;89;120"
+
+jobs:
+  windows:
+    name: Windows x64, CUDA 13.5
+    runs-on: windows-2022
+    timeout-minutes: 350
+    steps:
+      - name: Keep line endings, the patches need them
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+      - name: Get llama.cpp and apply the patches
+        shell: bash
+        run: sh scripts/fetch_engine_source.sh
+      - name: Install the CUDA Toolkit
+        uses: ./tools/llama_src/.github/actions/windows-setup-cuda
+        with:
+          cuda_version: "13.5"
+          cuda_arch: x64
+      - name: Install Ninja
+        run: choco install ninja -y --no-progress
+      - name: Build
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64
+          cmake -S tools/llama_src -B tools/llama_src/build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_USE_PREBUILT_UI=OFF ^
+            -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_OPENMP=ON ^
+            -DGGML_CUDA=ON "-DCMAKE_CUDA_ARCHITECTURES=%CUDA_ARCHS%"
+          if errorlevel 1 exit /b 1
+          cmake --build tools/llama_src/build --target llama-server -j %NUMBER_OF_PROCESSORS%
+          if errorlevel 1 exit /b 1
+          echo VC_REDIST=%VCToolsRedistDir%>> "%GITHUB_ENV%"
+      - name: Pack
+        shell: pwsh
+        run: |
+          $crt = Get-ChildItem "$env:VC_REDIST\x64\Microsoft.VC143.CRT\*.dll", "$env:VC_REDIST\x64\Microsoft.VC143.OpenMP\*.dll" | ForEach-Object FullName
+          New-Item -ItemType Directory dist | Out-Null
+          $line = python -m scripts.pack_engine tools/llama_src/build/bin tools/llama_src dist/apex-engine-windows-x64.zip @crt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Add-Content $env:GITHUB_STEP_SUMMARY "``windows-x64: Asset($line)``"
+      - name: Test that the packed engine starts, without the CUDA Toolkit
+        shell: pwsh
+        run: |
+          Expand-Archive dist/apex-engine-windows-x64.zip smoke
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          & .\smoke\llama-server.exe --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & .\smoke\llama-server.exe --list-devices
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-windows-x64
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux x64, CUDA 13.5
+    runs-on: ubuntu-24.04
+    container: nvidia/cuda:13.5.0-devel-ubuntu24.04
+    timeout-minutes: 350
+    steps:
+      - name: Install the build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git build-essential cmake ninja-build python3 unzip
+      - uses: actions/checkout@v6
+      - name: Get llama.cpp and apply the patches
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          sh scripts/fetch_engine_source.sh
+      - name: Build
+        run: |
+          cmake -S tools/llama_src -B tools/llama_src/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON \
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_USE_PREBUILT_UI=OFF \
+            -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_OPENMP=OFF \
+            -DGGML_CUDA=ON -DGGML_CUDA_NCCL=OFF -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCHS"
+          cmake --build tools/llama_src/build --target llama-server -j "$(nproc)"
+      - name: Pack
+        run: |
+          mkdir -p dist
+          line=$(python3 -m scripts.pack_engine tools/llama_src/build/bin tools/llama_src dist/apex-engine-linux-x64.zip)
+          echo "\`linux-x64: Asset($line)\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test that the packed engine starts
+        run: |
+          unzip -q dist/apex-engine-linux-x64.zip -d smoke
+          chmod +x smoke/llama-server
+          smoke/llama-server --version
+          smoke/llama-server --list-devices
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-linux-x64
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: engine-*
+          merge-multiple: true
+          path: dist
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          case "$TAG" in engine-v*) ;; *) echo "the tag must start with engine-v" >&2; exit 1;; esac
+          (cd dist && sha256sum -c ./*.sha256)
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --latest=false \
+            --title "Engine ${TAG#engine-}" \
+            --notes "llama.cpp $LLAMA_COMMIT with the Apex patches, for CUDA 13.5 (driver 580 or newer). It holds no NVIDIA file: \`python -m apex_harness setup\` gets those from NVIDIA. The speeds in the README are from a local build, not from these files."

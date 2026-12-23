@@ -25,7 +25,7 @@ public:
     ~runtime() = default;
     // inventory: "name bytes shard offset" lines per tensor, shards in shard order
     bool open(const std::string & inventory, const std::vector<std::string> & shards, const kv_layout & kv,
-            const std::string & nvme_path = ".mipmoe_work\\runtime.sparse");
+            const std::string & nvme_path = ".apex_work\\runtime.sparse");
 
     // loads the tensor into its planned tier, nullptr if unknown or failed
     const uint8_t * load(const std::string & name);

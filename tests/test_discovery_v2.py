@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe import connectors, discovery
+from apex_harness import connectors, discovery
 
 SECRET = "SENTINEL-do-not-leak"
 CREDENTIAL_NAMES = {".credentials.json", "auth.json", ".env"}
@@ -180,7 +180,7 @@ def test_wizard_yes_connects_claude_through_mcp_only(tmp_path: Path, monkeypatch
 
     assert discovery.wizard(yes=True, root=tmp_path, stream=out) == 0
 
-    registered = json.loads((tmp_path / ".claude.json").read_text(encoding="utf-8"))["mcpServers"]["mipmoe"]
-    assert registered["command"] == "mipmoe" and registered["args"] == ["mcp-server"]
+    registered = json.loads((tmp_path / ".claude.json").read_text(encoding="utf-8"))["mcpServers"]["apex"]
+    assert registered["command"] == "apex" and registered["args"] == ["mcp-server"]
     assert not (tmp_path / ".claude" / "settings.json").exists()
     assert "done: 1/1 connected" in out.getvalue()

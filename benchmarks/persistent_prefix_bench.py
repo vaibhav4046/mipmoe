@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
 
 SERVER = ROOT / "tools" / "llama" / "llama-server.exe"
 MODEL = ROOT / "tools" / "models" / "Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
-SLOTS = ROOT / ".mipmoe_slots_prefix"
+SLOTS = ROOT / ".apex_slots_prefix"
 OUT = ROOT / "benchmarks" / "results" / "persistent_prefix_latest.json"
 LOG = ROOT / "benchmarks" / "results" / "persistent_prefix.log"
 

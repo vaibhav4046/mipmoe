@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe import connectors
-from mipmoe.connectors import apps as app_table
-from mipmoe.connectors import textedit
+from apex_harness import connectors
+from apex_harness.connectors import apps as app_table
+from apex_harness.connectors import textedit
 
 SEEDS = {
     "json": '{\n  // user comment\n  "theme": "dark",\n  "keep": {"a": [1, 2]}\n}\n',
@@ -123,7 +123,7 @@ def test_dry_run_prints_the_diff_and_writes_nothing(tmp_path: Path, app: str, mo
     assert _tree(tmp_path) == before
     assert result["dry_run"] is True and result["changed"] is True
     added = [line for line in result["diff"].splitlines() if line.startswith("+") and not line.startswith("+++")]
-    assert added and "mipmoe" in result["diff"]
+    assert added and "apex" in result["diff"]
     assert result["message"].startswith("dry run")
     # The diff is exact: applying for real produces the very lines it showed.
     connectors.connect_app(app, mode, tmp_path)
@@ -250,7 +250,7 @@ def test_formatting_bom_and_crlf_survive_a_round_trip(tmp_path: Path) -> None:
     raw = path.read_bytes()
     assert raw.startswith(b"\xef\xbb\xbf") and b"\n" not in raw.replace(b"\r\n", b"")
     assert _parse(path)["mcpServers"]["other"] == {"command": "x"}
-    assert b'\r\n        "mipmoe"' in raw
+    assert b'\r\n        "apex"' in raw
     connectors.disconnect_app("antigravity", None, tmp_path)
     assert path.read_bytes() == original
 
@@ -261,7 +261,7 @@ def test_large_file_without_trailing_newline_and_one_line_crlf_file(tmp_path: Pa
     original = ('{\n' + body + ',\n  "mcpServers": {\n    "other": {\n      "command": "x"\n    }\n  }\n}').encode()
     claude.write_bytes(original)
     connectors.connect_app("claude", "mcp", tmp_path)
-    assert set(_parse(claude)["mcpServers"]) == {"mipmoe", "other"}
+    assert set(_parse(claude)["mcpServers"]) == {"apex", "other"}
     assert not claude.read_bytes().endswith(b"\n")
     connectors.disconnect_app("claude", "mcp", tmp_path)
     assert claude.read_bytes() == original
@@ -271,7 +271,7 @@ def test_large_file_without_trailing_newline_and_one_line_crlf_file(tmp_path: Pa
     one_line = b'{"$schema":"https://opencode.ai/config.json","provider":{"x":{"name":"X"}}}\r\n'
     opencode.write_bytes(one_line)
     connectors.connect_app("opencode", "provider", tmp_path)
-    assert opencode.read_bytes().count(b"\n") == 1 and set(_parse(opencode)["provider"]) == {"mipmoe", "x"}
+    assert opencode.read_bytes().count(b"\n") == 1 and set(_parse(opencode)["provider"]) == {"apex", "x"}
     connectors.disconnect_app("opencode", "provider", tmp_path)
     assert opencode.read_bytes() == one_line
 
@@ -284,7 +284,7 @@ def test_dry_run_diff_never_echoes_an_existing_secret(tmp_path: Path) -> None:
     result = connectors.connect_app("opencode", "provider", tmp_path, dry_run=True)
 
     assert "SENTINEL" not in json.dumps(result)
-    assert "<redacted>" in result["diff"] and "mipmoe" in result["diff"]
+    assert "<redacted>" in result["diff"] and "apex" in result["diff"]
 
 
 # --- per-app shape ----------------------------------------------------------
@@ -297,8 +297,8 @@ def test_claude_default_is_the_mcp_registration_and_touches_no_login(tmp_path: P
     result = connectors.connect_app("claude", None, tmp_path)
 
     assert result["mode"] == "mcp" and result["config_path"] == str(tmp_path / ".claude.json")
-    assert _parse(tmp_path / ".claude.json")["mcpServers"]["mipmoe"] == {
-        "type": "stdio", "command": "mipmoe", "args": ["mcp-server"],
+    assert _parse(tmp_path / ".claude.json")["mcpServers"]["apex"] == {
+        "type": "stdio", "command": "apex", "args": ["mcp-server"],
     }
     assert not (tmp_path / ".claude").exists()
 
@@ -340,7 +340,7 @@ def test_replaced_user_values_come_back_on_disconnect(tmp_path: Path) -> None:
     connectors.disconnect_app("claude", "base-url", tmp_path)
 
     assert path.read_text(encoding="utf-8") == original
-    assert not (tmp_path / ".mipmoe" / "connector-state.json").exists()
+    assert not (tmp_path / ".apex" / "connector-state.json").exists()
 
 
 def test_codex_provider_profile_and_untouched_default(tmp_path: Path) -> None:
@@ -351,21 +351,21 @@ def test_codex_provider_profile_and_untouched_default(tmp_path: Path) -> None:
     config = tomllib.loads((tmp_path / ".codex" / "config.toml").read_text(encoding="utf-8"))
     assert config["model_provider"] == "openai" and config["model"] == "user-model"
     assert config["model_providers"]["other"] == {"name": "Other"}
-    provider = config["model_providers"]["mipmoe"]
+    provider = config["model_providers"]["apex"]
     assert provider["base_url"] == "http://127.0.0.1:8081/v1"
-    assert provider["wire_api"] == "responses" and provider["env_key"] == "MIPMOE_API_KEY"
+    assert provider["wire_api"] == "responses" and provider["env_key"] == "APEX_API_KEY"
     assert "profiles" not in config
-    profile = tomllib.loads((tmp_path / ".codex" / "mipmoe.config.toml").read_text(encoding="utf-8"))
-    assert profile["model_provider"] == "mipmoe" and profile["model"] == connectors.model_id()
+    profile = tomllib.loads((tmp_path / ".codex" / "apex_harness.config.toml").read_text(encoding="utf-8"))
+    assert profile["model_provider"] == "apex" and profile["model"] == connectors.model_id()
     assert profile["model_context_window"] >= 64_000
 
 
 def test_codex_refuses_a_profile_file_it_did_not_create(tmp_path: Path) -> None:
-    profile = tmp_path / ".codex" / "mipmoe.config.toml"
+    profile = tmp_path / ".codex" / "apex_harness.config.toml"
     profile.parent.mkdir()
     profile.write_text('model = "mine"\n', encoding="utf-8")
 
-    with pytest.raises(connectors.ConnectorError, match="not created by MipMoE"):
+    with pytest.raises(connectors.ConnectorError, match="not created by Apex"):
         connectors.connect_app("codex", "profile", tmp_path)
 
     assert profile.read_text(encoding="utf-8") == 'model = "mine"\n'
@@ -375,8 +375,8 @@ def test_codex_refuses_a_profile_file_it_did_not_create(tmp_path: Path) -> None:
 def test_codex_mcp_mode_registers_the_stdio_server(tmp_path: Path) -> None:
     connectors.connect_app("codex", "mcp", tmp_path)
     config = tomllib.loads((tmp_path / ".codex" / "config.toml").read_text(encoding="utf-8"))
-    assert config["mcp_servers"]["mipmoe"]["command"] == "mipmoe"
-    assert config["mcp_servers"]["mipmoe"]["args"] == ["mcp-server"]
+    assert config["mcp_servers"]["apex"]["command"] == "apex"
+    assert config["mcp_servers"]["apex"]["args"] == ["mcp-server"]
 
 
 def test_hermes_yaml_provider_context_floor_timeout_and_mcp(tmp_path: Path) -> None:
@@ -392,11 +392,11 @@ def test_hermes_yaml_provider_context_floor_timeout_and_mcp(tmp_path: Path) -> N
     assert b"\n" not in raw.replace(b"\r\n", b"")
     data = yaml.safe_load(raw.decode("utf-8"))
     assert data["model"] == "user-model" and data["providers"]["other"]["api"]
-    provider = data["providers"]["mipmoe"]
+    provider = data["providers"]["apex"]
     assert provider["api"] == "http://127.0.0.1:8081/v1"
     assert provider["request_timeout_seconds"] == 1800
     assert provider["models"][connectors.model_id()]["context_length"] >= 64_000
-    assert data["mcp_servers"]["mipmoe"] == {"command": "mipmoe", "args": ["mcp-server"]}
+    assert data["mcp_servers"]["apex"] == {"command": "apex", "args": ["mcp-server"]}
     assert not list(path.parent.glob(".env*"))
 
 
@@ -410,16 +410,16 @@ def test_openclaw_providers_context_and_failover(tmp_path: Path) -> None:
     connectors.connect_app("openclaw", None, tmp_path)
 
     data = _parse(path)
-    openai = data["models"]["providers"]["mipmoe"]
-    ollama = data["models"]["providers"]["mipmoe-ollama"]
+    openai = data["models"]["providers"]["apex"]
+    ollama = data["models"]["providers"]["apex-ollama"]
     assert openai["baseUrl"] == "http://127.0.0.1:8081/v1" and openai["api"] == "openai-completions"
     assert openai["models"][0]["contextTokens"] >= 64_000
     assert ollama["baseUrl"] == "http://127.0.0.1:8081" and ollama["api"] == "ollama"
     assert ollama["models"][0]["params"]["num_ctx"] >= 64_000
     assert ollama["models"][0]["contextTokens"] >= 64_000
     assert data["agents"]["defaults"]["model"] == {
-        "primary": f"mipmoe/{model}",
-        "fallbacks": [f"mipmoe-ollama/{model}", "vendor/big", "vendor/small"],
+        "primary": f"apex/{model}",
+        "fallbacks": [f"apex-ollama/{model}", "vendor/big", "vendor/small"],
     }
     assert "contextTokens" not in data["agents"]["defaults"]
     assert connectors.connect_app("openclaw", None, tmp_path)["changed"] is False
@@ -431,12 +431,12 @@ def test_openclaw_providers_context_and_failover(tmp_path: Path) -> None:
 def test_openclaw_mcp_mode_uses_the_documented_key(tmp_path: Path) -> None:
     connectors.connect_app("openclaw", "mcp", tmp_path)
     data = _parse(tmp_path / ".openclaw" / "openclaw.json")
-    assert data == {"mcp": {"servers": {"mipmoe": {"command": "mipmoe", "args": ["mcp-server"]}}}}
+    assert data == {"mcp": {"servers": {"apex": {"command": "apex", "args": ["mcp-server"]}}}}
 
 
 def test_opencode_provider_timeouts_and_context_metadata(tmp_path: Path) -> None:
     connectors.connect_app("opencode", None, tmp_path)
-    provider = _parse(tmp_path / ".config" / "opencode" / "opencode.json")["provider"]["mipmoe"]
+    provider = _parse(tmp_path / ".config" / "opencode" / "opencode.json")["provider"]["apex"]
     assert provider["options"] == {
         "baseURL": "http://127.0.0.1:8081/v1", "headerTimeout": 600000, "chunkTimeout": False,
     }
@@ -455,12 +455,12 @@ def test_opencode_v2_providers_shape_is_refused_not_guessed(tmp_path: Path) -> N
 def test_opencode_mcp_follows_the_shape_already_in_the_file(tmp_path: Path) -> None:
     path = tmp_path / ".config" / "opencode" / "opencode.json"
     connectors.connect_app("opencode", "mcp", tmp_path)
-    assert _parse(path)["mcp"]["mipmoe"] == {
-        "type": "local", "command": ["mipmoe", "mcp-server"], "enabled": True,
+    assert _parse(path)["mcp"]["apex"] == {
+        "type": "local", "command": ["apex", "mcp-server"], "enabled": True,
     }
     path.write_text('{"mcp": {"servers": {"x": {"type": "local", "command": ["x"]}}}}', encoding="utf-8")
     connectors.connect_app("opencode", "mcp", tmp_path)
-    assert _parse(path)["mcp"]["servers"]["mipmoe"] == {"type": "local", "command": ["mipmoe", "mcp-server"]}
+    assert _parse(path)["mcp"]["servers"]["apex"] == {"type": "local", "command": ["apex", "mcp-server"]}
 
 
 def test_opencode_jsonc_file_is_used_when_it_is_the_one_that_exists(tmp_path: Path) -> None:
@@ -492,10 +492,10 @@ def test_small_mcp_files_for_antigravity_cursor_cline_pi(tmp_path: Path) -> None
     for (app, mode), path in expected.items():
         result = connectors.connect_app(app, mode, tmp_path)
         assert result["config_path"] == str(path)
-        entry = _parse(path)["mcpServers"]["mipmoe"]
-        assert entry["command"] == "mipmoe" and entry["args"] == ["mcp-server"]
+        entry = _parse(path)["mcpServers"]["apex"]
+        assert entry["command"] == "apex" and entry["args"] == ["mcp-server"]
     pi = connectors.connect_app("pi", "provider", tmp_path)
-    provider = _parse(Path(pi["config_path"]))["providers"]["mipmoe"]
+    provider = _parse(Path(pi["config_path"]))["providers"]["apex"]
     assert provider["api"] == "openai-completions" and provider["models"][0]["contextWindow"] >= 64_000
 
 
@@ -584,7 +584,7 @@ def test_probe_mcp_sends_initialize_over_stdio() -> None:
 
     assert report["protocol"] == "mcp-stdio" and report["reachable"] and report["protocol_ok"]
     (argv, request), = seen
-    assert argv == ["mipmoe", "mcp-server"] and request["method"] == "initialize"
+    assert argv == ["apex", "mcp-server"] and request["method"] == "initialize"
 
     silent = connectors.probe("claude", spawn=lambda *_a: b"")
     assert silent["reachable"] is False and silent["protocol_ok"] is False and silent["error"]

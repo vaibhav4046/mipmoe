@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe import mcp_server as mcp
-from mipmoe.agent.research import ANSWER_SYSTEM, PLAN_SYSTEM
-from mipmoe.agent.skills import DISTIL_SYSTEM
-from mipmoe.mcp_server import (
+from apex_harness import mcp_server as mcp
+from apex_harness.agent.research import ANSWER_SYSTEM, PLAN_SYSTEM
+from apex_harness.agent.skills import DISTIL_SYSTEM
+from apex_harness.mcp_server import (
     HEADER_MISMATCH,
     INVALID_PARAMS,
     META_CAPABILITIES,
@@ -35,8 +35,8 @@ from mipmoe.mcp_server import (
 
 REPO = Path(__file__).resolve().parents[1]
 V2_TOOLS = [
-    "mipmoe_model_status", "mipmoe_spawn_swarm", "mipmoe_pager_1m_query",
-    "mipmoe_code_verify", "mipmoe_deep_research", "mipmoe_skill_evolve",
+    "apex_model_status", "apex_spawn_swarm", "apex_pager_1m_query",
+    "apex_code_verify", "apex_deep_research", "apex_skill_evolve",
 ]
 LEGACY_TOOLS = ["models", "spawn_swarm", "pager_1m", "verify_edit"]
 MODERN_META = {META_VERSION: MODERN_VERSION, META_CAPABILITIES: {}}
@@ -137,7 +137,7 @@ def test_stdio_handshake_and_paginated_tool_list(server: McpServer) -> None:
              "params": {"protocolVersion": "2025-11-25", "capabilities": {}}},
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-            {"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {"cursor": "mipmoe-v2"}},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {"cursor": "apex-v2"}},
             {"jsonrpc": "2.0", "id": 4, "method": "ping"},
         ],
     )
@@ -145,10 +145,10 @@ def test_stdio_handshake_and_paginated_tool_list(server: McpServer) -> None:
     assert [r["id"] for r in responses] == [1, 2, 3, 4]  # the notification got no reply
     init = responses[0]["result"]
     assert init["protocolVersion"] == "2025-11-25"
-    assert init["serverInfo"]["name"] == "mipmoe" and "tools" in init["capabilities"]
+    assert init["serverInfo"]["name"] == "apex" and "tools" in init["capabilities"]
     first, second = responses[1]["result"], responses[2]["result"]
     assert [t["name"] for t in first["tools"]] == LEGACY_TOOLS
-    assert first["nextCursor"] == "mipmoe-v2"
+    assert first["nextCursor"] == "apex-v2"
     assert [t["name"] for t in second["tools"]] == V2_TOOLS
     assert "nextCursor" not in second
     assert responses[3]["result"] == {}
@@ -176,7 +176,7 @@ def test_every_tool_has_a_valid_name_description_and_schema(server: McpServer) -
         server,
         [
             {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
-            {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"cursor": "mipmoe-v2"}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"cursor": "apex-v2"}},
         ],
     )
     tools = pages[0]["result"]["tools"] + pages[1]["result"]["tools"]
@@ -188,13 +188,13 @@ def test_every_tool_has_a_valid_name_description_and_schema(server: McpServer) -
         assert tool["inputSchema"]["type"] == "object"
         assert tool["inputSchema"]["additionalProperties"] is False
     aliases = {t["name"]: t["description"] for t in pages[0]["result"]["tools"]}
-    assert aliases["pager_1m"].endswith("(alias of mipmoe_pager_1m_query)")
+    assert aliases["pager_1m"].endswith("(alias of apex_pager_1m_query)")
 
 
 # --- one call per tool, over stdio framing ----------------------------------
 
 
-@pytest.mark.parametrize("name", ["mipmoe_model_status", "models"])
+@pytest.mark.parametrize("name", ["apex_model_status", "models"])
 def test_model_status(server: McpServer, name: str) -> None:
     result = call(server, name)
 
@@ -202,7 +202,7 @@ def test_model_status(server: McpServer, name: str) -> None:
     assert "qwen4-35b-a3b" in text_of(result) and "ctx=" in text_of(result)
 
 
-@pytest.mark.parametrize("name", ["mipmoe_spawn_swarm", "spawn_swarm"])
+@pytest.mark.parametrize("name", ["apex_spawn_swarm", "spawn_swarm"])
 def test_spawn_swarm_uses_the_injected_scheduler(server: McpServer, name: str) -> None:
     result = call(server, name, {"prompts": ["one", "two"], "max_tokens": 8})
 
@@ -215,13 +215,13 @@ def test_spawn_swarm_failure_is_a_tool_error(workspace: Path) -> None:
     def down(prompts: list[str], max_tokens: int | None) -> dict:
         raise RuntimeError("backend http://127.0.0.1:1 unreachable")
 
-    result = call(McpServer(workspace, swarm=down), "mipmoe_spawn_swarm", {"prompts": ["x"]})
+    result = call(McpServer(workspace, swarm=down), "apex_spawn_swarm", {"prompts": ["x"]})
 
     assert result["isError"] is True
     assert text_of(result) == "RuntimeError: backend http://127.0.0.1:1 unreachable"
 
 
-@pytest.mark.parametrize("name", ["mipmoe_pager_1m_query", "pager_1m"])
+@pytest.mark.parametrize("name", ["apex_pager_1m_query", "pager_1m"])
 def test_pager_query_returns_plan_and_source(server: McpServer, workspace: Path, name: str) -> None:
     result = call(server, name, {"repo": ".", "query": "parse"})
     summary, plan_json, context = text_of(result).split("\n", 2)
@@ -235,12 +235,12 @@ def test_pager_query_returns_plan_and_source(server: McpServer, workspace: Path,
     ]
     assert "alpha.py:1-2" in context and "def parse(value):" in context
     assert context.rstrip().endswith("(empty)")  # ledger block is last
-    assert (workspace / ".mipmoe" / "context_index.json").is_file()
+    assert (workspace / ".apex" / "context_index.json").is_file()
 
 
 def test_pager_raw_mode_reports_backend_fit_without_sending_text(server: McpServer) -> None:
     result = call(
-        server, "mipmoe_pager_1m_query",
+        server, "apex_pager_1m_query",
         {"repo": ".", "query": "anything", "mode": "raw-1m", "backend_ctx_tokens": 5},
     )
     summary, plan_json = text_of(result).split("\n")
@@ -251,7 +251,7 @@ def test_pager_raw_mode_reports_backend_fit_without_sending_text(server: McpServ
     assert [f["path"] for f in plan["files"]] == ["alpha.py", "docs/storage.md", "dup.py"]
 
 
-@pytest.mark.parametrize("name", ["mipmoe_code_verify", "verify_edit"])
+@pytest.mark.parametrize("name", ["apex_code_verify", "verify_edit"])
 def test_code_verify_anchor_and_suffix_forms(server: McpServer, name: str) -> None:
     unique = json.loads(text_of(call(server, name, {"path": "dup.py", "anchor": "y = 2"})))
     ambiguous = json.loads(text_of(call(server, name, {"path": "dup.py", "anchor": "x = 1"})))
@@ -271,13 +271,13 @@ def test_code_verify_anchor_and_suffix_forms(server: McpServer, name: str) -> No
 def test_code_verify_needs_a_complete_form(server: McpServer) -> None:
     for arguments in ({}, {"anchor": "x"}, {"anchor": "x", "path": "dup.py", "text": "x"},
                       {"context": "a", "suffix": "a"}):
-        assert call(server, "mipmoe_code_verify", arguments)["isError"] is True
+        assert call(server, "apex_code_verify", arguments)["isError"] is True
 
 
 def test_deep_research_reports_checked_and_failed_citations(
     server: McpServer, client: FakeClient, workspace: Path
 ) -> None:
-    result = call(server, "mipmoe_deep_research",
+    result = call(server, "apex_deep_research",
                   {"question": "How is the index stored?", "corpus": "docs"})
     report = json.loads(text_of(result))
 
@@ -286,32 +286,32 @@ def test_deep_research_reports_checked_and_failed_citations(
     assert "written atomically" in report["answer"] and "zstd" not in report["answer"]
     assert report["passages"][0]["path"] == "storage.md"
     assert len(client.calls) == 2  # plan + answer; no distillation unless asked
-    assert not (workspace / ".mipmoe" / "skills").exists()
+    assert not (workspace / ".apex" / "skills").exists()
 
 
 def test_skill_evolve_learns_only_after_a_passing_check(
     server: McpServer, workspace: Path
 ) -> None:
-    assert json.loads(text_of(call(server, "mipmoe_skill_evolve", {"action": "list"}))) == []
+    assert json.loads(text_of(call(server, "apex_skill_evolve", {"action": "list"}))) == []
 
     failed = json.loads(
-        text_of(call(server, "mipmoe_skill_evolve",
+        text_of(call(server, "apex_skill_evolve",
                      {"action": "learn", "task": "keep patterns", "check_command": FAILING}))
     )
     assert failed["check"]["returncode"] == 2 and failed["skill"]["written"] is False
-    assert not (workspace / ".mipmoe" / "skills").exists()
+    assert not (workspace / ".apex" / "skills").exists()
 
     passed = json.loads(
-        text_of(call(server, "mipmoe_skill_evolve",
+        text_of(call(server, "apex_skill_evolve",
                      {"action": "learn", "task": "keep patterns", "check_command": PASSING}))
     )
     assert passed["skill"]["written"] is True
-    skill_file = workspace / ".mipmoe" / "skills" / "verify-before-learning" / "SKILL.md"
+    skill_file = workspace / ".apex" / "skills" / "verify-before-learning" / "SKILL.md"
     assert skill_file.read_text(encoding="utf-8").startswith("---\nname: verify-before-learning\n")
 
-    listed = json.loads(text_of(call(server, "mipmoe_skill_evolve", {"action": "list"})))
+    listed = json.loads(text_of(call(server, "apex_skill_evolve", {"action": "list"})))
     found = json.loads(
-        text_of(call(server, "mipmoe_skill_evolve", {"action": "search", "query": "run the check"}))
+        text_of(call(server, "apex_skill_evolve", {"action": "search", "query": "run the check"}))
     )
     assert [s["name"] for s in listed] == ["verify-before-learning"]
     assert found[0]["name"] == "verify-before-learning" and "Run the check" in found[0]["body"]
@@ -322,13 +322,13 @@ def test_skill_learn_is_disabled_unless_the_server_allows_commands(
 ) -> None:
     locked = McpServer(workspace, chat_client=client)
 
-    result = call(locked, "mipmoe_skill_evolve",
+    result = call(locked, "apex_skill_evolve",
                   {"action": "learn", "task": "t", "check_command": PASSING})
 
     assert result["isError"] is True and "--allow-check-commands" in text_of(result)
     assert client.calls == []
-    assert call(locked, "mipmoe_skill_evolve", {"action": "search"})["isError"] is True
-    assert call(locked, "mipmoe_skill_evolve", {"action": "learn", "task": "t"})["isError"] is True
+    assert call(locked, "apex_skill_evolve", {"action": "search"})["isError"] is True
+    assert call(locked, "apex_skill_evolve", {"action": "learn", "task": "t"})["isError"] is True
 
 
 # --- validation and confinement ---------------------------------------------
@@ -337,22 +337,22 @@ def test_skill_learn_is_disabled_unless_the_server_allows_commands(
 @pytest.mark.parametrize(
     ("name", "arguments", "problem"),
     [
-        ("mipmoe_pager_1m_query", {"query": "parse"}, "missing required argument: repo"),
-        ("mipmoe_pager_1m_query", {"repo": ".", "query": "p", "depth": 3}, "unknown argument: depth"),
-        ("mipmoe_pager_1m_query", {"repo": ".", "query": "p", "budget_tokens": "16"},
+        ("apex_pager_1m_query", {"query": "parse"}, "missing required argument: repo"),
+        ("apex_pager_1m_query", {"repo": ".", "query": "p", "depth": 3}, "unknown argument: depth"),
+        ("apex_pager_1m_query", {"repo": ".", "query": "p", "budget_tokens": "16"},
          "budget_tokens must be of type integer"),
-        ("mipmoe_pager_1m_query", {"repo": ".", "query": "p", "budget_tokens": True},
+        ("apex_pager_1m_query", {"repo": ".", "query": "p", "budget_tokens": True},
          "budget_tokens must be of type integer"),
-        ("mipmoe_pager_1m_query", {"repo": ".", "query": "p", "budget_tokens": 0},
+        ("apex_pager_1m_query", {"repo": ".", "query": "p", "budget_tokens": 0},
          "budget_tokens must be between 1 and 131072"),
-        ("mipmoe_pager_1m_query", {"repo": ".", "query": "p", "mode": "raw-2m"},
+        ("apex_pager_1m_query", {"repo": ".", "query": "p", "mode": "raw-2m"},
          "mode must be one of ['virtual-1m', 'raw-1m']"),
-        ("mipmoe_spawn_swarm", {"prompts": []}, "prompts must have 1-64 items"),
-        ("mipmoe_spawn_swarm", {"prompts": ["a", 2]}, "prompts[] must be of type string"),
-        ("mipmoe_spawn_swarm", {"prompts": "a"}, "prompts must be of type array"),
-        ("mipmoe_deep_research", {"question": "q" * 5000}, "question must be at most 4096 characters"),
-        ("mipmoe_skill_evolve", {"action": "delete"}, "action must be one of"),
-        ("mipmoe_model_status", {"verbose": True}, "unknown argument: verbose"),
+        ("apex_spawn_swarm", {"prompts": []}, "prompts must have 1-64 items"),
+        ("apex_spawn_swarm", {"prompts": ["a", 2]}, "prompts[] must be of type string"),
+        ("apex_spawn_swarm", {"prompts": "a"}, "prompts must be of type array"),
+        ("apex_deep_research", {"question": "q" * 5000}, "question must be at most 4096 characters"),
+        ("apex_skill_evolve", {"action": "delete"}, "action must be one of"),
+        ("apex_model_status", {"verbose": True}, "unknown argument: verbose"),
     ],
 )
 def test_invalid_arguments_are_tool_errors(
@@ -382,7 +382,7 @@ def test_unknown_tool_is_a_protocol_error(server: McpServer) -> None:
 
 @pytest.mark.parametrize("repo", ["..", "../ws/../..", "sub/../../.."])
 def test_pager_repo_is_confined_to_the_workspace(server: McpServer, repo: str) -> None:
-    result = call(server, "mipmoe_pager_1m_query", {"repo": repo, "query": "parse"})
+    result = call(server, "apex_pager_1m_query", {"repo": repo, "query": "parse"})
 
     assert result["isError"] is True and text_of(result).startswith("PathEscape")
 
@@ -392,22 +392,22 @@ def test_absolute_paths_outside_the_workspace_are_rejected(
 ) -> None:
     outside = workspace.parent
     pager = call(server, "pager_1m", {"repo": str(outside), "query": "parse"})
-    verify = call(server, "mipmoe_code_verify",
+    verify = call(server, "apex_code_verify",
                   {"path": str(outside / "secret.txt"), "anchor": "outside"})
-    relative = call(server, "mipmoe_code_verify", {"path": "../secret.txt", "anchor": "outside"})
-    research = call(server, "mipmoe_deep_research", {"question": "q", "corpus": ".."})
+    relative = call(server, "apex_code_verify", {"path": "../secret.txt", "anchor": "outside"})
+    research = call(server, "apex_deep_research", {"question": "q", "corpus": ".."})
 
     for result in (pager, verify, relative, research):
         assert result["isError"] is True and "PathEscape" in text_of(result)
-    assert not (outside / ".mipmoe").exists()  # nothing was indexed out there
+    assert not (outside / ".apex").exists()  # nothing was indexed out there
     # An absolute path that is inside the workspace is fine.
     inside = call(server, "pager_1m", {"repo": str(workspace), "query": "parse"})
     assert "alpha.py:1-2" in text_of(inside)
 
 
 def test_missing_repo_and_unreadable_file_are_tool_errors(server: McpServer) -> None:
-    missing = call(server, "mipmoe_pager_1m_query", {"repo": "nope", "query": "x"})
-    unreadable = call(server, "mipmoe_code_verify", {"path": "nope.py", "anchor": "x"})
+    missing = call(server, "apex_pager_1m_query", {"repo": "nope", "query": "x"})
+    unreadable = call(server, "apex_code_verify", {"path": "nope.py", "anchor": "x"})
 
     assert text_of(missing) == "repo is not a directory: nope"
     assert unreadable["isError"] is True and "cannot read nope.py" in text_of(unreadable)
@@ -425,7 +425,7 @@ def test_stdio_framing_errors(server: McpServer) -> None:
             "[1, 2]",
             {"jsonrpc": "2.0", "id": 5, "method": "nope"},
             {"jsonrpc": "2.0", "id": 6, "method": "tools/call",
-             "params": {"name": "mipmoe_code_verify", "arguments": {"text": "a\nb\n", "anchor": "b"}}},
+             "params": {"name": "apex_code_verify", "arguments": {"text": "a\nb\n", "anchor": "b"}}},
         ],
     )
 
@@ -443,7 +443,7 @@ def test_modern_requests_are_stateless_and_tagged(server: McpServer) -> None:
             {"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": {"_meta": MODERN_META}},
             {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {"_meta": MODERN_META}},
             {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-             "params": {"name": "mipmoe_code_verify", "arguments": {"text": "abc", "anchor": "b"},
+             "params": {"name": "apex_code_verify", "arguments": {"text": "abc", "anchor": "b"},
                         "_meta": MODERN_META}},
             {"jsonrpc": "2.0", "id": 4, "method": "tools/list"},
         ],
@@ -453,7 +453,7 @@ def test_modern_requests_are_stateless_and_tagged(server: McpServer) -> None:
     assert "tools" in discover["result"]["capabilities"]
     for response in (discover, listed, called):
         assert response["result"]["resultType"] == "complete"
-        assert response["result"]["_meta"][META_SERVER]["name"] == "mipmoe"
+        assert response["result"]["_meta"][META_SERVER]["name"] == "apex"
     assert json.loads(text_of(called["result"]))["ok"] is True
     assert "resultType" not in legacy["result"]  # legacy shape is unchanged
 
@@ -490,14 +490,14 @@ def test_stdio_subprocess_speaks_utf8_newline_delimited_json(workspace: Path) ->
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-         "params": {"name": "mipmoe_code_verify", "arguments": {"text": "naïve café", "anchor": "é"}}},
+         "params": {"name": "apex_code_verify", "arguments": {"text": "naïve café", "anchor": "é"}}},
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-         "params": {"name": "mipmoe_pager_1m_query", "arguments": {"repo": "..", "query": "x"}}},
+         "params": {"name": "apex_pager_1m_query", "arguments": {"repo": "..", "query": "x"}}},
     ]
     stdin = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in requests).encode("utf-8")
 
     done = subprocess.run(
-        [sys.executable, "-m", "mipmoe.mcp_server", "--workspace", str(workspace), "--tool-list", "v2"],
+        [sys.executable, "-m", "apex_harness.mcp_server", "--workspace", str(workspace), "--tool-list", "v2"],
         input=stdin, capture_output=True, cwd=REPO, timeout=60, check=False,
     )
 
@@ -576,11 +576,11 @@ def test_http_rejects_foreign_origins(http_port: int) -> None:
 
 def test_http_modern_request_with_matching_headers(http_port: int) -> None:
     request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call",
-               "params": {"name": "mipmoe_code_verify", "_meta": MODERN_META,
+               "params": {"name": "apex_code_verify", "_meta": MODERN_META,
                           "arguments": {"text": "abc", "anchor": "b"}}}
-    encoded = "=?base64?" + base64.b64encode(b"mipmoe_code_verify").decode() + "?="
+    encoded = "=?base64?" + base64.b64encode(b"apex_code_verify").decode() + "?="
 
-    for name in ("mipmoe_code_verify", encoded):
+    for name in ("apex_code_verify", encoded):
         status, _, body = post(http_port, request, modern_headers("tools/call", name))
         result = json.loads(body)["result"]
         assert status == 200 and result["resultType"] == "complete"
@@ -589,11 +589,11 @@ def test_http_modern_request_with_matching_headers(http_port: int) -> None:
 
 def test_http_modern_header_mismatch_is_rejected(http_port: int) -> None:
     request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call",
-               "params": {"name": "mipmoe_code_verify", "_meta": MODERN_META,
+               "params": {"name": "apex_code_verify", "_meta": MODERN_META,
                           "arguments": {"text": "abc", "anchor": "b"}}}
     cases = [
-        modern_headers("tools/call", "mipmoe_model_status"),   # wrong Mcp-Name
-        modern_headers("tools/list", "mipmoe_code_verify"),    # wrong Mcp-Method
+        modern_headers("tools/call", "apex_model_status"),   # wrong Mcp-Name
+        modern_headers("tools/list", "apex_code_verify"),    # wrong Mcp-Method
         modern_headers("tools/call"),                          # Mcp-Name missing
         {},                                                    # no mirrored headers at all
         modern_headers("tools/call", "=?base64?!!!?="),        # malformed sentinel

@@ -1,10 +1,10 @@
-"""End-to-end coding agent check: `mipmoe agent -p` solves small repository tasks on a local model.
+"""End-to-end coding agent check: `apex agent -p` solves small repository tasks on a local model.
 
 Each task gets a fresh temporary project. The agent may edit files there and run pytest, nothing else. When it stops, a
 hidden check that it never saw runs against the project, so a model that only claims success scores nothing.
 
 Five basic and three hard tasks (--tasks hard) written for this repo: a smoke gate for the agent and model together, not
-SWE-bench. None is a Meta-Harness search or held-out task. Needs a running OpenAI-compatible server, for example `mipmoe serve --mode resident-full --run`.
+SWE-bench. None is a Meta-Harness search or held-out task. Needs a running OpenAI-compatible server, for example `apex serve --mode resident-full --run`.
 Writes benchmarks/results/agent_tasks.json.
 Run: uv run --no-project --with httpx --with pytest python benchmarks/bench_agent_tasks.py --label resident-full --base-url http://127.0.0.1:8080/v1
 """
@@ -76,7 +76,7 @@ TASKS = {
         "check": "from durations import parse\nassert parse('1h30m') == 5400 and parse('45s') == 45 and parse('2d') == 172800 and parse('1d1h1m1s') == 90061\nfor bad in ('', '10', 'h', '5x', '1m1h', '1h1h', '1h 30m'):\n    try:\n        parse(bad)\n    except ValueError:\n        continue\n    raise AssertionError(bad)\nassert 'def test' in open('test_durations.py').read()"},
 }
 
-SYMBOLS = (ROOT / "mipmoe/context_pager/symbols.py").read_text("utf-8")
+SYMBOLS = (ROOT / "apex_harness/context_pager/symbols.py").read_text("utf-8")
 BLOCK_STATE = "code, in_block = _strip_code_noise(lines[i], in_block)"      # appears once, in _brace_end
 SYMBOLS_BUG = SYMBOLS.replace(BLOCK_STATE, "code, _ = _strip_code_noise(lines[i], False)").replace("    in_block = False\n    for i in", "    for i in")
 HARD_TASKS = {
@@ -134,14 +134,14 @@ def hidden_check(project: Path, code: str) -> str:
 
 def run_task(name: str, a: argparse.Namespace) -> dict:
     task = (TASKS | HARD_TASKS)[name]
-    with tempfile.TemporaryDirectory(prefix="mipmoe_agent_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="apex_agent_") as tmp:
         project = Path(tmp)
         for path, text in task["files"].items():
             (project / path).parent.mkdir(parents=True, exist_ok=True)
             (project / path).write_text(text, "utf-8")
-        (project / ".mipmoe").mkdir()
-        (project / ".mipmoe/settings.json").write_text(json.dumps(SETTINGS), "utf-8")
-        cmd = [sys.executable, "-m", "mipmoe", "agent", "-p", task["prompt"], "--workspace", tmp, "--base-url", a.base_url,
+        (project / ".apex").mkdir()
+        (project / ".apex/settings.json").write_text(json.dumps(SETTINGS), "utf-8")
+        cmd = [sys.executable, "-m", "apex_harness", "agent", "-p", task["prompt"], "--workspace", tmp, "--base-url", a.base_url,
                "--permission-mode", "acceptEdits", "--trust-project", "--session-id", f"bench-{name}", "--max-turns", str(a.max_turns)]
         t0 = time.perf_counter()
         try:

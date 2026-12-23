@@ -1,4 +1,4 @@
-"""Zero-VRAM perception sidecars for MipMoE.
+"""Zero-VRAM perception sidecars for Apex.
 
 Everything in this package is CPU-only by design: audio and video analysis must
 never allocate a CUDA tensor, or it would evict the hot MoE experts and KV cache

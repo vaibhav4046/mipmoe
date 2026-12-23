@@ -13,7 +13,7 @@ Usage:
   python -m meta_harness.release_eval
   python -m meta_harness.release_eval --dry-run   # in-process mock backend
 
-The real evaluation needs a running backend (MIPMOE_BACKEND_URL).
+The real evaluation needs a running backend (APEX_BACKEND_URL).
 """
 from __future__ import annotations
 
@@ -224,7 +224,7 @@ def run_release(
     if not frontier:
         raise EmptyFrontierError(f"{pareto_path} has an empty frontier; nothing to release-evaluate")
 
-    backend_url = (backend_url or os.environ.get("MIPMOE_BACKEND_URL") or DEFAULT_BACKEND_URL).rstrip("/")
+    backend_url = (backend_url or os.environ.get("APEX_BACKEND_URL") or DEFAULT_BACKEND_URL).rstrip("/")
 
     rows = []
     for item in frontier:
@@ -314,8 +314,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default=str(REPORT_PATH), help="release report path")
     parser.add_argument(
         "--backend-url",
-        default=os.environ.get("MIPMOE_BACKEND_URL", DEFAULT_BACKEND_URL),
-        help="OpenAI-compatible backend (default: MIPMOE_BACKEND_URL)",
+        default=os.environ.get("APEX_BACKEND_URL", DEFAULT_BACKEND_URL),
+        help="OpenAI-compatible backend (default: APEX_BACKEND_URL)",
     )
     parser.add_argument(
         "--dry-run",

@@ -1,4 +1,4 @@
-// MipMoE v3 CUDA bit-plane GEMV + Fused Gate/Up+SwiGLU + Batched MoE + CUDA Graph (sm_86).
+// Apex v3 CUDA bit-plane GEMV + Fused Gate/Up+SwiGLU + Batched MoE + CUDA Graph (sm_86).
 //
 // Diagnoses and closes the gap vs 163.54 GB/s measured VRAM read peak:
 //   1. Combined uint4 (128-bit) coalesced weight loads + zero-bank-conflict sx_t.

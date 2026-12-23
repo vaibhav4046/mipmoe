@@ -1,11 +1,11 @@
-"""`mipmoe doctor --deep` pre-flight: sysmem fallback, VRAM overhead, free host RAM, nvfp4 retry gate."""
+"""`apex doctor --deep` pre-flight: sysmem fallback, VRAM overhead, free host RAM, nvfp4 retry gate."""
 import sys
 
 import pytest
 
-from mipmoe import cli, daemon
-from mipmoe.daemon import preflight, profiles
-from mipmoe.daemon.probes import GpuProcess, GpuSample, RamSample, Sample
+from apex_harness import cli, daemon
+from apex_harness.daemon import preflight, profiles
+from apex_harness.daemon.probes import GpuProcess, GpuSample, RamSample, Sample
 
 
 def sample(avail_mib=12000.0, used=300.0, other=0.0, top=(), total=6144.0):

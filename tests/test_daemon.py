@@ -4,7 +4,7 @@ import subprocess
 import httpx
 import pytest
 
-from mipmoe.daemon import (
+from apex_harness.daemon import (
     BackendSupervisor,
     Governor,
     Policy,
@@ -14,10 +14,10 @@ from mipmoe.daemon import (
     probes,
     shrink_idle_slots,
 )
-from mipmoe.daemon import policy as rules
-from mipmoe.daemon.probes import GpuProcess, GpuSample, RamSample, Sample
-from mipmoe.daemon.supervisor import FAILED, READY, RESTARTING, STARTING, STOPPED
-from mipmoe.watchdog import DEFAULT_TEMP_C, Metrics, WatchdogGuard
+from apex_harness.daemon import policy as rules
+from apex_harness.daemon.probes import GpuProcess, GpuSample, RamSample, Sample
+from apex_harness.daemon.supervisor import FAILED, READY, RESTARTING, STARTING, STOPPED
+from apex_harness.watchdog import DEFAULT_TEMP_C, Metrics, WatchdogGuard
 
 HOST_16GB_MIB = 16092.0      # what psutil reports on a "16 GB" laptop
 

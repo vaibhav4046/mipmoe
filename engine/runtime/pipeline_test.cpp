@@ -111,7 +111,7 @@ int main(int argc, char ** argv) {
     const int32_t n_ctx   = 1048576;
     const int32_t row_bytes = 576;
     tier_arena nvme;
-    CHECK(nvme.open_file(placement_tier::nvme, (uint64_t) n_layer*n_ctx*row_bytes, ".mipmoe_work\\pipeline_test.sparse"));
+    CHECK(nvme.open_file(placement_tier::nvme, (uint64_t) n_layer*n_ctx*row_bytes, ".apex_work\\pipeline_test.sparse"));
     const int32_t n_pos = 4096;
     for (int32_t lay = 0; lay < n_layer; ++lay) {
         for (int32_t p = 0; p < n_pos; ++p) {

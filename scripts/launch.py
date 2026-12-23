@@ -1,4 +1,4 @@
-"""MipMoE universal auto-tuning launcher.
+"""Apex universal auto-tuning launcher.
 
 Starts the local inference backend (llama-server, or the clearly-labeled test-only
 mock backend) and the guardrail gateway + Control Center in front of it.
@@ -206,7 +206,7 @@ def print_env_table() -> None:
     except Exception as exc:
         rows.append((f"Free disk ({disk_root})", f"unavailable ({exc})"))
 
-    print("\n=== MipMoE environment readiness (read-only) ===")
+    print("\n=== Apex environment readiness (read-only) ===")
     width = max(len(label) for label, _ in rows)
     for label, value in rows:
         print(f"  {label:<{width}} : {value}")
@@ -224,7 +224,7 @@ def _terminate(process: subprocess.Popen | None) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MipMoE universal auto-tuning launcher")
+    parser = argparse.ArgumentParser(description="Apex universal auto-tuning launcher")
     parser.add_argument("--model", default=None, help="HF repo:quant override or local .gguf path")
     parser.add_argument("--profile", default=None,
                         help="registry profile id (e.g. sovereign_out_of_core_378b_moe)")
@@ -235,7 +235,7 @@ def main() -> None:
     )
     parser.add_argument("--port", type=int, default=8080, help="gateway + UI port")
     parser.add_argument("--backend-port", type=int, default=8081, help="internal backend port")
-    parser.add_argument("--slot-dir", default=".mipmoe_slots", help="persistent prefix cache dir")
+    parser.add_argument("--slot-dir", default=".apex_slots", help="persistent prefix cache dir")
     parser.add_argument("--cpu-only", action="store_true", help="force CPU-only backend mode")
     parser.add_argument("--proxy-only", action="store_true", help="do not start a backend")
     parser.add_argument("--mock", action="store_true", help="use the TEST-ONLY mock backend")
@@ -243,7 +243,7 @@ def main() -> None:
     parser.add_argument("--check-env", action="store_true", help="print a read-only readiness table")
     parser.add_argument(
         "--backend", choices=("llama", "magnitude", "think-infer"), default="llama",
-        help="execution backend behind the MipMoE gateway (default: llama-server)",
+        help="execution backend behind the Apex gateway (default: llama-server)",
     )
     args = parser.parse_args()
 
@@ -252,7 +252,7 @@ def main() -> None:
         return
 
     hw = probe_hardware()
-    print("=== MipMoE Universal Hardware Auto-Tuner ===")
+    print("=== Apex Universal Hardware Auto-Tuner ===")
     print(
         f"OS: {hw.os_name} (WSL={hw.is_wsl}, VM={hw.is_vm}) | "
         f"CPU: {hw.cpu_cores_physical}P/{hw.cpu_cores_logical}L"
@@ -293,7 +293,7 @@ def main() -> None:
                "print('think-infer backend is external (WSL2 :18096); "
                "start it with think-infer serve before launching the gateway')"]
         flag_note = (
-            "MipMoE gateway -> http://127.0.0.1:18096/v1 "
+            "Apex gateway -> http://127.0.0.1:18096/v1 "
             "(think-infer must already be serving in WSL2)"
         )
     elif args.backend == "magnitude":
@@ -332,7 +332,7 @@ def main() -> None:
             "[PHYSICS WARNING] 1,048,576 context on "
             f"{hw.ram_total_gb:.1f} GB RAM: stock llama-server allocates KV "
             "eagerly and will pagefile-thrash. Use chunked persistent slots "
-            "(--slot-save-path) and MipMoE's QSA NVMe pager; do not run "
+            "(--slot-save-path) and Apex's QSA NVMe pager; do not run "
             "single-shot 1M prefill on this host."
         )
     if args.dry_run:
@@ -340,11 +340,11 @@ def main() -> None:
 
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT)
-    env["MIPMOE_BACKEND_URL"] = {
+    env["APEX_BACKEND_URL"] = {
         "magnitude": "http://127.0.0.1:10100/inference/v1",
         "think-infer": "http://127.0.0.1:18096/v1",
     }.get(args.backend, f"http://127.0.0.1:{args.backend_port}")
-    env["MIPMOE_ACTIVE_MODEL"] = args.model or resolve_profile_model(args, hw)
+    env["APEX_ACTIVE_MODEL"] = args.model or resolve_profile_model(args, hw)
 
     backend_proc = None
     proxy_proc = None
@@ -374,14 +374,14 @@ def main() -> None:
             cwd=str(ROOT),
             env=env,
         )
-        print(f"\n[MipMoE] Control Center: http://127.0.0.1:{args.port}/")
-        print(f"[MipMoE] OpenAI API:     http://127.0.0.1:{args.port}/v1")
+        print(f"\n[Apex] Control Center: http://127.0.0.1:{args.port}/")
+        print(f"[Apex] OpenAI API:     http://127.0.0.1:{args.port}/v1")
         if args.mock:
-            print("[MipMoE] WARNING: backend is TEST-ONLY mock, not real inference.")
-        print("[MipMoE] Press Ctrl+C to stop.\n")
+            print("[Apex] WARNING: backend is TEST-ONLY mock, not real inference.")
+        print("[Apex] Press Ctrl+C to stop.\n")
         proxy_proc.wait()
     except KeyboardInterrupt:
-        print("\n[MipMoE] Shutting down…")
+        print("\n[Apex] Shutting down…")
     finally:
         _terminate(proxy_proc)
         _terminate(backend_proc)

@@ -1,10 +1,10 @@
 {
-  "name": "mipmoe-skills",
+  "name": "apex-skills",
   "version": "3.0.0",
   "defaults": { "targetAgents": ["opencode", "claude-code", "cursor"] },
   "skills": {
-    "mipmoe-reverse-engineer": "./mipmoe-reverse-engineer",
-    "mipmoe-kernel-optimizer": "./mipmoe-kernel-optimizer",
-    "mipmoe-self-heal-eval": "./mipmoe-self-heal-eval"
+    "apex-reverse-engineer": "./apex-reverse-engineer",
+    "apex-kernel-optimizer": "./apex-kernel-optimizer",
+    "apex-self-heal-eval": "./apex-self-heal-eval"
   }
 }

@@ -1,4 +1,4 @@
-"""MipMoE meta-harness candidate (baseline).
+"""Apex meta-harness candidate (baseline).
 
 A single-file harness around a local llama-server OpenAI chat API. Every knob
 is read from config.json so the outer loop can mutate it without touching this
@@ -78,9 +78,9 @@ class Harness:
     def __init__(self, config: dict, backend_url: str | None = None) -> None:
         self.config = dict(config or {})
         self.backend_url = (
-            backend_url or os.environ.get("MIPMOE_BACKEND_URL") or DEFAULT_BACKEND_URL
+            backend_url or os.environ.get("APEX_BACKEND_URL") or DEFAULT_BACKEND_URL
         ).rstrip("/")
-        self.timeout = float(os.environ.get("MIPMOE_HARNESS_TIMEOUT", DEFAULT_TIMEOUT))
+        self.timeout = float(os.environ.get("APEX_HARNESS_TIMEOUT", DEFAULT_TIMEOUT))
 
     def _page(self, context: str, question: str) -> str:
         budget = int(self.config.get("pager_budget_tokens", 8192))

@@ -24,14 +24,14 @@ import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mipmoe import cli  # noqa: E402
-from mipmoe.backends import LlamaBackend  # noqa: E402
-from mipmoe.daemon import profiles  # noqa: E402
-from mipmoe.daemon.workingset import read_cpu_experts, trim_working_set  # noqa: E402
-from mipmoe.tokenomics.system import shared_gpu_spill_mib  # noqa: E402
+from apex_harness import cli  # noqa: E402
+from apex_harness.backends import LlamaBackend  # noqa: E402
+from apex_harness.daemon import profiles  # noqa: E402
+from apex_harness.daemon.workingset import read_cpu_experts, trim_working_set  # noqa: E402
+from apex_harness.tokenomics.system import shared_gpu_spill_mib  # noqa: E402
 
 OUT = ROOT / "benchmarks/results/cold_start.json"
-LOG = ROOT / ".mipmoe_work/cold_start_engine.log"
+LOG = ROOT / ".apex_work/cold_start_engine.log"
 REAP = ROOT / "tools/models/reap"
 EVICT = ("Qwen4-35B-A3B-REAP96-DenseCompact-00002-of-00002.gguf", "Qwen4-35B-A3B-REAP128-UD-IQ2_XXS-00002-of-00002.gguf")
 COMPILERS = ("rustc.exe", "cargo.exe", "cl.exe", "link.exe")

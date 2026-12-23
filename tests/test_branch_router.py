@@ -13,7 +13,7 @@ from meta_harness.branch_router import (
     branch_config,
     route_request,
 )
-from mipmoe import router
+from apex_harness import router
 
 CODING = "Fix the failing test in src/app.py\n```py\nassert add(2, 3) == 5\n```"
 RESEARCH = "Research the literature on sparse MoE routing and summarize the papers"

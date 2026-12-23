@@ -1,2 +1,3 @@
 # patches must stay byte-exact or git apply fails on Windows
 engine/patches/*.patch -text
+*.sh text eol=lf

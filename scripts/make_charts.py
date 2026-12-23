@@ -96,12 +96,13 @@ def chart_roofline() -> Path:
     bus = ((ref or {}).get("cuda_sm86") or {}).get("peak_gbs_reference")
     ram_bw = next((c.get("tier_bw_gbps") for c in (audit or {}).get("active_per_token", []) if c.get("tier") == "ram"), None) if isinstance(audit, dict) else None
     measured = ((load(LEDGER) or {}).get("milestones", {}).get("M17_cpu_expert_kernel") or {}).get("measured_gbs", {})
-    cpu = [("ggml IQ2_XXS\n8 threads", measured.get("ggml_iq2_xxs_ram_cold_8t")), ("MipMoE AVX2\n8 threads", measured.get("mipmoe_avx2_ram_cold_8t")),
-           ("MipMoE AVX2\n12 threads", measured.get("mipmoe_avx2_ram_cold_12t"))]
+    cpu = [("ggml IQ2_XXS\n8 threads", measured.get("ggml_iq2_xxs_ram_cold_8t")),
+           ("Apex AVX2\n8 threads", measured.get("apex_avx2_ram_cold_8t") or measured.get("mipmoe_avx2_ram_cold_8t")),
+           ("Apex AVX2\n12 threads", measured.get("apex_avx2_ram_cold_12t") or measured.get("mipmoe_avx2_ram_cold_12t"))]
 
     fig, (left, right) = plt.subplots(1, 2, figsize=(11, 5.4), gridspec_kw={"width_ratios": [2, 3]})
     for ax, items, peak, peak_label, color, title in (
-        (left, gpu, bus, "GDDR6 read peak", BLUE, "GPU: DRAM-resident expert GEMV, RTX 3050 6 GB"),
+        (left, gpu, bus, "GDDR6 read peak", BLUE, "GPU: VRAM-resident expert GEMV, RTX 3050 6 GB"),
         (right, cpu, ram_bw, "host RAM tier", AMBER, "CPU: RAM-cold expert GEMV, i5-12450HX"),
     ):
         present = [(label, v) for label, v in items if v is not None]

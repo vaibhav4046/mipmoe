@@ -12,7 +12,7 @@ import psutil
 
 URL = "http://127.0.0.1:8085"
 OUT = Path("benchmarks/results/live_1m_verified.json")
-MODEL = "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+MODEL = "D:\\project\\apex\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
 
 
 def vram():

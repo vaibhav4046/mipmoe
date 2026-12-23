@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from mipmoe import cli
+from apex_harness import cli
 
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch) -> Path:
-    monkeypatch.setenv("MIPMOE_HOME", str(tmp_path))
+    monkeypatch.setenv("APEX_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -21,7 +21,7 @@ def test_connect_dry_run_writes_nothing(home: Path, capsys) -> None:
     assert cli.main(["connect", "claude", "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert "dry run, nothing written" in out
-    assert "mipmoe" in out
+    assert "apex" in out
     assert list(home.rglob("*")) == []
 
 
@@ -32,7 +32,7 @@ def test_connect_then_restore_is_byte_identical(home: Path, capsys) -> None:
 
     assert cli.main(["connect", "claude"]) == 0
     assert "backup path:" in capsys.readouterr().out
-    assert json.loads(config.read_text(encoding="utf-8"))["mcpServers"]["mipmoe"]["args"] == ["mcp-server"]
+    assert json.loads(config.read_text(encoding="utf-8"))["mcpServers"]["apex"]["args"] == ["mcp-server"]
 
     assert cli.main(["restore", "claude"]) == 0
     assert "byte-for-byte verified" in capsys.readouterr().out
@@ -50,7 +50,7 @@ def test_unknown_app_is_rejected_by_the_parser(home: Path) -> None:
 
 
 def test_discover_does_not_scan_without_consent(home: Path, monkeypatch, capsys) -> None:
-    from mipmoe import discovery
+    from apex_harness import discovery
 
     monkeypatch.setattr(discovery, "discover", lambda *a, **k: pytest.fail("scanned without consent"))
     assert cli.main(["discover"]) == 0
@@ -76,7 +76,15 @@ def test_pull_over_ten_gib_needs_the_flag_and_never_downloads(monkeypatch, capsy
 def test_pull_fetches_every_shard_of_a_split_gguf(monkeypatch, tmp_path: Path, capsys) -> None:
     fetched: list[str] = []
     fake = types.ModuleType("huggingface_hub")
-    fake.hf_hub_download = lambda repo_id, filename, local_dir: fetched.append(filename) or filename
+
+    def download(repo_id: str, filename: str, local_dir: str) -> str:
+        fetched.append(filename)
+        path = Path(local_dir) / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        return str(path)
+
+    fake.hf_hub_download = download
     monkeypatch.setitem(sys.modules, "huggingface_hub", fake)
 
     rc = cli.main(["pull", "qwen4-35b-a3b", "--variant", "IQ1_M", "--allow-large", "--dir", str(tmp_path)])

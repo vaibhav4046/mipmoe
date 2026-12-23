@@ -47,7 +47,7 @@ def tool_lines(event: dict) -> list[tuple[str, str]]:
 
 
 def session_lines(task: dict) -> list[tuple[str, str]]:
-    lines = wrap(f'$ mipmoe agent -p "{task_prompt(task["task"])}"', INK) + [("", INK)]
+    lines = wrap(f'$ apex agent -p "{task_prompt(task["task"])}"', INK) + [("", INK)]
     for event in task["events"]:
         if event["type"] == "tool_result":
             lines += tool_lines(event)

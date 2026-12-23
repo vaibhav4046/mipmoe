@@ -362,7 +362,7 @@ index 5069c81..8e95d7d 100644
              # instruction set detection for MSVC only
              if (GGML_NATIVE)
 diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
-index dc1a349..020801e 100644
+index dc1a349..4a0b9f7 100644
 --- a/ggml/src/ggml-cpu/ggml-cpu.c
 +++ b/ggml/src/ggml-cpu/ggml-cpu.c
 @@ -15,6 +15,7 @@
@@ -429,7 +429,21 @@ index dc1a349..020801e 100644
              continue;
          }
  
-@@ -1915,7 +1932,7 @@ static void ggml_compute_forward_mul_mat_id(
+@@ -1880,8 +1897,12 @@ static void ggml_compute_forward_mul_mat_id(
+         const int64_t nr1 = cne1;
+ 
+         int chunk_size = 16;
+-        if (nr0 == 1 || nr1 == 1) {
++        if (nr0 == 1) {
+             chunk_size = 64;
++        } else if (nr1 == 1) {
++            // one column, the decode case: enough chunks that the fast cores of a hybrid CPU take over work of the slow ones,
++            // a fixed share per thread makes every expert wait for the slowest core
++            chunk_size = MAX(16, MIN(64, (int) (nr0 / (nth * 4)) & ~15));
+         }
+ 
+         // disable for NUMA
+@@ -1915,7 +1936,7 @@ static void ggml_compute_forward_mul_mat_id(
              ggml_compute_forward_mul_mat_id_one_chunk(
                  dst, src0, src1, ids, cur_a,
                  ir0_start, ir0_end, ir1_start, ir1_end,

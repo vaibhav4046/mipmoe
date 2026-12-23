@@ -44,7 +44,7 @@ void fill_arena(tier_arena & kv) {
 
 int main() {
     tier_arena kv;
-    CHECK(kv.open_file(placement_tier::nvme, (uint64_t) kNLayers*kNCtx*kRowBytes, ".mipmoe_work\\kv_slab_test.sparse"));
+    CHECK(kv.open_file(placement_tier::nvme, (uint64_t) kNLayers*kNCtx*kRowBytes, ".apex_work\\kv_slab_test.sparse"));
     fill_arena(kv);
 
     kv_slab slab(kv, kNCtx, kRowBytes, kBlockPositions, kSlabBytes);

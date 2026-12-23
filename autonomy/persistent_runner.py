@@ -23,8 +23,8 @@ if __package__ in (None, ""):  # running as `python autonomy/persistent_runner.p
 from autonomy.task_ledger import TaskLedger
 
 ROLES = ("Architect", "Implementer", "Verifier", "DesignCritic", "Fixer")
-API_URL = os.environ.get("MIPMOE_API_URL", "http://127.0.0.1:8080/v1/chat/completions")
-MODEL_ID = os.environ.get("MIPMOE_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
+API_URL = os.environ.get("APEX_API_URL", "http://127.0.0.1:8080/v1/chat/completions")
+MODEL_ID = os.environ.get("APEX_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
 
 StepFn = Callable[[int, str, dict[str, Any]], dict[str, Any]]
 
@@ -45,7 +45,7 @@ def model_step(iteration: int, role: str, ledger: dict[str, Any]) -> dict[str, A
         json={
             "model": MODEL_ID,
             "messages": [
-                {"role": "system", "content": f"You are the {role} in a serialized MipMoE autonomy loop."},
+                {"role": "system", "content": f"You are the {role} in a serialized Apex autonomy loop."},
                 {"role": "user", "content": json.dumps(compact)},
             ],
             "temperature": 0.4,
@@ -105,7 +105,7 @@ def run_loop(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Serialized persistent MipMoE autonomy runner")
+    parser = argparse.ArgumentParser(description="Serialized persistent Apex autonomy runner")
     parser.add_argument("--goal", required=True)
     parser.add_argument("--workspace", default="autonomy_runs")
     parser.add_argument("--max-hours", type=float, default=24.0)

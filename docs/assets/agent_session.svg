@@ -2,7 +2,7 @@
 <rect width="920" height="662" rx="8" fill="#17181c"/>
 <text x="28" y="30" fill="#8b8f98" font-size="13">Qwen4-35B-A3B, unpruned, on an RTX 3050 6 GB laptop. Whole task: 42 s.</text>
 <path d="M0 44H920" stroke="#2b2d34"/>
-<text x="28" y="72" fill="#e8e6e3" xml:space="preserve">$ mipmoe agent -p &quot;A test in this project fails. Find the bug, fix the source (not the test), and</text>
+<text x="28" y="72" fill="#e8e6e3" xml:space="preserve">$ apex agent -p &quot;A test in this project fails. Find the bug, fix the source (not the test), and</text>
 <text x="28" y="93" fill="#e8e6e3" xml:space="preserve">run the tests to confirm.&quot;</text>
 <text x="28" y="135" fill="#e0a458" xml:space="preserve">bash  dir /b</text>
 <text x="28" y="156" fill="#e0a458" xml:space="preserve">glob  **/*</text>

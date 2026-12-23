@@ -335,7 +335,7 @@ def main() -> None:
         return
 
     if args.dry_run:
-        print("=== MipMoE MoE-cache sweep (DRY RUN — nothing started) ===")
+        print("=== Apex MoE-cache sweep (DRY RUN — nothing started) ===")
         for cache, share in combos:
             point = argparse.Namespace(**vars(args))
             point.moe_cache_mib = cache

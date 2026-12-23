@@ -105,7 +105,7 @@ def test_think_infer_backend_config_and_parser():
 
     cfg = json.loads((ROOT / "configs" / "think_infer_backend.json").read_text(encoding="utf-8"))
     assert cfg["openai_base_url"] == "http://127.0.0.1:18096/v1"
-    assert cfg["mipmoe_gateway_url"] == "http://127.0.0.1:8080/v1"
+    assert cfg["apex_gateway_url"] == "http://127.0.0.1:8080/v1"
     assert cfg["build_arch"] == "sm_86"
 
     import subprocess
@@ -127,3 +127,19 @@ def test_gguf_iq2_block_sizes_and_roundtrip():
     raw = rng.integers(0, 256, 66 * 4, dtype=np.uint8).tobytes()
     out = gd.dequant_iq2_xxs(raw, 256 * 4)
     assert out.shape == (1024,) and bool(np.isfinite(out).all())
+
+
+def test_dequant_keeps_the_gguf_axis_order():
+    # GGUF writes ne0 fastest: the first ne0 values are row (0, 0), and each expert (ne2) is one contiguous block
+    flat = np.arange(24, dtype="<f4")
+    out = gd.dequant_tensor(flat.tobytes(), gd.GGUF_TYPE_F32, [4, 3, 2])
+    assert out.shape == (4, 3, 2)
+    assert out[:, 0, 0].tolist() == [0, 1, 2, 3]
+    assert sorted(out[:, :, 1].ravel().tolist()) == list(range(12, 24))
+
+
+def test_iq2_xxs_reads_all_four_grid_indices_from_the_first_word():
+    # one block: scale 1.0, group 0 uses grid entries 1, 2, 3, 4; no signs, block scale (0.5 + 0) * 0.25
+    raw = np.float16(1.0).tobytes() + bytes([1, 2, 3, 4, 0, 0, 0, 0]) + bytes(56)
+    out = gd.dequant_iq2_xxs(raw, 256)[:32].reshape(4, 8)
+    assert np.array_equal(out, gd._GRID_XXS[[1, 2, 3, 4]].astype(np.float32) * 0.125)

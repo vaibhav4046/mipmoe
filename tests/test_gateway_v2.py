@@ -1,6 +1,6 @@
 """Gateway tests: new endpoints, self-proxy refusal, hold-and-retry, middleware wiring.
 
-The server under test is mipmoe.server.app. The upstream is FakeUpstream below,
+The server under test is apex_harness.server.app. The upstream is FakeUpstream below,
 a scripted stand-in for a llama-server-compatible backend (chat completions,
 /props, /apply-template, /tokenize, /v1/models). No model, GPU or llama-server
 is involved.
@@ -27,8 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import mipmoe.proxy_middleware as mw  # noqa: E402
-import mipmoe.server.app as api  # noqa: E402
+import apex_harness.proxy_middleware as mw  # noqa: E402
+import apex_harness.server.app as api  # noqa: E402
 
 REGISTRY = json.loads((ROOT / "registry" / "models.json").read_text(encoding="utf-8"))
 LOADING = {"error": {"code": 503, "message": "Loading model", "type": "unavailable_error"}}
@@ -185,7 +185,7 @@ def upstream(upstream_url: str, monkeypatch: pytest.MonkeyPatch) -> FakeUpstream
 
 @pytest.fixture(autouse=True)
 def clean_state(monkeypatch: pytest.MonkeyPatch):
-    for name in ("MIPMOE_MIDDLEWARE", "MIPMOE_BACKEND_HOLD_S", "MIPMOE_BACKEND_SLOTS", "MIPMOE_TOOL_SCHEMA_STRICT"):
+    for name in ("APEX_MIDDLEWARE", "APEX_BACKEND_HOLD_S", "APEX_BACKEND_SLOTS", "APEX_TOOL_SCHEMA_STRICT"):
         monkeypatch.delenv(name, raising=False)
     mw.COUNTERS.reset()
 
@@ -282,7 +282,7 @@ def test_upstream_equal_to_own_listener_is_refused(monkeypatch: pytest.MonkeyPat
     response = client(base_url="http://127.0.0.1:8088").post(path, json=body)
     assert response.status_code == 503
     error = response.json()["error"]
-    assert error["type"] == "mipmoe_backend_self_referential"
+    assert error["type"] == "apex_backend_self_referential"
     assert "own listener" in error["message"]
     assert "127.0.0.1:8080" in error["message"]
 
@@ -290,7 +290,7 @@ def test_upstream_equal_to_own_listener_is_refused(monkeypatch: pytest.MonkeyPat
 def test_loopback_aliases_count_as_the_same_listener(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(api, "BACKEND_URL", "http://localhost:8088")
     response = client(base_url="http://127.0.0.1:8088").post("/v1/chat/completions", json=openai_body())
-    assert response.json()["error"]["type"] == "mipmoe_backend_self_referential"
+    assert response.json()["error"]["type"] == "apex_backend_self_referential"
 
 
 def test_request_that_already_passed_through_this_gateway_is_refused(upstream: FakeUpstream):
@@ -300,7 +300,7 @@ def test_request_that_already_passed_through_this_gateway_is_refused(upstream: F
     assert response.status_code == 503
     body = response.json()
     assert body["type"] == "error"
-    assert body["error"]["type"] == "mipmoe_backend_self_referential"
+    assert body["error"]["type"] == "apex_backend_self_referential"
     assert "proxy loop" in body["error"]["message"]
     assert upstream.requests == []
 
@@ -328,7 +328,7 @@ def test_real_self_proxy_returns_503_instead_of_looping(monkeypatch: pytest.Monk
         with urllib.request.urlopen(f"{url}/ui/api/telemetry", timeout=20) as telemetry:
             backend = json.loads(telemetry.read())["backend"]
     assert caught.value.code == 503
-    assert json.loads(caught.value.read())["error"]["type"] == "mipmoe_backend_self_referential"
+    assert json.loads(caught.value.read())["error"]["type"] == "apex_backend_self_referential"
     assert elapsed < 5
     assert backend["reachable"] is False
     assert "self-referential" in backend["detail"]
@@ -397,7 +397,7 @@ def test_responses_non_stream_text(upstream: FakeUpstream):
     assert body["output"][0]["content"] == [{"type": "output_text", "text": "hello", "annotations": []}]
     assert body["usage"]["input_tokens"] == 11
     assert body["usage"]["output_tokens"] == 7
-    assert response.headers["x-mipmoe-backend-model"] == api.QWEN4_MODEL
+    assert response.headers["x-apex-backend-model"] == api.QWEN4_MODEL
     sent = upstream.chat_bodies()[0]
     assert sent["model"] == api.QWEN4_MODEL
     assert sent["messages"] == [{"role": "user", "content": "hi"}]
@@ -509,12 +509,12 @@ def test_responses_errors(upstream: FakeUpstream, monkeypatch: pytest.MonkeyPatc
     bad = client().post("/v1/responses", content=b"{not json", headers={"content-type": "application/json"})
     assert bad.status_code == 400
     dropped = client().post("/v1/responses", json={"model": "m", "input": "hi", "tools": [{"type": "web_search"}]})
-    assert dropped.headers["x-mipmoe-responses-dropped"] == "tool:web_search"
+    assert dropped.headers["x-apex-responses-dropped"] == "tool:web_search"
     monkeypatch.setattr(api, "BACKEND_URL", "http://127.0.0.1:1")
     for stream in (False, True):
         down = client().post("/v1/responses", json={"model": "m", "input": "hi", "stream": stream})
         assert down.status_code == 503
-        assert down.json()["error"]["type"] == "mipmoe_backend_unreachable"
+        assert down.json()["error"]["type"] == "apex_backend_unreachable"
 
 
 # ---------------------------------------------------------------------------
@@ -529,8 +529,8 @@ def test_count_tokens_is_exact_when_the_backend_tokenizes(upstream: FakeUpstream
     assert response.status_code == 200
     expected = len(render_prompt(api.anthropic_to_openai(body)).split())
     assert response.json() == {"input_tokens": expected}
-    assert response.headers["x-mipmoe-token-count"] == "exact"
-    assert response.headers["x-mipmoe-token-count-method"] == "apply-template+tokenize"
+    assert response.headers["x-apex-token-count"] == "exact"
+    assert response.headers["x-apex-token-count-method"] == "apply-template+tokenize"
     paths = [path for path, _ in upstream.requests]
     assert paths == ["/apply-template", "/tokenize"]
     assert upstream.requests[1][1]["add_special"] is True
@@ -539,8 +539,8 @@ def test_count_tokens_is_exact_when_the_backend_tokenizes(upstream: FakeUpstream
 def test_count_tokens_is_marked_estimated_without_a_backend(no_backend):
     response = client().post("/v1/messages/count_tokens", json=anthropic_body())
     assert response.status_code == 200
-    assert response.headers["x-mipmoe-token-count"] == "estimated"
-    assert response.headers["x-mipmoe-token-count-method"] == "bytes-per-token-heuristic"
+    assert response.headers["x-apex-token-count"] == "estimated"
+    assert response.headers["x-apex-token-count-method"] == "bytes-per-token-heuristic"
     text = "You are helpful.\nWeather in Paris?"
     assert response.json() == {"input_tokens": len(text) // 4}
 
@@ -548,8 +548,8 @@ def test_count_tokens_is_marked_estimated_without_a_backend(no_backend):
 def test_count_tokens_without_template_rendering_is_not_called_exact(upstream: FakeUpstream):
     upstream.has_template = False
     response = client().post("/v1/messages/count_tokens", json=anthropic_body())
-    assert response.headers["x-mipmoe-token-count"] == "estimated"
-    assert response.headers["x-mipmoe-token-count-method"] == "tokenize-without-chat-template"
+    assert response.headers["x-apex-token-count"] == "estimated"
+    assert response.headers["x-apex-token-count-method"] == "tokenize-without-chat-template"
     assert response.json() == {"input_tokens": len("You are helpful.\nWeather in Paris?".split())}
 
 
@@ -628,12 +628,17 @@ def test_thinking_blocks_in_history_are_accepted(upstream: FakeUpstream, monkeyp
 
     assert client().post("/v1/messages", json=history_with_thinking()).status_code == 200
     stabilised = upstream.chat_bodies()[0]["messages"][2]
-    assert "reasoning_content" not in stabilised  # history keeps one shape every turn
+    assert stabilised["reasoning_content"] == "Need the tool."  # the tool loop still runs, so the model keeps its reason
     assert stabilised["content"] == "Checking."
 
-    monkeypatch.setenv("MIPMOE_MIDDLEWARE", "0")
+    later = history_with_thinking()
+    later["messages"] = [*later["messages"], {"role": "assistant", "content": "Sunny."}, {"role": "user", "content": "And tomorrow?"}]
+    assert client().post("/v1/messages", json=later).status_code == 200
+    assert "reasoning_content" not in upstream.chat_bodies()[1]["messages"][2]  # finished turns keep one shape
+
+    monkeypatch.setenv("APEX_MIDDLEWARE", "0")
     assert client().post("/v1/messages", json=history_with_thinking()).status_code == 200
-    assert upstream.chat_bodies()[1]["messages"][2]["reasoning_content"] == "Need the tool."
+    assert upstream.chat_bodies()[2]["messages"][2]["reasoning_content"] == "Need the tool."
 
 
 # ---------------------------------------------------------------------------
@@ -658,7 +663,7 @@ def test_cache_control_maps_to_cache_prompt_and_a_stable_slot(upstream: FakeUpst
     assert 0 <= sent_1["id_slot"] < 4
     assert sent_2["id_slot"] == sent_1["id_slot"]
     assert "cache_control" not in json.dumps(sent_1)
-    note = first.headers["x-mipmoe-cache-control"]
+    note = first.headers["x-apex-cache-control"]
     assert "prefix caching" in note
     assert f"id_slot={sent_1['id_slot']} of 4" in note
 
@@ -668,7 +673,7 @@ def test_requests_without_cache_control_are_not_pinned(upstream: FakeUpstream):
     sent = upstream.chat_bodies()[0]
     assert "id_slot" not in sent
     assert "cache_prompt" not in sent
-    assert "no cache_control" in response.headers["x-mipmoe-cache-control"]
+    assert "no cache_control" in response.headers["x-apex-cache-control"]
 
 
 def test_unknown_slot_count_sends_cache_prompt_without_a_slot(upstream: FakeUpstream, monkeypatch: pytest.MonkeyPatch):
@@ -677,9 +682,9 @@ def test_unknown_slot_count_sends_cache_prompt_without_a_slot(upstream: FakeUpst
     sent = upstream.chat_bodies()[0]
     assert sent["cache_prompt"] is True
     assert "id_slot" not in sent
-    assert "no slot pinning" in response.headers["x-mipmoe-cache-control"]
+    assert "no slot pinning" in response.headers["x-apex-cache-control"]
 
-    monkeypatch.setenv("MIPMOE_BACKEND_SLOTS", "2")
+    monkeypatch.setenv("APEX_BACKEND_SLOTS", "2")
     client().post("/v1/messages", json=anthropic_body(cached=True))
     assert upstream.chat_bodies()[1]["id_slot"] in (0, 1)
 
@@ -759,13 +764,13 @@ def test_refused_connection_fails_fast_when_no_hold_window_is_set(no_backend):
 
 
 def test_hold_window_env_is_bounded(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("MIPMOE_BACKEND_HOLD_S", "2.5")
+    monkeypatch.setenv("APEX_BACKEND_HOLD_S", "2.5")
     assert api._hold_window() == 2.5
-    monkeypatch.setenv("MIPMOE_BACKEND_HOLD_S", "99999")
+    monkeypatch.setenv("APEX_BACKEND_HOLD_S", "99999")
     assert api._hold_window() == api.MAX_HOLD_S
-    monkeypatch.setenv("MIPMOE_BACKEND_HOLD_S", "-3")
+    monkeypatch.setenv("APEX_BACKEND_HOLD_S", "-3")
     assert api._hold_window() == 0.0
-    monkeypatch.delenv("MIPMOE_BACKEND_HOLD_S")
+    monkeypatch.delenv("APEX_BACKEND_HOLD_S")
     monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
     assert api._hold_window() == api.DEFAULT_HOLD_S
 
@@ -773,7 +778,7 @@ def test_hold_window_env_is_bounded(monkeypatch: pytest.MonkeyPatch):
 def test_request_is_held_while_the_backend_restarts(monkeypatch: pytest.MonkeyPatch):
     port = free_port()
     monkeypatch.setattr(api, "BACKEND_URL", f"http://127.0.0.1:{port}")
-    monkeypatch.setenv("MIPMOE_BACKEND_HOLD_S", "30")
+    monkeypatch.setenv("APEX_BACKEND_HOLD_S", "30")
     late = FakeUpstream()
     result: dict = {}
 
@@ -793,11 +798,11 @@ def test_request_is_held_while_the_backend_restarts(monkeypatch: pytest.MonkeyPa
 
 
 def test_hold_window_expires_into_a_503(no_backend, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("MIPMOE_BACKEND_HOLD_S", "1")
+    monkeypatch.setenv("APEX_BACKEND_HOLD_S", "1")
     monkeypatch.setattr(api, "HOLD_POLL_S", 0.05)
     response = client().post("/v1/chat/completions", json=openai_body())
     assert response.status_code == 503
-    assert response.json()["error"]["type"] == "mipmoe_backend_unreachable"
+    assert response.json()["error"]["type"] == "apex_backend_unreachable"
 
 
 def test_loading_model_503_is_retried_within_the_window(upstream: FakeUpstream, monkeypatch: pytest.MonkeyPatch):
@@ -807,7 +812,7 @@ def test_loading_model_503_is_retried_within_the_window(upstream: FakeUpstream, 
     assert passthrough.status_code == 503  # no window: the backend's answer is passed on
     assert passthrough.json() == LOADING
 
-    monkeypatch.setenv("MIPMOE_BACKEND_HOLD_S", "10")
+    monkeypatch.setenv("APEX_BACKEND_HOLD_S", "10")
     upstream.loading_answers = 2
     for stream in (False, True):
         upstream.loading_answers = 2
@@ -880,7 +885,7 @@ def test_unusable_tool_call_is_an_error_in_each_protocol(upstream: FakeUpstream,
     upstream.reply = completion({"content": None, "tool_calls": [tool_call(name, arguments)]}, finish="tool_calls")
     openai = client().post("/v1/chat/completions", json=openai_body(tools=[WEATHER_OPENAI]))
     assert openai.status_code == 502
-    assert openai.json()["error"]["type"] == "mipmoe_invalid_tool_call"
+    assert openai.json()["error"]["type"] == "apex_invalid_tool_call"
     assert expected in openai.json()["error"]["message"]
 
     anthropic = client().post("/v1/messages", json=anthropic_body(tools=[WEATHER_ANTHROPIC]))
@@ -900,7 +905,7 @@ def test_schema_invalid_call_passes_by_default_and_fails_when_strict(upstream: F
     assert lenient.status_code == 200
     assert lenient.json()["content"][0]["input"] == {"town": "Paris"}
     assert metrics()["tool_calls"]["schema_invalid"] == 1
-    monkeypatch.setenv("MIPMOE_TOOL_SCHEMA_STRICT", "1")
+    monkeypatch.setenv("APEX_TOOL_SCHEMA_STRICT", "1")
     strict = client().post("/v1/messages", json=anthropic_body(tools=[WEATHER_ANTHROPIC]))
     assert strict.status_code == 502
     assert "missing required key 'city'" in strict.json()["error"]["message"]
@@ -953,7 +958,7 @@ def test_chat_stream_reports_an_unusable_tool_call_as_an_error_event(upstream: F
     lines = data_lines(client().post("/v1/chat/completions", json=openai_body(stream=True, tools=[WEATHER_OPENAI])).text)
     assert lines[-1] == "[DONE]"
     error = json.loads(lines[-2])["error"]
-    assert error["type"] == "mipmoe_invalid_tool_call"
+    assert error["type"] == "apex_invalid_tool_call"
     assert all("tool_calls" not in line for line in lines[:-2])
 
 
@@ -993,7 +998,7 @@ def test_anthropic_stream_errors_instead_of_stopping_normally(upstream: FakeUpst
 
 
 def test_middleware_off_is_a_plain_proxy(upstream: FakeUpstream, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("MIPMOE_MIDDLEWARE", "0")
+    monkeypatch.setenv("APEX_MIDDLEWARE", "0")
     garbage = tool_call("launch_rocket", "{'city': ")
     upstream.reply = completion({"content": None, "tool_calls": [garbage]}, finish="tool_calls")
     tools = [WEATHER_OPENAI, TIME_OPENAI]
@@ -1099,7 +1104,7 @@ def test_chat_stream_cut_mid_tool_call_never_emits_the_call(upstream: FakeUpstre
     upstream.chunks = CUT_CALL
     text = client().post("/v1/chat/completions", json=openai_body(stream=True, tools=[WEATHER_OPENAI])).text
     lines = data_lines(text)
-    assert "mipmoe_backend_stream_incomplete" in lines[-1]
+    assert "apex_backend_stream_incomplete" in lines[-1]
     assert "tool_calls" not in text
     assert "data: [DONE]" not in text
 

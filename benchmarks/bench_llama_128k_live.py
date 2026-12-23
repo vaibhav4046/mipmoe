@@ -11,7 +11,7 @@ import httpx
 import psutil
 
 URL = "http://127.0.0.1:8083"
-MODEL = "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+MODEL = "D:\\project\\apex\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
 OUT = Path("benchmarks/results/llama_128k_live.json")
 
 

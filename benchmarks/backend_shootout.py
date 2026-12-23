@@ -21,11 +21,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from profile_root_cause import MODEL, nvidia, gpu_processes, shared_gpu_mib  # noqa: E402
 
-from mipmoe.backends import detect_backends  # noqa: E402
+from apex_harness.backends import detect_backends  # noqa: E402
 
-ROOT = Path(r"D:\project\mipmoe")
+ROOT = Path(r"D:\project\apex")
 OUT = ROOT / "benchmarks/results/backend_shootout.json"
-LOG_DIR = Path(os.environ.get("MIPMOE_WORK_DIR", ".mipmoe_work"))
+LOG_DIR = Path(os.environ.get("APEX_WORK_DIR", ".apex_work"))
 PORT = 8088
 CTXS = [65536, 131072, 1048576]
 NEEDLE = "PLATINUM-8842"

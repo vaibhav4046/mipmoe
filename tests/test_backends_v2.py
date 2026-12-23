@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from mipmoe.backends import (
+from apex_harness.backends import (
     BetelgeuseBackend,
     Capabilities,
     DeimosBackend,
@@ -27,7 +27,7 @@ from mipmoe.backends import (
     detect_backends,
     select,
 )
-from mipmoe.backends.base import Backend, find_binary
+from apex_harness.backends.base import Backend, find_binary
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "Qwen4-35B-A3B-UD-IQ2_XXS.gguf"
@@ -107,10 +107,10 @@ def test_find_binary_prefers_the_env_override_then_candidates(monkeypatch, tmp_p
     override, candidate = tmp_path / "o.exe", tmp_path / "c.exe"
     override.write_text("")
     candidate.write_text("")
-    monkeypatch.setenv("MIPMOE_TEST_BIN", str(override))
-    assert find_binary([str(candidate)], [], env_var="MIPMOE_TEST_BIN") == str(override)
-    monkeypatch.setenv("MIPMOE_TEST_BIN", str(tmp_path / "missing.exe"))
-    assert find_binary([str(candidate)], [], env_var="MIPMOE_TEST_BIN") == str(candidate)
+    monkeypatch.setenv("APEX_TEST_BIN", str(override))
+    assert find_binary([str(candidate)], [], env_var="APEX_TEST_BIN") == str(override)
+    monkeypatch.setenv("APEX_TEST_BIN", str(tmp_path / "missing.exe"))
+    assert find_binary([str(candidate)], [], env_var="APEX_TEST_BIN") == str(candidate)
     assert find_binary([], ["no-such-engine-binary-xyz"]) is None
 
 
@@ -174,7 +174,7 @@ def test_polystrata_http_command_wraps_its_own_server_with_a_run_config(monkeypa
     assert set(flags(cmd[2:])) <= POLY_SERVER_FLAGS
     assert cmd.env == {"STRATA_RAM_KEEP_GIB": "4"} and cmd.notes == ()
 
-    monkeypatch.setenv("MIPMOE_POLYSTRATA_CONFIG", str(config))       # found through the env var
+    monkeypatch.setenv("APEX_POLYSTRATA_CONFIG", str(config))       # found through the env var
     assert backend.http_ready() is True
     other_ctx = backend.serve_command(MODEL, 4096, 8091)
     assert "--parallel" not in other_ctx
@@ -221,7 +221,7 @@ def test_mantissa_needs_its_pack_config_and_only_changes_confirmed_args(monkeypa
 
 
 def test_strata_launch_applies_the_low_ram_profile_in_the_clis_own_spelling(monkeypatch):
-    monkeypatch.delenv("MIPMOE_STRATA_CONFIG", raising=False)
+    monkeypatch.delenv("APEX_STRATA_CONFIG", raising=False)
     backend = ready(monkeypatch, StrataBackend())
     cmd = backend.launch_command(MODEL, 65536, 8094, slots=2)
     assert cmd == ["mock-engine.exe", "launch", "--model-path", MODEL, "--context", "65536",
@@ -246,7 +246,7 @@ def test_strata_with_a_run_config_is_the_foreground_server(monkeypatch):
     assert cmd == ["mock-engine.exe", "serve", "--profile", "run.json", "--host", "127.0.0.1",
                    "--port", "8094", "--parallel", "3"]
     assert set(flags(cmd)) <= STRATA_SERVE_FLAGS and "are not passed" in cmd.notes[0]
-    monkeypatch.setenv("MIPMOE_STRATA_CONFIG", "from-env.json")
+    monkeypatch.setenv("APEX_STRATA_CONFIG", "from-env.json")
     assert backend.launch_command(MODEL, 4096, 8094)[1:4] == ["serve", "--profile", "from-env.json"]
 
 
@@ -301,10 +301,10 @@ def test_deimos_and_vllm_are_detection_and_an_honest_hint(monkeypatch, cls, pack
 def test_deimos_and_vllm_detect_through_path(monkeypatch, tmp_path):
     exe = tmp_path / "vllm.exe"
     exe.write_text("")
-    monkeypatch.setattr("mipmoe.backends.base.shutil.which",
+    monkeypatch.setattr("apex_harness.backends.base.shutil.which",
                         lambda name: str(exe) if name == "vllm" else None)
-    monkeypatch.delenv("MIPMOE_VLLM_BIN", raising=False)
-    monkeypatch.delenv("MIPMOE_DEIMOS_BIN", raising=False)
+    monkeypatch.delenv("APEX_VLLM_BIN", raising=False)
+    monkeypatch.delenv("APEX_DEIMOS_BIN", raising=False)
     assert VllmBackend().detect() == str(exe)
     assert DeimosBackend().detect() is None
 
@@ -444,8 +444,8 @@ def test_every_emitted_flag_is_in_the_installed_binarys_own_help(cls, help_args,
     assert missing == [], f"{backend.name} --help does not list {missing}"
 
 
-OWNED = [ROOT / "mipmoe" / "backends", ROOT / "mipmoe" / "daemon", ROOT / "mipmoe" / "swarm",
-         ROOT / "mipmoe" / "watchdog.py"]
+OWNED = [ROOT / "apex_harness" / "backends", ROOT / "apex_harness" / "daemon", ROOT / "apex_harness" / "swarm",
+         ROOT / "apex_harness" / "watchdog.py"]
 
 
 def test_no_personal_absolute_paths_in_these_packages():

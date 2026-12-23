@@ -1,6 +1,6 @@
 param([string]$SpecType = 'ngram-simple', [string]$OutTag = 'ngram')
 $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
-$model = 'D:\project\mipmoe\tools\models\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf'
+$model = 'D:\project\apex\tools\models\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf'
 Get-Process llama-server -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 4
 $args = @(
@@ -15,6 +15,6 @@ $args = @(
   '--spec-type', $SpecType
 )
 $p = Start-Process -FilePath 'llama-server' -ArgumentList $args -PassThru -WindowStyle Hidden `
-  -RedirectStandardOutput "D:\project\mipmoe\benchmarks\results\llama_128k_${OutTag}_stdout.log" `
-  -RedirectStandardError  "D:\project\mipmoe\benchmarks\results\llama_128k_${OutTag}_stderr.log"
+  -RedirectStandardOutput "D:\project\apex\benchmarks\results\llama_128k_${OutTag}_stdout.log" `
+  -RedirectStandardError  "D:\project\apex\benchmarks\results\llama_128k_${OutTag}_stderr.log"
 Write-Output "llama-server 128k spec=$SpecType pid $($p.Id)"

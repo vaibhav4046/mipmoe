@@ -27,11 +27,11 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))  # this file also runs as a standalone script
-API_URL = os.environ.get("MIPMOE_API_URL", "http://127.0.0.1:8080/v1/chat/completions")
-MODEL_ID = os.environ.get("MIPMOE_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
-MAX_RETRIES = int(os.environ.get("MIPMOE_EVAL_RETRIES", "4"))
+API_URL = os.environ.get("APEX_API_URL", "http://127.0.0.1:8080/v1/chat/completions")
+MODEL_ID = os.environ.get("APEX_ACTIVE_MODEL", "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS")
+MAX_RETRIES = int(os.environ.get("APEX_EVAL_RETRIES", "4"))
 OUT_DIR = ROOT / "eval_outputs"
-SKILL_PATH = ROOT / "skills" / "mipmoe-self-heal-eval" / "SKILL.md"
+SKILL_PATH = ROOT / "skills" / "apex-self-heal-eval" / "SKILL.md"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 TASKS = [
@@ -390,7 +390,7 @@ def detect_backend_mode() -> str:
 
 
 def run_suite() -> dict:
-    port = int(os.environ.get("MIPMOE_EVAL_SERVE_PORT", "9105"))
+    port = int(os.environ.get("APEX_EVAL_SERVE_PORT", "9105"))
     httpd = serve_dir(OUT_DIR, port)
     backend_mode = detect_backend_mode()
     report: dict = {

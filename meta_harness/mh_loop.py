@@ -1,4 +1,4 @@
-"""Outer Meta-Harness loop for MipMoE (arXiv:2603.28052 applied to this repo).
+"""Outer Meta-Harness loop for Apex (arXiv:2603.28052 applied to this repo).
 
 One round:
   1. read every prior raw trace with plain file reads (no summaries)
@@ -474,7 +474,7 @@ def run(
         mock = MockBackend().start()
         backend_url = mock.url
     if backend_url is None:
-        backend_url = os.environ.get("MIPMOE_BACKEND_URL", DEFAULT_BACKEND_URL)
+        backend_url = os.environ.get("APEX_BACKEND_URL", DEFAULT_BACKEND_URL)
     backend_url = backend_url.rstrip("/")
 
     round_log: list[dict] = []
@@ -944,7 +944,7 @@ def run_branches(
     if dry_run and backend_url is None:
         mock = MockBackend().start()
         backend_url = mock.url
-    backend_url = (backend_url or os.environ.get("MIPMOE_BACKEND_URL", DEFAULT_BACKEND_URL)).rstrip("/")
+    backend_url = (backend_url or os.environ.get("APEX_BACKEND_URL", DEFAULT_BACKEND_URL)).rstrip("/")
     state = {"best": {}}
     flat = dict.fromkeys(branches, 0)
     active = list(branches)
@@ -990,7 +990,7 @@ def run_branches(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Meta-Harness outer loop for MipMoE.")
+    parser = argparse.ArgumentParser(description="Meta-Harness outer loop for Apex.")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--k", type=int, default=K, help="candidates proposed per round")
     parser.add_argument("--flat-stop", type=int, default=FLAT_STOP)

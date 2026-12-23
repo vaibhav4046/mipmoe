@@ -94,10 +94,10 @@ def main() -> None:
     prefix = load(RESULTS / "persistent_prefix_latest.json")
 
     ceilings = roofline.get("decode_ceiling_tok_s_cpu_ram", {})
-    labels = ["2-bit", "MipMoE dyn", "4-bit", "FP8"]
+    labels = ["2-bit", "Apex dyn", "4-bit", "FP8"]
     values = [
         float(ceilings.get("2bit_lod0", 0)),
-        float(ceilings.get("mipmoe_dynamic", 0)),
+        float(ceilings.get("apex_dynamic", 0)),
         float(ceilings.get("4bit_uniform", 0)),
         float(ceilings.get("fp8_parity", 0)),
     ]
@@ -201,7 +201,7 @@ def main() -> None:
     )
 
     doc = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>MipMoE Pareto report</title>
+<html lang="en"><head><meta charset="utf-8"><title>Apex Pareto report</title>
 <style>
 * {{ box-sizing: border-box; }}
 body {{ margin:0; padding:24px; background:#0b0d12; color:#e7ecf5;
@@ -212,7 +212,7 @@ th,td {{ border:1px solid #252b38; padding:7px 10px; text-align:left; font-size:
 th {{ background:#151922; }} code {{ color:#5ee6a8; }}
 .note {{ border-left:3px solid #ffb454; padding:8px 14px; background:#1d1710; color:#ffd9a0; }}
 </style></head><body>
-<h1>MipMoE — measured Pareto summary</h1>
+<h1>Apex — measured Pareto summary</h1>
 <p>Generated {esc(datetime.datetime.now().isoformat(timespec='seconds'))} from local JSON files.
 Every number below comes from a command run on this host; nothing is copied from a paper.</p>
 <p class="note">The &gt;1000 tok/s in the eval report is the deterministic mock fixture, not model speed.

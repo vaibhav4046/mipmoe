@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-import mipmoe.vault as vault_pkg
-from mipmoe.vault import HashingEmbedder, Vault, fact_id
-from mipmoe.vault import cli as vault_cli
-from mipmoe.vault import text as vtext
+import apex_harness.vault as vault_pkg
+from apex_harness.vault import HashingEmbedder, Vault, fact_id
+from apex_harness.vault import cli as vault_cli
+from apex_harness.vault import text as vtext
 
 CV = """# Profile
 - Built a Python CLI for benchmarking sparse MoE inference on an RTX 3050.

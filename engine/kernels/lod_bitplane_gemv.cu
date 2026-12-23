@@ -1,9 +1,9 @@
-// MipMoE warp-cooperative fused bit-plane GEMV (CUDA sm_86 / sm_89 / sm_90).
+// Apex warp-cooperative fused bit-plane GEMV (CUDA sm_86 / sm_89 / sm_90).
 //
 // SOURCE-ALIGNED ONLY: this kernel matches the group_size=128 layout of the
 // Python repacker and the AVX2 CPU kernel, but no CUDA timing is claimed here.
 // On hosts without nvcc it is NOT compiled and remains pending local CUDA
-// Toolkit verification (see docs/VERIFICATION_REPORT.md).
+// Toolkit verification.
 //
 // Reads LOD-0 (2-bit) or fuses LOD-0 + LOD-1 (4-bit) in registers using 32-bit
 // coalesced loads (16 two-bit weights per word) and a __shfl_down_sync warp

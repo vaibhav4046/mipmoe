@@ -1,24 +1,24 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "provider": {
-    "mipmoe": {
+    "apex": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "MipMoE Local Runtime",
+      "name": "Apex Local Runtime",
       "options": {
         "baseURL": "http://127.0.0.1:8080/v1",
         "apiKey": "sk-local"
       },
       "models": {
         "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS": {
-          "name": "Qwen4-35B-A3B (MipMoE 2-bit)",
+          "name": "Qwen4-35B-A3B (Apex 2-bit)",
           "limit": { "context": 16384, "output": 4096 }
         },
         "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS": {
-          "name": "Qwen4-35B-A3B (MipMoE 3-bit)",
+          "name": "Qwen4-35B-A3B (Apex 3-bit)",
           "limit": { "context": 32768, "output": 8192 }
         },
         "unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS": {
-          "name": "Qwen4-35B-A3B (MipMoE 4-bit)",
+          "name": "Qwen4-35B-A3B (Apex 4-bit)",
           "limit": { "context": 32768, "output": 8192 }
         },
         "qwen4-1m": {
@@ -28,5 +28,5 @@
       }
     }
   },
-  "model": "mipmoe/unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS"
+  "model": "apex/unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS"
 }

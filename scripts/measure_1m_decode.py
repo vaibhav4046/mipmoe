@@ -7,7 +7,7 @@ import sys
 import httpx
 
 URL = "http://127.0.0.1:8085/v1/chat/completions"
-MODEL = "D:\\project\\mipmoe\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
+MODEL = "D:\\project\\apex\\tools\\models\\Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf"
 PROMPT = "Count from 1 to 40, one number per line, then stop."
 
 
