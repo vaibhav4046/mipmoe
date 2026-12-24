@@ -64,7 +64,9 @@ class Model:
             self.peak = max(self.peak, self.live)
             await asyncio.sleep(0.3)      # longer than it takes Git to make the next copy
             self.live -= 1
-            messages = payload["messages"]
+            # the file tools want a file read before it is replaced; the script below does not see that first read
+            sent = payload["messages"]
+            messages = [m for m in sent if m.get("tool_call_id") != "first" and not any(c["id"] == "first" for c in m.get("tool_calls") or [])]
             if self.worker:
                 message = self.worker(messages)
             elif messages[-1]["role"] == "tool":
@@ -72,6 +74,10 @@ class Model:
             else:
                 words = messages[-1]["content"].split("\n")[0].split(" ", 6)
                 message = call("write_file", path=words[1], content=words[6] + "\n")
+            wanted = (message.get("tool_calls") or [{}])[0].get("function", {})
+            if wanted.get("name") == "write_file" and not any(m.get("tool_call_id") == "first" for m in sent):
+                message = call("read_file", path=json.loads(wanted["arguments"])["path"])
+                message["tool_calls"][0]["id"] = "first"
             return {"choices": [{"message": message}], "usage": {"completion_tokens": 10}}
 
         return planner if role == "planner" else worker

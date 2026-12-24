@@ -88,7 +88,7 @@ def _scan(roots: list[Path]) -> dict[str, dict]:
 def _local_files(folder: Path) -> tuple[list[tuple[str, str]], int]:
     """([(path, text)], files left out). A link that leaves the folder is left out."""
     files, left, total, base = [], 0, 0, folder.resolve()
-    paths = sorted((p for p in folder.rglob("*") if p.is_file()), key=lambda p: (p.name != SKILL_FILE, p.as_posix()))
+    paths = sorted((p for p in folder.rglob("*") if p.is_file()), key=lambda p: (p != folder / SKILL_FILE, p.as_posix()))
     for path in paths[:1000]:
         rel = path.relative_to(folder).as_posix()
         is_text = rel.lower().endswith(sources.TEXT_SUFFIXES) or path.name.upper().startswith("LICENSE")

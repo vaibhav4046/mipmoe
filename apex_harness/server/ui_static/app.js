@@ -10,11 +10,13 @@ const gib = (value) => (value >= 100 ? Math.round(value) : Math.round(value * 10
 const button = (text, icon, run, kind) => {
   const node = el("button", { type: "button", class: kind || "" }, icon ? labelled(icon, text) : text);
   node.addEventListener("click", async () => {      // it shows that the work goes on, and cannot be pressed twice
+    if (node.dataset.busy) return;      // not `disabled`: that drops the keyboard focus to the top of the page
     const work = run(node);
     if (!(work instanceof Promise)) return;
+    node.dataset.busy = "1";
     node.setAttribute("aria-busy", "true");
-    node.disabled = true;
-    try { await work; } finally { node.removeAttribute("aria-busy"); node.disabled = false; }
+    node.setAttribute("aria-disabled", "true");
+    try { await work; } finally { delete node.dataset.busy; node.removeAttribute("aria-busy"); node.removeAttribute("aria-disabled"); }
   });
   return node;
 };
@@ -24,14 +26,15 @@ const SURE_MS = 400;
 const isSure = (node) => Boolean(node.dataset.sure) && Date.now() - Number(node.dataset.sure) > SURE_MS;
 
 function sure(label, icon, question, act) {
+  const reset = () => { if (node.dataset.sure) { delete node.dataset.sure; node.replaceChildren(labelled(icon, label)); } };
   const node = button(label, icon, () => {
-    if (isSure(node)) return act();
+    if (isSure(node)) { reset(); return act(); }
     if (node.dataset.sure) return undefined;
     node.dataset.sure = String(Date.now());
     node.replaceChildren(labelled(icon, question));
     return undefined;
   }, "danger");
-  node.addEventListener("blur", () => { if (node.dataset.sure) { delete node.dataset.sure; node.replaceChildren(labelled(icon, label)); } });
+  node.addEventListener("blur", reset);
   return node;
 }
 
@@ -81,6 +84,11 @@ function initSide() {
   byId("side-toggle").addEventListener("click", () => { set(false); byId("side-open").focus(); });
   byId("side-open").addEventListener("click", () => { set(true); byId("side-toggle").focus(); });
   set(window.innerWidth > 820 && !document.documentElement.classList.contains("side-was-closed"));
+  window.matchMedia("(max-width: 820px)").addEventListener("change", () => {      // or an open sidebar leaves a wide page dead
+    let was = null;
+    try { was = localStorage.getItem("apex.side"); } catch (_) { /* storage is off */ }
+    set(window.innerWidth > 820 && was !== "closed");
+  });
   document.addEventListener("keydown", (event) => {
     const stop = byId("chat-stop");
     const typing = /^(INPUT|TEXTAREA)$/.test(event.target.tagName) && event.target.id !== "chat-input";
@@ -327,17 +335,21 @@ function initSwarmButton() {
     byId("chat-input").placeholder = on ? "Describe a larger job. Several agents share it." : "Describe the work, or send a message while it runs";
     byId("chat-input").focus();
   });
+  let starting = false;      // Enter pressed twice must not start two swarms
   chat.addEventListener("apex:send", async (event) => {
     if (toggle.getAttribute("aria-pressed") !== "true") return;
     event.preventDefault();
+    if (starting) return;
+    starting = true;
     const { text, files } = event.detail;
     // the swarm runs the tests of the project by itself only when the person chose a mode that allows it
     const alone = ["auto", "yolo"].includes(byId("mode-pill").dataset.mode);
     const check = alone ? (await api("POST", "/ui/api/swarm/check", {})).data.check || "" : "";
     const { status: code, data } = await api("POST", "/ui/api/swarm/start", { goal: files.length ? text + "\n\nAttached files: " + files.join(", ") : text, check });
+    starting = false;
     status.textContent = code === 200 ? "" : data.error;
     if (code !== 200) return;
-    byId("chat-input").value = "";
+    if (byId("chat-input").value.trim() === text) byId("chat-input").value = "";
     chat.dispatchEvent(new CustomEvent("apex:sent"));
     toggle.click();
     look();
@@ -445,7 +457,7 @@ function initModels() {
   }));
   byId("kind").addEventListener("change", paint);
   initAddModel(paint);
-  api("GET", "/ui/api/machine").then(({ status, data }) => { if (status === 200) byId("machine").textContent = [machineText(data), ...data.problems].join(" "); });
+  api("GET", "/ui/api/machine").then(({ status, data }) => { byId("machine").textContent = status === 200 ? [machineText(data), ...data.problems].join(" ") : data.error; });
   paint();
 }
 
@@ -539,15 +551,15 @@ function initSchedule() {
   async function paint() {
     const { status: code, data } = await api("GET", "/ui/api/schedule");
     if (code !== 200) { status.textContent = data.error; return; }
-    byId("schedule").replaceChildren(...(data.tasks.length ? [] : [el("li", { class: "quiet", text: "No tasks yet." })]), ...data.tasks.map((task) => el("li", {},
+    repaint(byId("schedule"), ...(data.tasks.length ? [] : [el("li", { class: "quiet", text: "No tasks yet." })]), ...data.tasks.map((task) => el("li", {},
       el("div", {}, el("b", { text: task.title }), el("div", { class: "quiet", text: task.paused ? "Paused" : "Next: " + when(task.next) }), el("div", { text: task.prompt })),
       el("div", { class: "controls" }, button("Run now", "send", async () => { if (await post("run", { id: task.id })) status.textContent = "It starts when Apex is free. You find it under Code, and it waits there for your approval."; }), button(task.paused ? "Resume" : "Pause", task.paused ? "restore" : "stop", () => post(task.paused ? "resume" : "pause", { id: task.id })), sure("Delete", "trash", "Press again to delete", () => post("delete", { id: task.id }))))));
   }
   form.addEventListener("submit", async (event) => { event.preventDefault();
     const add = form.querySelector("[type=submit]");
-    if (add.disabled) return;
-    add.disabled = true;
-    setTimeout(() => { add.disabled = false; }, 1500);
+    if (add.dataset.busy) return;      // a double click must not make two tasks
+    add.dataset.busy = "1";
+    setTimeout(() => { delete add.dataset.busy; }, 1500);
     const { weekday, date, ...task } = Object.fromEntries(new FormData(form));
     if (await post("add", { ...task, day: task.every === "weekly" ? weekday : task.every === "once" ? date : "" })) { form.reset(); days(); }
   });
@@ -575,7 +587,7 @@ function initSettings() {
   document.querySelectorAll("button[data-size]").forEach((node) => node.addEventListener("click", () => { root.dataset.size = node.dataset.size; keep("apex.size", node.dataset.size); mark(); }));
   mark();
   if (byId("sealed")) api("GET", "/ui/api/agent/chats").then(({ status, data }) => {
-    byId("sealed").textContent = status === 200 && data.sealed ? "Code chats are encrypted on this disk for your Windows account." : "Code chats are saved as normal files that only your account can read. They are not encrypted.";
+    byId("sealed").textContent = status !== 200 ? "Apex cannot check now how chats are saved." : data.sealed ? "Code chats are encrypted on this disk for your Windows account." : "Code chats are saved as normal files that only your account can read. They are not encrypted.";
   });
 }
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from . import auth
@@ -25,6 +26,23 @@ def is_local(variant: dict, models_dir: Path = MODELS_DIR) -> bool:
     files = variant_files(variant)
     return bool(files) and all(
         (p := local_path(f, models_dir)).is_file() and f.get("size_bytes") in (None, p.stat().st_size) for f in files)
+
+
+def on_disk(files: list[dict], folder: Path) -> int:
+    """Bytes of these files that are here: whole files and the part files of a download that stopped."""
+    from huggingface_hub._local_folder import get_local_download_paths
+
+    done = 0
+    for file in files:
+        target = local_path(file, folder)
+        parts = [target]
+        if not target.is_file():
+            paths = get_local_download_paths(Path(folder), file["path"])
+            prefix = paths.incomplete_path("x").name.removesuffix(".x.incomplete")
+            parts = paths.metadata_path.parent.glob(f"{prefix}.*.incomplete")
+        sizes = [part.stat().st_size for part in parts if part.is_file()]
+        done += min(max(sizes, default=0), file.get("size_bytes") or sys.maxsize)
+    return done
 
 
 def entry_dir(entry: dict, base: list[dict], models_dir: Path = MODELS_DIR) -> Path:

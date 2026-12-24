@@ -63,8 +63,12 @@ function initLibrary() {
   }
 
   async function look() {
-    const data = await call("library-status", "GET", url + "?q=" + encodeURIComponent([field("library-find").value.trim(), group === "mine" ? "" : group].filter(Boolean).join(" ")) + "&offset=" + offset);
-    if (data) { last = { skills: [], connectors: [], suggestions: [], ...data }; paint(); }
+    const query = () => [field("library-find").value.trim(), group === "mine" ? "" : group].filter(Boolean).join(" ");
+    const asked = query();
+    const data = await call("library-status", "GET", url + "?q=" + encodeURIComponent(asked) + "&offset=" + offset);
+    if (!data || asked !== query()) return;      // a slow reply to older words must not replace the newer list
+    last = { skills: [], connectors: [], suggestions: [], ...data };
+    paint();
   }
 
   async function preview(source, place = "library-status") {
@@ -155,22 +159,26 @@ function initMemory() {
   }
 
   async function look() {
-    const data = await call("memory-status", "GET", url + "?q=" + encodeURIComponent(field("memory-find").value.trim()));
-    if (!data) return;
+    const asked = field("memory-find").value.trim();
+    const data = await call("memory-status", "GET", url + "?q=" + encodeURIComponent(asked));
+    if (!data || asked !== field("memory-find").value.trim()) return;      // a slow reply to older words
     field("memory-on").checked = data.on;
     field("memory-none").hidden = data.entries.length > 0;
     field("memory-none").textContent = field("memory-find").value.trim() ? "No memory has these words." : "Nothing yet. Apex learns when you leave a chat.";
-    field("memory").replaceChildren(...data.entries.map(row));
+    repaint(field("memory"), ...data.entries.map(row));
   }
 
   let wait = null;
   field("memory-find").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(look, 200); });
-  field("memory-on").addEventListener("change", () => post(field("memory-on").checked ? "on" : "off", {}));
+  field("memory-on").addEventListener("change", async () => {
+    const box = field("memory-on");
+    if (!(await post(box.checked ? "on" : "off", {}))) box.checked = !box.checked;      // the switch shows what is saved
+  });
   field("instructions").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (await call("instructions-status", "POST", "/ui/api/instructions/save", { text: field("instructions-text").value })) say("instructions-status", "Saved. The next new chat follows it.");
   });
-  call("instructions-status", "GET", "/ui/api/instructions").then((data) => { if (data) field("instructions-text").value = data.text; });
+  call("instructions-status", "GET", "/ui/api/instructions").then((data) => { if (data && !field("instructions-text").value) field("instructions-text").value = data.text; });
   look();
 }
 
@@ -180,6 +188,7 @@ function initPhone() {
   if (!field("phone")) return;
   const url = "/ui/api/remote";
   let timer = null;
+  let listed = "";
   const post = async (action, body) => { const data = await call("phone-status", "POST", url + "/" + action, body || {}); if (data) look(); return data; };
 
   function device(item) {
@@ -207,7 +216,8 @@ function initPhone() {
       field("pair-left").textContent = "This code works once, for " + Math.max(1, Math.ceil(pair.expires_s / 60)) + " more min.";
       timer = setTimeout(look, 2000);
     }
-    field("devices").replaceChildren(...data.devices.map(device));
+    const rows = JSON.stringify(data.devices);      // the same list is not drawn again: a name in work and "Press again" stay
+    if (rows !== listed) { listed = rows; repaint(field("devices"), ...data.devices.map(device)); }
     field("devices-none").hidden = data.devices.length > 0;
   }
 

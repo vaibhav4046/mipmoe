@@ -59,6 +59,7 @@ class Choice:
     tok_s: float | None
     local: bool
     path: Path
+    files: tuple = ()      # every file of a split model, as the repository names it
 
     def line(self) -> str:
         speed = f"{self.tok_s:g} tokens per second" if self.tok_s else "speed not measured"
@@ -142,7 +143,7 @@ def choices(machine: Machine, models_dir: Path = registry.MODELS_DIR, path: Path
         variant = variants[0] if model.speed_measured else next(v for v in variants if v["name"] == fit.variant)
         if registry.variant_files(variant):
             found.append(Choice(model.id, model.name, variant["name"], variant["size_gib"], model.tok_s, bool(variant["local"]),
-                                registry.local_path(registry.variant_files(variant)[0], models_dir)))
+                                registry.local_path(registry.variant_files(variant)[0], models_dir), tuple(registry.variant_files(variant))))
     return sorted(found, key=lambda c: (c.tok_s is None, -(c.tok_s or 0), c.size_gib))
 
 
@@ -227,8 +228,9 @@ def _get_model(choice: Choice, machine: Machine, args: argparse.Namespace) -> No
     if choice.local:
         print(f"Model: {choice.path.name} is here")
         return
-    if machine.disk_free_gib < choice.size_gib + SPARE_DISK_GIB:
-        raise Stop(f"{choice.name} needs {choice.size_gib + SPARE_DISK_GIB:.0f} GiB of free disk space, and {machine.disk_free_gib:.0f} GiB is free. "
+    here = registry.on_disk(choice.files or [{"path": choice.path.name}], choice.path.parent) / GIB      # a stopped download continues
+    if machine.disk_free_gib < choice.size_gib - here + SPARE_DISK_GIB:
+        raise Stop(f"{choice.name} needs {choice.size_gib - here + SPARE_DISK_GIB:.0f} GiB of free disk space, and {machine.disk_free_gib:.0f} GiB is free. "
                    "Free some space or choose a smaller model with --model, then run setup again")
     if args.dry_run:
         print(f"Model: would download {choice.line()}")
@@ -271,6 +273,19 @@ def _answers(port: int) -> bool:
         return False
 
 
+def _is_engine(port: int) -> bool:
+    """A llama-server, not some other program with a /health page: chats must not go to a stranger.
+
+    /health is the one page that an engine with a key gives without it, and no key is sent here.
+    """
+    import httpx
+
+    try:
+        return httpx.get(f"http://127.0.0.1:{port}/health", timeout=3.0, trust_env=False).headers.get("server") == "llama.cpp"
+    except httpx.HTTPError:
+        return False
+
+
 def _port_free(port: int) -> bool:
     with socket.socket() as probe:
         probe.settimeout(2.0)
@@ -280,7 +295,7 @@ def _port_free(port: int) -> bool:
 def _start_engine(path: Path, vram_gib: float) -> None:
     from . import cli
 
-    if _answers(ENGINE_PORT):
+    if _answers(ENGINE_PORT) and _is_engine(ENGINE_PORT):
         print(f"An engine runs already on port {ENGINE_PORT}. Setup uses it.")
         return
     if not _port_free(ENGINE_PORT):

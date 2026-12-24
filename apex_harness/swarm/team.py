@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import glob
 import json
 import re
 import time
@@ -27,7 +28,7 @@ from apex_harness.agent.loop import Agent, AgentConfig
 from apex_harness.agent.memory import Instructions
 from apex_harness.agent.permissions import READ, Risk
 from apex_harness.agent.tools import Tool, ToolError
-from apex_harness.daemon.engine import EngineError, EngineSwitch, RunningEngine
+from apex_harness.daemon.engine import EngineSwitch, RunningEngine
 
 from .workspace import TeamWorkspace, WorkspaceError
 
@@ -225,7 +226,8 @@ class Team:
     def _agent(self, role: str, system: str, folder: Path, tools: tuple[str, ...], *, mode: str, extra: Tool | None = None, hooks: HookRegistry | None = None, turns: int = 30, name: str = "planner") -> Agent:
         window = self.context[role]
         config = AgentConfig(max_turns=turns, compact_tokens=window // 2, params={"max_tokens": window // 3, "thinking_budget_tokens": THINK_TOKENS[role]})
-        allow = (f"bash({self.check}*)",) if self.check else ()
+        # exactly the check: more words could write or upload. Commands are seen with /, and a rule reads [ ] * ? as a pattern.
+        allow = (f"bash({glob.escape(self.check.replace(chr(92), '/'))})",) if self.check else ()
         agent = Agent(self._meter, folder, mode=mode, allow=allow, hooks=hooks, config=config, instructions=Instructions("", ()), subagents={}, system=system, threaded_tools=True,
                       emit=lambda event: self._step(name, event))
         agent.registry.output_chars = min(agent.registry.output_chars, window // 2)
@@ -308,8 +310,8 @@ class Team:
                         return
                 async with gate:
                     await self._one_part(part, merge)
-            except (WorkspaceError, OSError) as exc:
-                part.state, part.summary = "failed", str(exc)[:400]
+            except Exception as exc:  # noqa: BLE001 - one part must not take the other workers and the team with it
+                part.state, part.summary = "failed", f"{type(exc).__name__}: {exc}"[:400]
             finally:
                 finished[part.id].set()
                 self._note(f"{part.title}: {part.state}")
@@ -387,6 +389,8 @@ class Team:
         self._running = asyncio.current_task()
         self._start = self._clock()
         try:
+            if self._stop:
+                raise asyncio.CancelledError
             self.run_dir.mkdir(parents=True)
             self._note("copying the project")
             files = await asyncio.to_thread(self.space.create)
@@ -407,7 +411,7 @@ class Team:
             self.state = "done" if ok else "failed"
         except asyncio.CancelledError:
             self.state, self.report = "stopped", "Stopped. Your folder was not changed."
-        except (EngineError, NoAnswer, WorkspaceError, OSError) as exc:
+        except Exception as exc:  # noqa: BLE001 - any error must end the run, or the page shows it at work until a restart
             self.state, self.report = "failed", f"{exc}. Your folder was not changed."
         finally:
             self._end = self._clock()
@@ -429,6 +433,7 @@ class Team:
         return "\n".join([*lines, "", "Review: " + (summary or "no summary")])
 
     def stop(self) -> None:
+        self._stop = True
         if self._running and not self._running.done():
             self._running.get_loop().call_soon_threadsafe(self._running.cancel)
 

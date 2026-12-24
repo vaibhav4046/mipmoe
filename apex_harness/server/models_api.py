@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import atexit
+import hashlib
 import json
 import os
 import re
@@ -60,23 +61,6 @@ def _size(variant: dict) -> int:
     return variant.get("size_bytes") or sum(f.get("size_bytes") or 0 for f in variant["files"])
 
 
-def _on_disk(files: list[dict], folder: Path) -> int:
-    """Bytes of these files that are here: whole files and the part files of a download that stopped."""
-    from huggingface_hub._local_folder import get_local_download_paths
-
-    done = 0
-    for file in files:
-        target = registry.local_path(file, folder)
-        parts = [target]
-        if not target.is_file():
-            paths = get_local_download_paths(folder, file["path"])
-            prefix = paths.incomplete_path("x").name.removesuffix(".x.incomplete")
-            parts = paths.metadata_path.parent.glob(f"{prefix}.*.incomplete")
-        sizes = [part.stat().st_size for part in parts if part.is_file()]
-        done += min(max(sizes, default=0), file.get("size_bytes") or sys.maxsize)
-    return done
-
-
 def _download_state(key: tuple) -> dict | None:
     job = _job
     if job is None or job["key"] != key:
@@ -92,7 +76,7 @@ def _download_state(key: tuple) -> dict | None:
             lines = []
         last = printable(lines[-1][:300]) if lines else f"exit code {code}"
         error = f"The download stopped. Check the network and the disk space, then start it again. ({last})"
-    return {"state": "running" if code is None else "failed", "done": _on_disk(job["files"], job["folder"]),
+    return {"state": "running" if code is None else "failed", "done": registry.on_disk(job["files"], job["folder"]),
             "total": job["total"], "error": error}
 
 
@@ -163,7 +147,7 @@ def _get(entry: dict, variant: dict, folder: Path) -> JSONResponse:
             return _error("A download runs already. Wait for it, or cancel it first.", 409)
         if variant["local"]:
             return JSONResponse({"ok": True})
-        need = (_size(variant) - _on_disk(files, folder)) / advice.GIB + setup_wizard.SPARE_DISK_GIB
+        need = (_size(variant) - registry.on_disk(files, folder)) / advice.GIB + setup_wizard.SPARE_DISK_GIB
         free = setup_wizard.look(MODELS_DIR).disk_free_gib
         if free < need:
             return _error(f"This model needs {need:.0f} GiB of free disk space, and {free:.0f} GiB is free. "
@@ -261,6 +245,10 @@ def _add(body: dict) -> JSONResponse:
         raise ValueError("The site states no SHA-256 for this file, so Apex cannot check the download.")
     name = Path(item["file"]).name.removesuffix(".gguf")
     ident = "hf-" + library.slug(f"{repo}-{name}")
+    paths = [f["path"] for f in item["files"]]
+    # the slug is cut at 64 characters, so two files of one repository can get the same one
+    if any(e["id"] == ident and [f["path"] for f in e["variants"][0]["files"]] != paths for e in registry.added()):
+        ident = f"{ident[:55]}-{hashlib.sha256(f'{repo}/{paths[0]}'.encode()).hexdigest()[:8]}"
     size = sum(f["size_bytes"] for f in item["files"])
     with _lock:
         if _job and _job["proc"].poll() is None:

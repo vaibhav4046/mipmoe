@@ -38,7 +38,6 @@ from ..agent.permissions import Risk, ToolRefused
 from ..agent.reach import Reach
 from ..agent.paths import PathEscape, resolve_inside
 from ..agent.terminal import change_lines, describe_call, printable
-from ..agent.tools import classify_bash
 from ..context_pager.slots import backend_context_tokens
 from ..workflows.checkpoint import Checkpointer, LoopState
 from .. import auth, library, library_learn, sealed, usage
@@ -66,9 +65,12 @@ _DEVICE_NAME = re.compile(r"(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\
 ENDED = {   # why a run ended, and what to do next, in plain words
     "model_error": ("The model did not answer.", "Start Apex again (double-click Start-Apex.cmd), then send your message again."),
     "max_turns": ("The agent took as many steps as one run allows.", "Send: continue."),
+    "reply_cut_off": ("The reply was too long and stopped before its end.", "Ask for a shorter answer, or for one part at a time."),
     "repeated_call": ("The agent did the same step again and again.", "Say what to do differently, or press New chat."),
 }
 PAGE_MODES = {"default": "Ask", "acceptEdits": "Accept edits", "plan": "Plan", "auto": "Auto", "yolo": "YOLO"}
+NO_MODEL = ("No model answers yet. If one is loading, wait a moment and send your message again. "
+            "If not, choose a model with the button under the message box.")
 NO_FOLDER = "No folder is chosen. Close Apex, then start it with Start-Apex.cmd (or `apex start FOLDER`)."
 KEY_CHECK_OFF = "The agent works from this page only with the key check on: remove APEX_AUTH=off, then start Apex again."
 router = APIRouter()
@@ -199,7 +201,7 @@ class Chat:
                 "outside": self.outside, "private": self.private}
         try:
             sealed.store(_chats_dir() / f"{self.id}.json", data)
-        except OSError as exc:
+        except (OSError, sealed.SealError) as exc:      # a run that cannot be saved must not stay "running"
             self.add("note", text=f"This chat is not saved: check the free disk space. (Details: {exc})")
 
     # -- called by the agent, in its thread ----------------------------------
@@ -223,9 +225,10 @@ class Chat:
             said = next((e["text"] for e in reversed(self.events) if e["type"] == "assistant"), None)
             if event["is_error"]:
                 why, then = ENDED.get(event["subtype"], ("The agent stopped before the work was done.", "Say what to do differently."))
+                no_model = event["subtype"] == "model_error" and "HTTP 503" in str(event["result"])      # nothing is serving
                 if event.get("answer"):
                     self.add("assistant", text=event["answer"], tools=[])
-                self.add("note", text=f"{why} {then} (Details: {event['result'].split(chr(10) + chr(10) + 'Best answer')[0]})")
+                self.add("note", text=NO_MODEL if no_model else f"{why} {then} (Details: {event['result'].split(chr(10) + chr(10) + 'Best answer')[0]})")
             elif event["result"] != said:      # a command like /compact answers without the model
                 self.add("assistant", text=event["result"], tools=[])
             if not event["is_error"] and self.kind == "code" and self.agent and self.agent.config.check and not self.private:
@@ -317,7 +320,7 @@ class Chat:
         """The check is a command like any other: the rules and the person decide before it can run."""
         if not command:
             return ""
-        risk = classify_bash(command)
+        risk = self.agent.registry.tools["bash"].classify({"command": command})      # also Git settings that start programs
         why = f"{risk.reason}. It is your check: it runs each time the agent says that it is done"
         try:
             self.agent.engine.authorize("bash", {"command": command}, Risk(risk.level, why, risk.governance_action), command)

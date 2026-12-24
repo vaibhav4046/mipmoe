@@ -1,6 +1,7 @@
 """Private copies for a team: the user's folder is read once at the start and written once, when the user applies the result."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import shutil
@@ -95,12 +96,13 @@ class TeamWorkspace:
         """Merge a worker's changes to its own files into `base`. Returns (merged files, changed files that it did not own)."""
         git(part, "add", "-A")
         changed = [n for n in git(part, "diff", "--cached", "--name-only", "--no-renames", "-z").decode("utf-8", "replace").split("\0") if n]
-        mine = [n for n in changed if n in owned]
+        wanted = {name.lower() for name in owned}      # as the hook of the worker compares them
+        mine = [n for n in changed if n.lower() in wanted]
         if mine:
             patch = git(part, "diff", "--cached", "--binary", "--no-renames", "--", *mine)
             git(self.base, "apply", "--3way", "--index", "-", stdin=patch)
             git(self.base, "commit", "-q", "-m", part.name)
-        return mine, [n for n in changed if n not in owned]
+        return mine, [n for n in changed if n not in mine]
 
     def diff(self) -> str:
         return git(self.base, "diff", "--no-renames", "start", "team").decode("utf-8", "replace")
@@ -119,13 +121,22 @@ class TeamWorkspace:
                 raise WorkspaceError(str(exc)) from exc
             if _digest(targets[name]) != self.origin.get(name):
                 raise WorkspaceError(f"{name} changed in your folder since the team started; nothing was applied")
+        before: list[tuple[Path, bytes | None]] = []
+        try:
+            for name, target in targets.items():
+                before.append((target, target.read_bytes() if target.is_file() else None))
+                blob = self.base / name
+                if blob.is_file():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(blob, target)
+                else:
+                    target.unlink(missing_ok=True)
+        except OSError as exc:
+            for path, data in reversed(before):
+                with contextlib.suppress(OSError):      # the file that failed did not change and can refuse again
+                    path.unlink(missing_ok=True) if data is None else path.write_bytes(data)
+            raise WorkspaceError(f"{name} could not be written ({exc.strerror}); nothing was applied. Close the program that has it open, then try again") from exc
         for name, target in targets.items():
-            blob = self.base / name
-            if blob.is_file():
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(blob, target)
-            else:
-                target.unlink(missing_ok=True)
             self.origin[name] = _digest(target)
         return names
 

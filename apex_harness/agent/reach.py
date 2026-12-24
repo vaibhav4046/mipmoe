@@ -105,11 +105,11 @@ class Reach:
         url = str(args.get("url") or "")
         if name in ACTS:
             host = self._host(self._live.address if self._live else "")
-            return Risk(READ if host in self._acts else EXEC, f"presses and types on {host or 'the open page'}", "web")
+            return Risk(READ if host and host in self._acts else EXEC, f"presses and types on {host or 'the open page'}", "web")
         if not url or url in self._found or safety.is_loopback(self._host(url)):
             return Risk(READ, "the browser", "web")       # BrowserTool asks for each download
         host = self._host(url)
-        return Risk(READ if host in self._approved else EXEC, f"opens {host or 'an unknown site'} on the internet", "web")
+        return Risk(READ if host and host in self._approved else EXEC, f"opens {host or 'an unknown site'} on the internet", "web")
 
     def _step(self, name: str, args: dict) -> str:
         known, needed = STEPS[name][1]["properties"], STEPS[name][1]["required"]

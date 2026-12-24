@@ -24,14 +24,19 @@ that by itself, and no rule here can see it. So YOLO is for a folder that you ca
 from __future__ import annotations
 
 import fnmatch
+import glob
 import json
 import os
+import posixpath
 import re
 import shlex
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from apex_harness.governance import PolicyDenied, enforce, guard_mcp_call
+
+from .paths import PROTECTED_DIRS
 
 MODES = ("default", "plan", "acceptEdits", "auto", "yolo", "dontAsk")
 RESTRICTIVENESS = {"plan": 3, "dontAsk": 2, "default": 1, "acceptEdits": 0, "auto": -1, "yolo": -2}
@@ -62,18 +67,28 @@ def chains(command: str, windows: bool = os.name == "nt") -> bool:
 _RULE = re.compile(r"^(?P<tool>[\w*:-]+)(?:\((?P<pattern>.*)\))?$")
 
 
-_WRITES_ELSEWHERE = re.compile(r"-o(?!neline)|--?(?:out|exec|toolexec|junit|prefix|report|log-file|target-dir|manifest-path|config|basetemp|rootdir|ext-diff|textconv|git-dir|work-tree|cache-dir|html|cov-report|confcutdir)"
-                               r"|(?:.*[=:])?(?:[A-Za-z]:|[/\\~])|.*%|(?:.*[=/\\])?\.\.(?:[/\\]|$)", re.I)
+# also: mypy --install-types downloads packages, pytest --pastebin uploads the output, and -F../x joins an option and a path
+_WRITES_ELSEWHERE = re.compile(r"-o(?!neline)|--?(?:out|exec|toolexec|junit|prefix|report|log-file|target-dir|manifest-path|config|basetemp|rootdir|ext-diff|textconv|git-dir|work-tree|cache-dir|html|cov-report|confcutdir"
+                               r"|ins(?!pect|tafail)|pastebin|python-e|script-shell|vettool)"
+                               r"|-[A-Za-z]+(?=[/~]|\.\.)|(?:.*[=:])?(?:[A-Za-z]:|[/\\~])|.*%|(?:.*[=/\\])?\.\.(?:[/\\]|$)", re.I)
 
 
 def is_known(command: str) -> bool:
     """A test, build or local Git command with nothing in it that writes to, or runs from, another place."""
     if not _KNOWN.fullmatch(command.strip()) or "^" in command:      # cmd.exe removes ^, so it can hide a word or a path
         return False
+    lexer = shlex.shlex(command.replace("\\", "/"), posix=True)
+    lexer.whitespace_split, lexer.commenters = True, ""
+    if os.name == "nt":
+        lexer.quotes = '"'      # cmd.exe: ' does not quote, so it must not join words into one here
     try:
-        words = shlex.split(command.replace("\\", "/"))
+        words = list(lexer)
     except ValueError:
         return False
+    if words[0] != "git" and any(word.startswith("@") for word in words[1:]):      # mypy reads more arguments from @file
+        return False
+    if words[:2] in (["git", "switch"], ["git", "branch"]) and any(re.match(r"-[A-Za-z]*[fCM]|--(?:for|dis)", w) for w in words[2:]):
+        return False        # these throw away changes or move a branch
     return not any(_WRITES_ELSEWHERE.match(word) for word in words[1:])
 
 
@@ -112,28 +127,73 @@ def more_restrictive(a: str, b: str) -> str:
     return a if RESTRICTIVENESS[a] >= RESTRICTIVENESS[b] else b
 
 
-def _rule_matches(rule: str, tool: str, primary: str) -> bool:
+_PATH_TOOLS = frozenset({"read_file", "write_file", "edit_file", "grep", "chart"})
+_KEYS = re.compile(r"(?:^|/)\.apex/auth(?:/|$)", re.I)      # the sign-in token and the phone keys: no tool reads or writes them
+
+
+def _path_form(path: str) -> str:
+    """The name that the file system sees: no ./ or //, no trailing dots or spaces, no stream name."""
+    parts = posixpath.normpath(path.replace("\\", "/")).split("/")
+    return "/".join(p if p in (".", "..") or (not i and re.fullmatch(r"[A-Za-z]:", p)) else p.split(":")[0].rstrip(". ")
+                    for i, p in enumerate(parts))
+
+
+def _commands(line: str) -> list[str]:
+    """The commands of a line: split at ; & | and new lines outside quotes. In doubt, split everywhere."""
+    if re.search(r"\$\(|`|\^", line):      # a command inside quotes can still run
+        return re.split(r"[;&|\n]", line)
+    quoted = r'"[^"]*"' if os.name == "nt" else r'"(?:\\.|[^"\\])*"|\'[^\']*\''      # cmd.exe does not quote with '
+    found = [""]
+    for token in re.findall(rf"{quoted}|.", line, re.S):
+        if token in (";", "&", "|", "\n"):
+            found.append("")
+        else:
+            found[-1] += token
+    return found
+
+
+def _forms(tool: str, primary: str) -> list[str]:
+    """The ways that a deny or ask rule sees a call. More forms only mean more refusals and more questions."""
+    if tool == "bash":
+        texts = (primary, *_commands(primary))
+        return [primary, *(" ".join(form.split()) for text in texts for form in (text, re.sub(r"[\^\"'`]", "", text)))]
+    if tool not in _PATH_TOOLS:
+        return [primary, primary.rstrip(".")]       # a web host
+    return [primary, _path_form(primary)]      # the tools also pass the path as seen from the folder
+
+
+def _rule_matches(rule: str, tool: str, primary: str, wide: bool = False) -> bool:
+    """``wide``: for deny and ask rules, which must also see other spellings. An allow rule stays exact."""
     found = _RULE.match(rule.strip())
     if not found:
         return False
-    if found["tool"] not in ("*", tool):
+    if not (fnmatch.fnmatchcase(tool, found["tool"]) if wide else found["tool"] in ("*", tool)):
         return False
     pattern = found["pattern"]
     if pattern is None:
         return True
-    return fnmatch.fnmatchcase(primary.replace("\\", "/"), pattern)
+    if not wide:
+        return fnmatch.fnmatchcase(primary.replace("\\", "/"), pattern)
+    fold = str.casefold if os.name == "nt" else str
+    want = fold(pattern.replace("\\", "/"))
+    return any(fnmatch.fnmatchcase(fold(form.replace("\\", "/")), want) for form in _forms(tool, primary))
 
 
 # a whole drive, the root or the home folder: nobody wants this from a model that misread a path
-_WIPE = re.compile(
-    r"\brm\s+(?:-\S+\s+)*(?:['\"]?(?:/|~|\$HOME|%USERPROFILE%|[A-Za-z]:[\\/]?)\*?['\"]?)(?:\s|$)"
-    r"|\b(?:rmdir|rd|del|erase)\b[^\n&|]*\s(?:['\"]?[A-Za-z]:\\?\*?|%USERPROFILE%\\?\*?|\\)['\"]?(?:\s|$)"
-    r"|\bRemove-Item\b[^\n;|]*\s(?:['\"]?(?:[A-Za-z]:\\?\*?|~|\$HOME|\$env:USERPROFILE)\\?\*?['\"]?)(?:\s|$)"
+_HOME = r"[\\/]".join(re.escape(part) for part in re.split(r"[\\/]", str(Path.home())))
+# a root or a home folder, then nothing but separators and "everything in it"
+_ALL = (rf"\s['\"]?(?:/|~|\\|\$HOME|\$\{{HOME\}}|\$env:USERPROFILE|%USERPROFILE%|[A-Za-z]:|{_HOME})"
+        r"['\"]?[\\/]*(?:\*(?:\.\*)?)?['\"]?(?=[\s;&|)]|$)")
+_WIPE = re.compile(      # not "--rm": a flag is not the command. For cmd.exe ";" only separates the names that del takes
+    rf"(?<![\w-])rm\b[^\n&|;]*{_ALL}"
+    rf"|(?<![\w-])(?:rmdir|rd|del|erase)\b[^\n&|]*{_ALL}"
+    rf"|\bRemove-Item\b[^\n;|]*{_ALL}"
     r"|\b(?:format(?:\.com)?\s+[A-Za-z]:|mkfs(?:\.\w+)?\b|dd\b[^\n]*\bof=/dev/(?:sd|nvme|hd)|diskpart\b|cipher\s+/w)", re.I)
 
 
 def wipes_everything(command: str) -> bool:
-    return bool(_WIPE.search(command))
+    command = command.replace("\\\n", " ")      # a line that goes on in the next one
+    return any(_WIPE.search(form) for form in (command, re.sub(r"[\^`]", "", command)))      # r^d is rd for cmd.exe
 
 
 class PermissionEngine:
@@ -182,12 +242,13 @@ class PermissionEngine:
 
     def hidden(self, path: str) -> bool:
         """A rule forbids reading this file, so no search may show a line of it."""
-        return any(_rule_matches(rule, "read_file", path) for rule in self.deny)
+        return bool(_KEYS.search(_path_form(path))) or self._matches(self.deny, "read_file", path)
 
     def _matches(self, rules: tuple[str, ...], tool: str, primary: str) -> bool:
         for rule in rules:
-            if _rule_matches(rule, tool, primary):
-                if rules is self.allow and tool == "bash" and chains(primary):
+            if _rule_matches(rule, tool, primary, wide=rules is not self.allow):
+                if (rules is self.allow and tool == "bash" and chains(primary)      # a rule that is this very command may hold them
+                        and rule != f"bash({glob.escape(primary.replace(chr(92), '/'))})"):
                     continue  # "bash(git status*)" must not cover "git status; rm -rf ."
                 return True
         return False
@@ -219,9 +280,16 @@ class PermissionEngine:
             raise self._refuse(exc, tool) from None
 
     def _authorize(self, tool, args, risk, primary, hook) -> None:
+        if tool in ("write_file", "edit_file") and risk.level == WRITE and PROTECTED_DIRS & set(_path_form(primary).casefold().split("/")):
+            risk = Risk(DESTRUCTIVE, "writes inside a protected directory", "submit_external")     # also sub/.git/hooks
         self._governance(tool, args, risk)
         if self._matches(self.deny, tool, primary):
             raise PermissionDenied(f"{tool}: matches a deny rule")
+        if tool in ("read_file", "write_file", "edit_file") and _KEYS.search(_path_form(primary)):
+            raise PermissionDenied(f"{tool}: this file holds the sign-in keys of Apex")
+        # "cat .env" must not get what read_file may not
+        if tool == "bash" and risk.level == READ and any(self.hidden(word) for word in re.split(r"[\s=:]+", primary)[1:]):
+            raise PermissionDenied("bash: the command reads a file that a deny rule hides")
         hook_decision, hook_reason = hook
         if hook_decision == "deny":
             raise PermissionDenied(f"{tool}: denied by hook: {hook_reason}")
@@ -252,7 +320,8 @@ class PermissionEngine:
         if not rules:
             return ""
         single = " (one command per call, no pipes, redirects or chaining)" if tool == "bash" else ""
-        return f"; allowed without approval: {', '.join(rules)}{single}"
+        shown = ", ".join(re.sub(r"\[([*?\[])\]", r"\1", rule) for rule in rules)      # as the model must type it
+        return f"; allowed without approval: {shown}{single}"
 
     def _approve(self, tool: str, args: dict, risk: Risk, kind: str) -> None:
         if self.mode == "dontAsk":

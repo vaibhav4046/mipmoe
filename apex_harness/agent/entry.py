@@ -129,14 +129,19 @@ def build_agent(
     trust_project: bool = False, emit: Callable[[dict], None] | None = None, session_id: str = "session",
     max_turns: int = 25, home: str | Path | None = None, context_tokens: int | None = None, browser: bool = False,
     check: str = "", think: int | None = None, session_dir: str | Path | None = None,
-    asker: Callable[[str, str], str | None] | None = None,
+    asker: Callable[[str, str], str | None] | None = None, replay: bool = False,
 ) -> tuple[Agent, list[McpStdioClient]]:
     """Agent wired from settings files; the caller closes the returned MCP clients.
 
     ``context_tokens`` is the model's window. History is compacted at half of it, one tool result may fill about an
     eighth and one reply a third, so the tool schemas still fit.
+
+    ``replay`` is for an unattended run that no person watches: the built-in tools only, with no allow rules, so that
+    nothing but an edit inside the folder happens. Deny rules, ask rules and hooks of the person stay.
     """
     settings = load_settings(workspace, home or Path.home(), trust_project)
+    if replay:
+        settings.allow, settings.mcp_servers, settings.browser, browser = [], {}, False, False
     if offline.on():    # programs that Apex cannot check are not started
         if browser:
             raise BrowserUnavailable("private mode is on (APEX_OFFLINE or setup.json): Apex starts no browser, because it cannot check what a browser sends.")
@@ -164,7 +169,7 @@ def build_agent(
         memory=MemoryStore(Path(home) / ".apex" / "memory.json" if home else None))
     if context_tokens:
         agent.registry.output_chars = min(agent.registry.output_chars, context_tokens // 2)
-    for tool in (*(() if offline.on() else web_tools(agent.registry)), chart_tool(agent.registry)):
+    for tool in (*(() if offline.on() or replay else web_tools(agent.registry)), chart_tool(agent.registry)):
         agent.registry.register(tool)
     if asker and not offline.on():       # only where a person can read the question
         agent.registry.register(ask_cloud_tool(agent.registry.workspace, asker))
@@ -175,7 +180,7 @@ def build_agent(
         server = McpStdioClient(spec["command"], cwd=workspace, env={**os.environ, **(spec.get("env") or {})}).start()
         servers.append(server)
         attach_mcp_tools(agent.registry, name, server, spec.get("read_only_tools") or ())
-    servers += library.attach(agent, home)     # the skills and connectors that are on
+    servers += [] if replay else library.attach(agent, home)     # the skills and connectors that are on
     if browser:
         server = _browser_server(agent, client).start()
         servers.append(server)
@@ -232,8 +237,7 @@ def run_repl(client: ChatClient, workspace: str | Path, *, mode: str = "default"
                     terminal.line("(stopped)")
                     continue
                 finally:
-                    console.busy = False
-                resume = True
+                    console.busy, resume = False, True      # a stopped task stays part of the chat
                 if result["is_error"]:
                     terminal.line(f"[{result['subtype']}] {result['result']}")
     finally:

@@ -53,9 +53,11 @@ def tool_specs() -> list[dict]:
 
 def call_tool(tool: BrowserTool, name: str, arguments: dict | None) -> dict:
     """Run one tool; returns an MCP result (``isError`` set when a rule refused or the driver failed)."""
-    args = arguments or {}
+    args = {} if arguments is None else arguments
     if name not in _NAMES:
         return _result({"ok": False, "refused": False, "reason": f"unknown tool {name}"})
+    if not isinstance(args, dict) or not all(isinstance(value, str) for value in args.values() if value is not None):
+        return _result({"ok": False, "refused": False, "reason": "bad arguments: give an object, and text for each value"})
     allowed_keys = next(s["properties"] for n, _, s in TOOL_SPECS if n == name)
     extra = sorted(set(args) - set(allowed_keys))
     missing = sorted(set(next(s["required"] for n, _, s in TOOL_SPECS if n == name)) - set(args))

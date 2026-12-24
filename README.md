@@ -11,8 +11,9 @@ until you turn them on. Apex does not claim to be as good as a cloud model.
 
 ## Start
 
-You need Windows 11 or Linux, Python 3.10 or newer and an NVIDIA card with 6 GB and driver 580 or newer. Apex is tested
-mostly on Windows. On Linux it was checked in WSL2: the engine answered correctly there, and its speed is not measured.
+You need Windows 11 or Linux, Git, Python 3.10 or newer and an NVIDIA card with 6 GB and driver 580 or newer. Keep about
+15 GB of disk free. Apex is tested mostly on Windows. On Linux it was checked in WSL2: the engine answered correctly there,
+and its speed is not measured.
 
 ```sh
 git clone https://github.com/vaibhav4046/mipmoe
@@ -21,20 +22,22 @@ python -m pip install -e .
 apex start
 ```
 
-You can double-click `Start-Apex.cmd` instead of the last command. Drag a folder onto it to work in that folder.
+If your terminal does not find `apex`, run `python -m apex_harness start` instead. On Windows, you can also double-click
+`Start-Apex.cmd`. Drag a folder onto it to work in that folder.
 
-The first start gets the ready engine (211 MB), checks it, and asks before it downloads a model (9.7 GB). NVIDIA's own
-libraries come from NVIDIA if they are not on your computer. Then Apex opens in your browser. `apex setup` also connects
-your coding tools.
+The first start asks for a work folder. Then it asks before each download: the ready engine (about 220 MB), NVIDIA's own
+libraries (about 440 MB) if your computer does not have them, and a model (9.7 GB). It checks each download. Then Apex opens
+in your browser. `apex setup` also connects your coding tools.
 
-A Windows app with its own window (Rust, 9 MB) is in [`desktop/`](desktop/). Run `install.ps1`, then `bash desktop/build.sh`. With the
-Tauri command line tool on PATH, the build also makes a 2 MB installer for your user only. There is no ready download.
+A Windows app with its own window (Rust, 9 MB) is in [`desktop/`](desktop/). You need Rust to build it. There is no ready
+download. First run `powershell -ExecutionPolicy Bypass -File install.ps1`. Then open Git Bash and run
+`bash desktop/build.sh`. With the Tauri command line tool on PATH, the build also makes a 2 MB installer for your user only.
 
 ### Building the engine
 
 You need this only to change the engine, or for a computer that the ready engine does not fit. The engine is llama.cpp with one patch. On Windows, install Git, the
 [NVIDIA CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) and Visual Studio 2022 or its Build Tools with
-"Desktop development with C++".
+"Desktop development with C++". Run these commands in PowerShell or a Command Prompt, not in Git Bash.
 
 ```sh
 git clone https://github.com/ggml-org/llama.cpp tools/llama_src
@@ -104,7 +107,7 @@ Both tests wrote new text in a 32K window. Each figure is a median of 3, from `n
 
 **Control**
 
-- **Models that fit.** Apex looks at your card and memory and shows where each model runs and how fast it should be. Each download is checked.
+- **Models that fit.** Apex looks at your card and memory and shows where each model runs and how fast it should be. Each download is checked by its size, and by SHA-256 where the model list has one.
 - **Private.** Chats, memory and instructions are encrypted for your Windows account. Private mode closes the internet for Apex. A test blocks
   every outside connection, then uses the pages, a chat, a code task and memory: the app tries none
   (`tests/test_private_by_default.py`). Web search, phone access, downloads and the cloud question send data out, and only

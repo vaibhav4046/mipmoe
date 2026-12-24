@@ -17,6 +17,7 @@ from apex_harness import router
 from apex_harness.workflows.checkpoint import compact, default_summary
 
 from .client import ChatClient, ChatError, ask
+from .tools import LEFT_OUT
 
 SUMMARY_SYSTEM = (
     "Summarise this earlier part of a coding session for the same agent to continue from. "
@@ -32,7 +33,8 @@ _PLACEHOLDER = "[compaction placeholder]"
 
 
 _KEPT = "\n[kept word for word]\n"
-_OUR_NOTES = ("Your reply could not be used", "You are not done", "Not run:", "[summary of", "[background")
+_OUR_NOTES = ("Your reply could not be used", "Your reply does not follow", "Your reply was cut off", "You are not done", "Not run:",
+              "[No more tool calls", "Before you finish:", "[summary of", "[background")
 KEPT_CHARS = 4000
 
 
@@ -64,18 +66,36 @@ def _render(messages: list[dict]) -> str:
     return "\n".join(lines)[-SUMMARY_INPUT_CHARS:]
 
 
+def _shorter(call: dict) -> dict:
+    """An old call with its long texts cut: a written file is on disk. The arguments stay valid JSON."""
+    function = call.get("function") or {}
+    try:
+        args = json.loads(function.get("arguments") or "{}")
+        short = {key: f"{value[:200]}\n[{len(value) - 200} {LEFT_OUT}; read the file to see them]"
+                 if isinstance(value, str) and len(value) > BULKY_CHARS else value for key, value in args.items()}
+    except (ValueError, AttributeError):
+        return call
+    return {**call, "function": {**function, "arguments": json.dumps(short)}} if short != args else call
+
+
 def drop_old_outputs(messages: list[dict], limit_tokens: int) -> tuple[list[dict], int]:
-    """(messages, results dropped), oldest first, until the history is at TARGET_SHARE of the limit."""
+    """(messages, results and calls shortened), oldest first, until the history is at TARGET_SHARE of the limit."""
     keep = [i for i, m in enumerate(messages) if m.get("reasoning_content")][-KEEP_OUTPUTS:]
     out = [m if i in keep else {k: v for k, v in m.items() if k != "reasoning_content"} for i, m in enumerate(messages)]
     dropped = sum(a != b for a, b in zip(messages, out, strict=True))
     bulky = [i for i, m in enumerate(out) if m.get("role") == "tool"][:-KEEP_OUTPUTS]
-    for i in bulky:
+    called = [i for i, m in enumerate(out) if m.get("tool_calls")][:-KEEP_OUTPUTS]
+    for i in sorted(bulky + called):
         if router.estimate_tokens(out) <= limit_tokens * TARGET_SHARE:
             break
         size = len(out[i].get("content") or "")
-        if size > BULKY_CHARS:
-            out[i] = {**out[i], "content": f"[{size} characters removed to free context; repeat the call if you need them]"}
+        if out[i].get("tool_calls"):
+            calls = [_shorter(call) for call in out[i]["tool_calls"]]
+            if calls != out[i]["tool_calls"]:
+                out[i] = {**out[i], "tool_calls": calls}
+                dropped += 1
+        elif size > BULKY_CHARS:
+            out[i] = {**out[i], "content": f"[{size} characters removed to free context]"}
             dropped += 1
     return out, dropped
 

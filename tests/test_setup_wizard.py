@@ -311,6 +311,7 @@ def flow(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(setup_wizard, "look", lambda: state.get("machine", LAPTOP))
     monkeypatch.setattr(setup_wizard, "choices", choice)
     monkeypatch.setattr(setup_wizard, "_answers", lambda port: port in state["answers"])
+    monkeypatch.setattr(setup_wizard, "_is_engine", lambda port: port in state["answers"])      # never ask a real port
     monkeypatch.setattr(setup_wizard, "_port_free", lambda port: port not in state["answers"])
     monkeypatch.setattr(setup_wizard, "_first_answer", lambda: calls.append("question"))
     monkeypatch.setattr(cli, "main", main)
@@ -557,3 +558,28 @@ def test_the_install_scripts_run_no_downloaded_text() -> None:
         text = "\n".join(code).lower()
         assert not any(word in text for word in ("invoke-expression", "iex", "eval ", "| sh", "| bash", "sudo", "runas", "hklm", "localmachine"))
         assert "-m apex_harness setup" in text
+
+
+def test_another_program_on_the_engine_port_is_not_used_as_the_engine(flow, monkeypatch, capsys) -> None:
+    flow.state["answers"].add(setup_wizard.ENGINE_PORT)          # a web tool that answers /health
+    monkeypatch.setattr(setup_wizard, "_is_engine", lambda port: False)
+    with pytest.raises(setup_wizard.Stop, match="another program uses port"):
+        setup_wizard._start_engine(flow.model, 6.0)
+    assert not flow.calls
+
+
+@pytest.mark.parametrize(("headers", "engine"), [
+    ({"Server": "llama.cpp"}, True),
+    ({"Server": "nginx"}, False),
+    ({}, False),
+])
+def test_only_a_llama_server_counts_as_the_engine(monkeypatch, headers, engine) -> None:
+    """The engine of Apex has a key and gives only /health without it, so the test is the name in that reply."""
+    import httpx
+
+    def get(url, **options):
+        assert url.endswith("/health") and "headers" not in options      # no key leaves this program
+        return httpx.Response(200, headers=headers, json={"status": "ok"})
+
+    monkeypatch.setattr(httpx, "get", get)
+    assert setup_wizard._is_engine(8080) is engine

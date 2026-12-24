@@ -18,11 +18,12 @@ def without_times(text: str) -> str:
     return _TIMING.sub("", text)
 
 
-def run_check(command: str, folder: str | Path) -> tuple[bool, str]:
+def run_check(command: str, folder: str | Path, live: set | None = None) -> tuple[bool, str]:
+    """``live``: the check is in it while it runs, so that Stop can end it."""
     if why := offline_refusal(command):
         return False, why
     try:
-        done = run_tree(command, folder, CHECK_TIMEOUT_S)
-    except subprocess.TimeoutExpired:
-        return False, f"stopped after {CHECK_TIMEOUT_S} s"
+        done = run_tree(command, folder, CHECK_TIMEOUT_S, live)
+    except subprocess.TimeoutExpired as exc:
+        return False, f"stopped after {CHECK_TIMEOUT_S} s\n" + f"{exc.stdout or ''}{exc.stderr or ''}"[-CHECK_CHARS:]
     return done.returncode == 0, (done.stdout + done.stderr)[-CHECK_CHARS:]

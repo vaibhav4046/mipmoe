@@ -240,7 +240,7 @@ class BrowserTool:
     def click(self, ref: str) -> dict:
         def press() -> dict:
             el = self._element(ref)
-            safety.check_click_target(el.role, el.name, el.in_payment_form)
+            safety.check_click_target(el.role, el.name, el.in_payment_form, el.text)
             why = safety.click_needs_human(el.role, el.name, el.text, el.href, el.submits)
             if why:
                 self._need_human("click", why, {"control": safety.visible(f"{el.role}: {el.name}"[:150]), "text": safety.visible(el.text[:150]), "leads_to": el.href[:300], "page": self.driver.url()[:300]})

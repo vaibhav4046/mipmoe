@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import html
 import http.client
+import ipaddress
 import json
 import re
 import socket
@@ -27,6 +28,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import quote, urlencode, urljoin, urlsplit
+
+import psutil
 
 from apex_harness.browser.safety import is_public, wrap_untrusted
 from apex_harness.context_pager.pager import STOPWORDS
@@ -77,13 +80,27 @@ class Hit:
 
 # -- addresses ------------------------------------------------------------------
 
+def _own_network(address: str) -> bool:
+    """This computer, or a device beside it: at home, each can have a public IPv6 address."""
+    ip = ipaddress.ip_address(address.split("%")[0])
+    for items in psutil.net_if_addrs().values():
+        for item in items:
+            try:
+                own = ipaddress.ip_address(item.address.split("%")[0])
+            except ValueError:      # a hardware address
+                continue
+            if ip == own or (ip.version == own.version == 6 and own.is_global and ip in ipaddress.ip_network(f"{own}/64", strict=False)):
+                return True
+    return False
+
+
 def public_addresses(host: str, port: int) -> list[str]:
     try:
         found = list(dict.fromkeys(str(info[4][0]) for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)))
     except (OSError, UnicodeError) as exc:
         raise WebError(f"cannot find the host {host}: {exc}") from exc
     for address in found:
-        if not is_public(address):
+        if not is_public(address) or _own_network(address):
             raise WebError(f"{host} is {address}, which is not a public address; web tools read only the public internet")
     if not found:
         raise WebError(f"cannot find the host {host}")

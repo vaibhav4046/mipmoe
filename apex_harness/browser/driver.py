@@ -497,7 +497,13 @@ class PlaywrightDriver(BrowserDriver):
         if response.status != 200:
             raise RuntimeError(f"download failed: HTTP {response.status}")
         dest.mkdir(parents=True, exist_ok=True)
-        path = dest / (re.sub(r"[^\w.-]", "_", urlsplit(url).path.rsplit("/", 1)[-1]).lstrip(".") or "download.bin")
+        name = re.sub(r"[^\w.-]", "_", urlsplit(url).path.rsplit("/", 1)[-1]).strip(".")[-100:] or "download.bin"
+        if re.fullmatch(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", name, re.I):      # Windows reads these as devices
+            name = f"_{name}"
+        path, number = dest / name, 1
+        while path.exists():
+            number += 1
+            path = dest / f"{Path(name).stem}-{number}{Path(name).suffix}"
         path.write_bytes(response.body())
         return path
 

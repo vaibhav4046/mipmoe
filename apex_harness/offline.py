@@ -70,6 +70,8 @@ def _audit(event: str, args: tuple) -> None:
         check(args[0], lookup=True)
     elif event == "socket.gethostbyaddr":
         check(args[0])
+    elif event == "socket.getnameinfo":     # a reverse lookup asks a name server
+        check(args[0][0])
 
 
 def _watch_windows_loop() -> None:

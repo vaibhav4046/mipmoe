@@ -156,9 +156,7 @@ def read_source(source: str) -> tuple[str, str]:
         for name in ("SKILL.md", "README.md", "readme.md"):
             try:
                 return link, sources.get(base + name)
-            except ValueError:
-                continue
-            except Exception as exc:  # noqa: BLE001 - a missing file is an error of web
+            except ValueError as exc:     # an error of web is one too: only a file that is not there is skipped
                 if "HTTP 404" not in str(exc):
                     raise
         raise ValueError("That repository folder has no SKILL.md or README.md.")

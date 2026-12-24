@@ -133,7 +133,9 @@ def public_addresses(host: str) -> list[str]:
     found = sorted(_addresses(host))
     if not found:
         raise SafetyRefusal(f"cannot find the host {host}")
-    if not all(is_public(address) for address in found):
+    from ..agent.web import _own_network      # here, because that module imports this one
+
+    if not all(is_public(address) and not _own_network(address) for address in found):
         raise SafetyRefusal(f"{host} is not on the public internet; the browser does not open devices in the local network")
     return found
 
@@ -240,11 +242,12 @@ def check_type_target(role: str, input_type: str, name: str, autocomplete: str, 
         raise SafetyRefusal("refusing to type into a payment or identity-number field: the human must enter it themselves")
 
 
-def check_click_target(role: str, name: str, in_payment_form: bool) -> None:
+def check_click_target(role: str, name: str, in_payment_form: bool, text: str = "") -> None:
     """Refuse to submit a payment form or press a pay/purchase control."""
     if in_payment_form and role in {"button", "submit", "link"}:
         raise SafetyRefusal("refusing to submit a payment form: the human must complete payment themselves")
-    if role == "button" and PAYMENT_BUTTON_RE.search(name or ""):
+    label = f"{name} {text}"      # as written finds "CheckOut"; split at capitals finds "buyNow"
+    if role == "button" and any(PAYMENT_BUTTON_RE.search(form) for form in (visible(label), _plain(label))):
         raise SafetyRefusal(f"refusing to press payment control {name!r}: the human must complete payment themselves")
 
 

@@ -265,6 +265,7 @@ function initAgent(root) {
   let asked = "";
   let timer = null;
   let sending = false;
+  let lost = false;        // the last look got no answer
   let moved = false;       // the server has another chat open than this page
   let wasBusy = false;
   let settled = !kind;      // the first look brings the open chat to the mode of this page
@@ -373,6 +374,7 @@ function initAgent(root) {
     try {
       const { status, data } = await api("GET", url + "?chat=" + encodeURIComponent(chat) + "&after=" + next);
       if (status !== 200) throw new Error("HTTP " + status);
+      if (lost) { lost = false; say(""); }
       if (!settled) {
         const fresh = new URLSearchParams(location.search).has("new");
         settled = (data.kind === kind && !fresh) || data.state === "idle";
@@ -390,6 +392,7 @@ function initAgent(root) {
       paint(data);
       later(data.state === "idle" ? (kind ? AGENT_IDLE_MS : 0) : AGENT_POLL_MS);
     } catch (_) {
+      lost = true;
       say(failureText(0, null).text, true);
       later(AGENT_RETRY_MS);
     }
@@ -408,7 +411,8 @@ function initAgent(root) {
   }
 
   async function send() {
-    const text = input.value.trim();
+    const typed = input.value;
+    const text = typed.trim();
     if (sending) return;
     if (!text) { if (attached.length) say("Write what to do with the files, then press Send.", true); return; }
     const files = attached;
@@ -420,7 +424,7 @@ function initAgent(root) {
     let sent = await post("send", { ...message, ...(kind && next && { chat }) });
     if (!sent && moved) sent = (await post("open", { id: chat })) && (await post("send", message));      // back to the chat that this page shows
     if (sent) {
-      input.value = "";
+      if (input.value.startsWith(typed)) input.value = input.value.slice(typed.length).trimStart();      // what was typed meanwhile stays
       attached = attached.filter((path) => !files.includes(path));
       showAttached();
     }

@@ -12,13 +12,17 @@ import os
 import re
 import threading
 import time
-import tomllib
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote_plus, urlencode, urlsplit
 
 from . import library, library_sources as sources, offline
+
+try:
+    import tomllib
+except ModuleNotFoundError:     # Python 3.10
+    import tomli as tomllib
 
 TICK_S = 3600.0
 EVERY = {"daily": timedelta(days=1), "weekly": timedelta(days=7)}
@@ -82,7 +86,7 @@ def topics(folders: list[Path]) -> list[str]:
                             word = re.match(r"[a-z][a-z0-9-]{2,30}", str(dep).lower().lstrip("@"))
                             if word and word.group(0) not in DULL:
                                 counts[word.group(0)] += 2
-                except (OSError, ValueError, AttributeError, IndexError):
+                except (OSError, ValueError, TypeError, AttributeError, IndexError):
                     continue
             if seen > 2000:
                 break

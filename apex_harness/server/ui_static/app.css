@@ -38,7 +38,7 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, a.primary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--text);
   text-decoration: none; cursor: pointer; transition: background var(--quick), border-color var(--quick), transform var(--quick); }
-button:hover { background: var(--raise); } button:active, a.primary:active { transform: translateY(1px); } button:disabled { opacity: .55; cursor: default; }
+button:hover { background: var(--raise); } button:active, a.primary:active { transform: translateY(1px); } button:disabled, button[aria-disabled="true"] { opacity: .55; cursor: default; }
 .composer button, .modes a, .filter, .filter button, .chips li, .starter { border-radius: 999px; } .modes { border-radius: 999px; }
 .primary { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important; font-weight: 600; } .primary:hover { filter: brightness(1.07); }
 .danger, .stop { border-color: var(--bad); color: var(--bad); }
@@ -190,4 +190,4 @@ dialog { width: min(760px, 92vw); max-height: 86vh; padding: 22px; border: 1px s
 @media (max-width: 560px) { .schedule li { grid-template-columns: minmax(0, 1fr); } }
 .stage > .live { position: static; } .stage > .live img { max-height: 34vh; object-fit: contain; object-position: top; }
 .tools .pill { white-space: nowrap; } #model-pill { min-width: 0; } #model-name { overflow: hidden; text-overflow: ellipsis; } .chat:has(> .live:not([hidden])) .tools { flex-wrap: wrap; }
-@media (max-width: 560px) { .tools { flex-wrap: wrap; } #browser-toggle span, #web-toggle span { font-size: 0; } }
+@media (max-width: 560px) { .tools { flex-wrap: wrap; } #browser-toggle span, #web-toggle span, #chat-quick span { font-size: 0; } }

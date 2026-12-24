@@ -114,9 +114,14 @@ class Schedule:
                 if timed:
                     task["next"] = "" if task["every"] == "once" else _text(next_run(task["every"], task["at"], task["day"], now))
                 sealed.store(self._path(), tasks)      # first: a task that cannot be marked must not run again and again
-                if start(before):
+                started = False
+                try:
+                    started = start(before)
+                finally:
+                    if not started:      # busy, or it did not start at all: the task stays due
+                        task.update(before)
+                        sealed.store(self._path(), tasks)
+                if started:
                     return True
-                task.update(before)
-                sealed.store(self._path(), tasks)
                 break
             return False

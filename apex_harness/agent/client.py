@@ -43,6 +43,8 @@ def repeats_itself(text: str) -> bool:
 class ChatError(RuntimeError):
     """The model endpoint failed or returned something that is not a completion."""
 
+    retry = False      # True: a dropped or refused request, which the same request may pass a moment later
+
 
 class HttpChatClient:
     """Chat client for an OpenAI-compatible endpoint (the Apex gateway by default)."""
@@ -76,10 +78,15 @@ class HttpChatClient:
                     return await self._stream(http, {**body, "stream": True})
                 response = await http.post(f"{self.base_url}/chat/completions", json=body)
         except httpx.HTTPError as exc:
-            raise ChatError(f"{self.base_url}: {type(exc).__name__}: {exc}") from exc
+            error = ChatError(f"{self.base_url}: {type(exc).__name__}: {exc}")
+            error.retry = isinstance(exc, (httpx.ConnectError, httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError))
+            raise error from exc
         if response.status_code != 200:
             raise self._refused(response.status_code, response.text)
-        reply = response.json()
+        try:
+            reply = response.json()
+        except ValueError:
+            raise ChatError(f"{self.base_url}: the reply is not JSON: {response.text[:200]}") from None
         self._count(reply)
         return reply
 
@@ -91,7 +98,9 @@ class HttpChatClient:
     def _refused(self, status: int, detail: str) -> ChatError:
         hint = (" The server does not accept the key. If you made a new token, stop the engine and start it again. "
                 "For a server of your own, set APEX_API_KEY to its key.") if status == 401 else ""
-        return ChatError(f"{self.base_url}: HTTP {status}: {detail[:300]}{hint}")
+        error = ChatError(f"{self.base_url}: HTTP {status}: {detail[:300]}{hint}")
+        error.retry = status == 429 or status >= 500
+        return error
 
     async def _stream(self, http: Any, body: dict) -> dict:
         """Read server-sent events into one completion, reporting each piece to ``on_stream``."""
@@ -101,13 +110,14 @@ class HttpChatClient:
         written = 0
         repeating = False
         unseen = {"content": 0, "reasoning_content": 0}      # characters since the last look for a loop
-        finish = None
+        finish, ended = None, False
         async with http.stream("POST", f"{self.base_url}/chat/completions", json=body) as response:
             if response.status_code != 200:
                 error = (await response.aread()).decode("utf-8", "replace")
                 raise self._refused(response.status_code, error)
             async for line in response.aiter_lines():
                 data = line.removeprefix("data:").strip()
+                ended = ended or data == "[DONE]"
                 if not line.startswith("data:") or data == "[DONE]":
                     continue
                 try:
@@ -146,6 +156,8 @@ class HttpChatClient:
                 if looked:
                     repeating = True
                     break
+        if not (finish or ended or repeating):
+            finish = "length"      # the server stopped in the middle: a call may be half written
         message = {"role": "assistant", "content": "".join(text), **({"reasoning_content": "".join(reasoning)} if reasoning else {}),
                    **({"tool_calls": [calls[i] for i in sorted(calls)]} if calls else {}), **({"repeating": True} if repeating else {})}
         return {"choices": [{"message": message, **({"finish_reason": finish} if finish else {})}], **({"usage": {"completion_tokens": written}} if written else {})}

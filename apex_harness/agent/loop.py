@@ -62,6 +62,16 @@ FORMAT_NOTE = ("Your reply does not follow the format that the request asks for:
 _FORMAT = re.compile(
     r"(?:\b(?:end|finish|start|begin)\s+(?:your|the|each|every)\s+(?:final\s+)?(?:reply|answer|response|report|message)\s+with\b"
     r"|\b(?:end|finish|reply|respond|answer)\s+with\s+(?:a|one|the)\s+line\b)[^`\n]{0,40}`([^`\n]{1,40})`", re.I)
+CUT_NOTE = ("Your reply was cut off at the length limit. Continue exactly where it stopped and do not repeat what you wrote. "
+            "If you were about to call a tool, call it now.")
+SMALLER = " The reply was cut off at the length limit: write a large file in smaller parts (write_file for the first part, then edit_file to add the rest)."
+RETRY_WAITS = (1.0, 4.0)      # seconds before a dropped or refused request is sent again
+MAX_CUTS = 3            # continuations of one answer
+# a tool call that the engine did not read: it stands in the text, at the start of a line
+_RAW_CALL = re.compile(r"(?m)^\s*<(?:tool_call>|function=\w+>)")
+EDIT_NOTE = ("Before you finish: these edits failed and never landed:\n{edits}\n"
+             "Make them now, or say in your final reply that they are not done.")
+INTERRUPTED = "[interrupted: the run stopped during this call. It may or may not have run; check before you repeat it.]"
 MIN_THINK_TOKENS = 1024     # what a reply may still use when the reasoning of this attempt is spent
 # `cat > file << 'EOF'`: how models trained on shell work write a file. Without quotes the shell would change $ and `.
 _HEREDOC = re.compile(r"\s*cat\s*>\s*([^\s<>|;&'\"]+)\s*<<\s*(['\"]?)(\w+)\2[ \t]*\n(.*?\n)\3[ \t]*(?:\n(.*))?", re.S)
@@ -115,6 +125,28 @@ def _tried(messages: list[dict]) -> str:
     """The last different calls, so that "another way" has a meaning."""
     calls = dict.fromkeys(f"{c['function']['name']} {c['function']['arguments'][:100]}" for m in messages for c in m.get("tool_calls") or [])
     return "\n".join(list(calls)[-8:])
+
+
+def _clean(value: Any) -> Any:
+    """Without half characters (a lone surrogate): one of them cannot be saved, sent or printed."""
+    if isinstance(value, str):
+        return value.encode("utf-8", "replace").decode("utf-8")
+    if isinstance(value, dict):
+        return {_clean(k): _clean(v) for k, v in value.items()}
+    return [_clean(v) for v in value] if isinstance(value, list) else value
+
+
+def _close_calls(messages: list[dict]) -> list[dict]:
+    """A run that was stopped between a call and its result: every call gets a result, which says that it is not known."""
+    at = max((i for i, m in enumerate(messages) if m.get("tool_calls")), default=None)
+    if at is None:
+        return messages
+    end = at + 1
+    while end < len(messages) and messages[end]["role"] == "tool":
+        end += 1
+    answered = {m.get("tool_call_id") for m in messages[at + 1:end]}
+    missing = [{"role": "tool", "tool_call_id": c["id"], "content": INTERRUPTED} for c in messages[at]["tool_calls"] if c["id"] not in answered]
+    return [*messages[:end], *missing, *messages[end:]]
 
 
 def _call(name: str, args: Any, call_id: str) -> dict:
@@ -200,7 +232,7 @@ class Agent:
 
     def _read_inbox(self, state: LoopState) -> None:
         while not self.inbox.empty():
-            text = self.inbox.get()
+            text = _clean(self.inbox.get())
             state.messages.append({"role": "user", "content": text})
             if not text.startswith("[background "):
                 self.said.append(("user", text))
@@ -289,12 +321,14 @@ class Agent:
                 return await asyncio.to_thread(self.registry.call, name, args), False
             return self.registry.call(name, args), False
         except ToolRefused as exc:
-            if name == "bash" and not str(exc).endswith("approval refused") and (written := self._file_from_shell(args)):     # a person's no is final
+            if name == "bash" and isinstance(args, dict) and not str(exc).endswith("approval refused") and (written := self._file_from_shell(args)):     # a person's no is final
                 return written
             self.emit({"type": "permission_denied", "tool": name, "reason": str(exc)})
             return f"REFUSED: {exc}", True
         except (ToolError, OSError, ValueError) as exc:
             return f"ERROR: {exc}", True
+        except Exception as exc:  # noqa: BLE001 - an argument of the wrong type or a fault in a tool must not end the run
+            return f"ERROR: {name} could not run with these arguments: {type(exc).__name__}: {exc}", True
 
     def _file_from_shell(self, args: dict) -> tuple[str, bool] | None:
         """A refused command that writes a file with a heredoc goes to write_file, under the permission rules of that tool."""
@@ -330,14 +364,16 @@ class Agent:
         return result
 
     async def compact_now(self, state: LoopState, force: bool = False) -> bool:
-        if not force and router.estimate_tokens(state.messages) <= self.config.compact_tokens:
+        # the tool schemas are part of every prompt; at least half of the budget stays for the messages
+        limit = max(self.config.compact_tokens - len(json.dumps(self.registry.specs())) // 4, self.config.compact_tokens // 2)
+        if not force and router.estimate_tokens(state.messages) <= limit:
             return False
         if not force:
-            lighter, dropped = drop_old_outputs(state.messages, self.config.compact_tokens)
+            lighter, dropped = drop_old_outputs(state.messages, limit)
             if dropped:
                 state.messages = lighter
                 self.emit({"type": "outputs_dropped", "count": dropped})
-                if router.estimate_tokens(lighter) <= self.config.compact_tokens:
+                if router.estimate_tokens(lighter) <= limit:
                     return True
         context = self.hooks.context_for("PreCompact", {"messages": len(state.messages)})
         shorter, changed = await compact_with_model(self.client, state.messages, self.config.keep_tail)
@@ -365,12 +401,20 @@ class Agent:
         expansion = self.commands.expand(prompt) if self.depth == 0 else None
         if expansion and expansion.kind == "builtin":
             return await self._builtin(expansion.name, expansion.text)
-        text = expansion.text if expansion else prompt
+        text = _clean(expansion.text if expansion else prompt)
         extra = self.hooks.context_for("UserPromptSubmit", {"prompt": text})
         user = {"role": "user", "content": f"{text}\n\n{extra}" if extra else text}
         saved = self.checkpointer.load() if (resume and self.checkpointer) else None
         state = saved or LoopState(self.session_id, messages=[{"role": "system", "content": self.system_prompt()}])
         state.done = False
+        if saved:
+            state.messages = _close_calls(state.messages)
+            for function in (c["function"] for m in state.messages for c in m.get("tool_calls") or []):
+                if function["name"] in ("read_file", "write_file", "edit_file"):
+                    try:
+                        self.registry.remember(str(json.loads(function["arguments"])["path"]))
+                    except (ValueError, KeyError, TypeError):
+                        continue
         # reasoning belongs to the tool loop it was written in; the finished ones only fill the window
         state.messages = [{k: v for k, v in m.items() if k != "reasoning_content"} for m in state.messages]
         state.messages.append(user)
@@ -396,7 +440,7 @@ class Agent:
         specs = self.registry.specs()       # they stay in the request: without them the engine reads the whole prompt again
         body = {"messages": state.messages, **self.config.params, **self.config.act_params, **({"tools": specs, "tool_choice": "none"} if specs else {})}
         try:
-            message = reply_message(await self.client(stabilize_request(body)))
+            message = await self._request(body)
         except ChatError:
             message = {}
         content = message.get("content")
@@ -406,23 +450,29 @@ class Agent:
         return answer
 
     async def _loop(self, state: LoopState, request: str) -> dict:
-        bad_streak, turns, repeats, last_step = 0, 0, 0, []
-        format_asked, looped = False, False
+        bad_streak, turns, repeats, last = 0, 0, 0, set()
+        format_asked, looped, cuts, carried, told = False, False, 0, "", len(self.said)
+        results: dict[tuple, int] = {}      # (tool, arguments, output) -> how often, over the whole attempt
+        unmade: dict[str, str] = {}         # file -> why its last edit failed
+        edits_asked = False
         start, restarts, last_failure, thought = list(state.messages), 0, None, 0
         while turns < self.config.max_turns:
             turns += 1
             self._read_inbox(state)
-            await self.compact_now(state)
+            if await self.compact_now(state):      # a result that left the context may be asked for again
+                shown = [without_times(m.get("content") or "") for m in state.messages if m["role"] == "tool"]
+                results = {key: times for key, times in results.items() if any(text.startswith(key[2]) for text in shown)}
             specs = self.registry.specs()
             budget = {"thinking_budget_tokens": max(MIN_THINK_TOKENS, self.config.think - thought)} if self.config.think else {}
             if looped:      # a long thought is where a reply starts to go in circles
                 budget, looped = {"thinking_budget_tokens": MIN_THINK_TOKENS}, False
             body = {"messages": self._with_memory(state.messages), **self.config.params, **budget, **(self.config.act_params if repeats else {}), **({"tools": specs} if specs else {})}
             try:
-                message = reply_message(await self.client(stabilize_request(body)))
+                message = _clean(await self._request(body))
             except ChatError as exc:
-                if CONTEXT_OVERFLOW in str(exc) and await self.compact_now(state, force=True):
-                    continue        # the token estimate was too low; the summary is short, so the next request fits
+                size = router.estimate_tokens(state.messages)
+                if CONTEXT_OVERFLOW in str(exc) and await self.compact_now(state, force=True) and router.estimate_tokens(state.messages) < size:
+                    continue        # the token estimate was too low; the summary is shorter, so the next request may fit
                 return self._result("model_error", str(exc), turns)
             notes: list[str] = []
             stuck = False
@@ -431,6 +481,9 @@ class Agent:
             calls = [dict(c, id=c.get("id") or f"call_{turns}_{i}") for i, c in enumerate(message.get("tool_calls") or [])]
             calls = calls or self._text_call(message)
             content = message.get("content") or ""
+            cut = bool(message.get("truncated"))
+            if not calls and _RAW_CALL.search(re.sub(r"```.*?(?:```|\Z)", "", content, flags=re.S)):
+                notes.append("a tool call was written as text and was not run; send it as a real tool call")
             if not calls and (message.get("repeating") or repeats_itself(content)):
                 looped, content = True, content[:600] + "\n[stopped: the reply repeated itself]"
                 notes.append("the reply repeated the same lines again and again; think briefly and say it once")
@@ -439,40 +492,68 @@ class Agent:
                 reply["reasoning_content"] = message["reasoning_content"]
             state.messages.append(reply)
             state.step += 1
+            if calls:
+                self._save(state)      # Stop during a call must not forget that it was made
             self.emit({"type": "assistant", "text": reply["content"], "tool_calls": [c["function"]["name"] for c in calls]})
             if calls:
-                bad_streak = 0
-                step = []
+                bad_streak, carried = 0, ""
+                step, stale = [], []
                 for call in calls:
                     self.outside = self.outside or call["function"]["name"] not in SAFE_TOOLS
                     output, failed = await self._execute(call)
-                    step.append((call["function"]["name"], call["function"]["arguments"], without_times(output)))
-                    if step[-1] in last_step:
+                    output = _clean(output)
+                    name = call["function"]["name"]
+                    key = (name, call["function"]["arguments"], without_times(output))
+                    if name in ("write_file", "edit_file"):
+                        self._edit_outcome(unmade, call["function"]["arguments"], output if failed else "")
+                        if not failed and key not in results:
+                            results.clear()      # a file changed: an earlier result can be news again
+                            last = set()
+                    results[key] = results.get(key, 0) + 1
+                    step.append(key)
+                    # at once again, or for the third time: one more look after another step is normal
+                    stale.append(key in last or results[key] > 2)
+                    if stale[-1]:
                         output += f"{REPEAT_NOTE}\n[Calls made so far, do not send one of them again:\n{_tried(state.messages)}]"
                     elif not failed and _seen(state.messages, call, output):
                         output += SEEN_NOTE
                     try:
-                        shown = json.loads(call["function"]["arguments"] or "{}")
-                    except ValueError:
+                        shown = _clean(json.loads(call["function"]["arguments"] or "{}"))
+                    except (ValueError, RecursionError):
                         shown = call["function"]["arguments"]
                     state.messages.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+                    self._save(state)
                     self.emit({"type": "tool_result", "tool": call["function"]["name"], "arguments": shown, "is_error": failed, "content": output[:2000]})
-                repeats, last_step = (repeats + 1 if step == last_step else 0), step
+                repeats, last = repeats + 1 if all(stale) else 0, set(step)      # also a cycle A, B, C, A, B, C
                 if notes:      # another call of the same reply could not be used: the model must not think that it ran
-                    state.messages.append({"role": "user", "content": "Not run: " + "; ".join(notes) + ". Send it again if you need it."})
-            elif notes or not reply["content"].strip():
+                    state.messages.append({"role": "user", "content": "Not run: " + "; ".join(notes) + ". Send it again if you need it." + (SMALLER if cut else "")})
+            elif notes or not (reply["content"].strip() or carried):
                 # an empty reply is no answer: the model usually reasoned until the length limit cut it off
                 notes = notes or ["the reply was empty; reason briefly, then act"]
                 bad_streak += 1
                 if bad_streak > self.config.max_tool_retries:
                     return await self._stopped("tool_retry_exhausted", "; ".join(notes), turns)
                 state.messages.append({"role": "user", "content": "Your reply could not be used: " + "; ".join(notes)
-                                       + ". Send a valid call or a final answer."})
+                                       + ". Send a valid call or a final answer." + (SMALLER if cut else "")})
+            elif cut and cuts < MAX_CUTS:      # half an answer is not "done"
+                cuts, carried = cuts + 1, carried + content
+                state.messages.append({"role": "user", "content": CUT_NOTE})
+            elif cut:
+                self._save(state)
+                return await self._stopped("reply_cut_off", f"the reply was cut off {cuts + 1} times at the length limit", turns, carried + content)
             else:
+                if carried and not content.startswith(carried[:40]):      # else the model began again from the start
+                    content = carried + content
+                if unmade and not edits_asked and turns < self.config.max_turns:
+                    edits_asked, carried = True, ""
+                    edits = "\n".join(f"- {name}: {why[:200]}" for name, why in unmade.items())
+                    state.messages.append({"role": "user", "content": EDIT_NOTE.format(edits=edits)})
+                    self._save(state)
+                    continue
                 failure = await self._check_failure()
                 if failure is None:
                     if not format_asked and turns < self.config.max_turns and (sentence := missed_format(request, content)):
-                        format_asked = True
+                        format_asked, carried = True, ""
                         state.messages.append({"role": "user", "content": FORMAT_NOTE.format(sentence=sentence)})
                         self._save(state)
                         continue
@@ -483,29 +564,53 @@ class Agent:
                         self._save(state)
                         continue
                     state.done = True
-                    self.said.append(("assistant", reply["content"]))
+                    self.said.append(("assistant", content))
                     self._save(state)
-                    return self._result("success", reply["content"], turns)
+                    if unmade:      # the person must not believe a change that is not there
+                        content += f"\n\n[These edits failed and changed nothing: {', '.join(unmade)}]"
+                    return self._result("success", content, turns)
                 stuck, last_failure = without_times(failure) == last_failure, without_times(failure)      # "done" again, and nothing got better
                 state.messages.append({"role": "user", "content": f"You are not done. The check `{self.config.check}` fails:\n\n{failure}\n\nFind the cause and fix it."})
             self._save(state)
             if repeats < MAX_REPEATS and not stuck:
                 continue
-            why = (f"{calls[0]['function']['name']} was called {repeats + 1} times with the same result" if calls else "the check still fails in the same way")
+            why = (f"{calls[0]['function']['name']} and other calls only repeated earlier results, {repeats} turns in a row" if calls else "the check still fails in the same way")
             if not self.config.check or restarts >= MAX_RESTARTS:
                 answer = await self._last_answer(state, f"is stopped, because {why}") if calls else ""
                 return await self._stopped("repeated_call" if calls else "check_failed", f"stopped: {why}", turns, answer)
-            restarts, repeats, bad_streak, last_step, last_failure, thought = restarts + 1, 0, 0, [], None, 0
-            state.messages = self._fresh_start(start, await self._check_failure())
+            restarts, repeats, bad_streak, last_failure, thought = restarts + 1, 0, 0, None, 0
+            results, last, carried = {}, set(), ""
+            state.messages = self._fresh_start(start, await self._check_failure(), [t for r, t in self.said[told:] if r == "user"])
             self.emit({"type": "system", "subtype": "restart", "reason": why})
         answer = await self._last_answer(state, f"used all of its {self.config.max_turns} turns")
         return await self._stopped("max_turns", f"stopped after {self.config.max_turns} turns", turns, answer)
+
+    def _edit_outcome(self, unmade: dict[str, str], arguments: str, output: str) -> None:
+        """Keep the files whose edit failed and did not land later. A refusal is a decision, not a failure."""
+        try:
+            name = self.registry._real(str(json.loads(arguments)["path"]))
+        except (ValueError, KeyError, TypeError):
+            return
+        if output.startswith("ERROR"):
+            unmade[name] = output.removeprefix("ERROR: ")
+        elif not output:
+            unmade.pop(name, None)
+
+    async def _request(self, body: dict) -> dict:
+        for wait in RETRY_WAITS:
+            try:
+                return reply_message(await self.client(stabilize_request(body)))
+            except ChatError as exc:
+                if not exc.retry:
+                    raise
+                await asyncio.sleep(wait)
+        return reply_message(await self.client(stabilize_request(body)))
 
     async def _check_failure(self) -> str | None:
         """The end of the check's output when it fails; None when it passes or when there is no check."""
         if not self.config.check:
             return None
-        passed, output = await asyncio.to_thread(run_check, self.config.check, self.workspace)
+        passed, output = await asyncio.to_thread(run_check, self.config.check, self.workspace, self.jobs.front)
         self.emit({"type": "check", "passed": passed, "output": output[-2000:]})
         return None if passed else output
 
@@ -515,9 +620,11 @@ class Agent:
             return self._result("success", f"the check passes ({text})", turns, answer)
         return self._result(subtype, text, turns, answer)
 
-    def _fresh_start(self, start: list[dict], failure: str | None) -> list[dict]:
+    def _fresh_start(self, start: list[dict], failure: str | None, told: list[str]) -> list[dict]:
         """The first request again, without the history in which the model went in circles."""
         state = f"The check `{self.config.check}` " + (f"fails now:\n\n{failure}" if failure else "passes now.")
         note = f"\n\nAn earlier attempt got stuck. Its files are still in the project. {state}\n\nChoose a different approach and write the solution early."
+        if told:
+            note += "\n\nThe person also said during that attempt:\n" + "\n".join(f"- {text}" for text in told)
         return [*start[:-1], {**start[-1], "content": start[-1]["content"] + note}]
 

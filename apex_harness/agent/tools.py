@@ -9,6 +9,7 @@ undo them (shell side effects are not tracked, like any editor-level undo).
 """
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
@@ -25,7 +26,7 @@ from .hooks import HookRegistry
 from .jobs import run_tree
 from .paths import PathEscape, resolve_inside
 from .permissions import (
-    DESTRUCTIVE, EXEC, MCP_ACTION, READ, WRITE, PermissionEngine, Risk, ToolRefused,
+    DESTRUCTIVE, EXEC, MCP_ACTION, READ, WRITE, PermissionDenied, PermissionEngine, Risk, ToolRefused,
 )
 from .shellenv import git_runs_programs
 from .skills import SkillError, SkillStore
@@ -33,6 +34,10 @@ from .skills import SkillError, SkillStore
 OUTPUT_CHARS = 20_000
 BASH_TIMEOUT_S = 120.0
 MAX_MATCHES = 200
+LEFT_OUT = "more characters of this old call left out"      # compaction writes it into old calls
+NAMES_LOOKED_AT = 5000
+_PATH_TOOLS = frozenset({"read_file", "write_file", "edit_file", "grep", "chart"})
+MAX_FILE_BYTES = 20 * 2**20      # a text file is held in memory as a whole; a model file in the folder is gigabytes
 _READ_COMMANDS = frozenset({"ls", "dir", "pwd", "cat", "type", "head", "tail", "wc", "echo"})
 _GIT_READS = frozenset({"status", "diff", "log", "show", "rev-parse", "ls-files"})
 _GIT_FLAGS = frozenset({  # git accepts any unique prefix of an option (--out writes a file), so only whole known names pass
@@ -84,7 +89,12 @@ def _clip(text: str, limit: int = OUTPUT_CHARS, ends: bool = False) -> str:
     if ends:
         head = limit // 3
         return f"{text[:head]}\n[{len(text) - limit} chars left out here; run a narrower command to see them]\n{text[head - limit:]}"
-    return text[:limit] + f"\n[truncated {len(text) - limit} chars; read_file takes offset and limit]"
+    head, how = text[:limit], "read_file takes offset and limit"
+    if (end := head.rfind("\n")) > limit // 2:      # cut at a line end, unless that throws away half of the text
+        head = head[:end]
+        last = head.rsplit("\n", 1)[-1].partition("\t")[0]      # read_file numbers its lines
+        how = f"{how}; read on with offset={last}" if last.isdigit() else how
+    return head + f"\n[truncated {len(text) - len(head)} chars; {how}]"
 
 
 def _is_plain_read(command: str) -> bool:
@@ -129,10 +139,10 @@ def classify_bash(command: str) -> Risk:
 
     if found(_PUSH):
         return Risk(DESTRUCTIVE, "pushes or publishes outside the machine", "submit_external")
+    if found(_NETWORK):      # before the delete patterns: YOLO passes a delete, never a command that also sends
+        return Risk(DESTRUCTIVE, "uses the network", "submit_external")
     if found(_DELETE):
         return Risk(DESTRUCTIVE, "deletes or overwrites data", "delete_weights")
-    if found(_NETWORK):
-        return Risk(DESTRUCTIVE, "uses the network", "submit_external")
     if _is_plain_read(command):
         return Risk(READ, "read-only command", "read")
     return Risk(EXEC, "runs a shell command", "bench")
@@ -148,6 +158,37 @@ def offline_refusal(command: str) -> str:
 def _text_only(target: Path) -> None:
     if target.suffix.lower() in DOCUMENT_SUFFIXES or target.suffix.lower() in UNREADABLE:
         raise ToolError(f"Apex cannot write {target.suffix} files. Write a new .md, .txt or .csv file instead.")
+
+
+def _fits(target: Path, name: object) -> None:
+    if target.stat().st_size > MAX_FILE_BYTES:
+        raise ToolError(f"{name} is too big ({target.stat().st_size >> 20} MiB) for the file tools. Use a command or a script.")
+
+
+def _not_a_note(*texts: str) -> None:
+    if any(re.search(rf"\[\d+ {LEFT_OUT}", text) for text in texts):
+        raise ToolError("the text holds a note about characters left out of an old call. Read the file and send the real text.")
+
+
+_WORDS = {"true": True, "1": True, "yes": True, "false": False, "0": False, "no": False, "": False}
+
+
+def _typed(parameters: dict, args: dict) -> dict:
+    """Text such as "false" or "3" as the type that the schema names: Python takes the text "false" for true."""
+    out = dict(args)
+    for key, spec in (parameters.get("properties") or {}).items():
+        value, kind = out.get(key), spec.get("type") if isinstance(spec, dict) else None
+        if not isinstance(value, str):
+            continue
+        word = value.strip().lower()
+        if kind == "boolean":
+            out[key] = _WORDS.get(word, value)
+        elif kind in ("integer", "number"):
+            try:
+                out[key] = int(word) if kind == "integer" else float(word)
+            except ValueError:
+                pass      # the tool says what is wrong
+    return out
 
 
 def _schema(**props: dict) -> dict:
@@ -173,7 +214,8 @@ class ToolRegistry:
         self.engine, self.hooks, self.skills = engine, hooks or HookRegistry(), skills
         self.allowed, self.disallowed = allowed, disallowed
         self.tools: dict[str, Tool] = {}
-        self.snapshots: list[tuple[Path, str | None]] = []
+        self.snapshots: list[tuple[Path, bytes | None]] = []
+        self.seen: set[Path] = set()      # files that the model has read or written: only those may be overwritten
         self.todos: list[dict] = []
         self.background: Callable[[str, float], str] | None = None      # set by the agent that owns this registry
         self.front: set | None = None
@@ -197,7 +239,7 @@ class ToolRegistry:
         clone = ToolRegistry.__new__(ToolRegistry)
         clone.workspace, clone.hooks, clone.skills = self.workspace, self.hooks, self.skills
         clone.engine, clone.output_chars = engine, self.output_chars
-        clone.tools, clone.snapshots, clone.todos = dict(self.tools), self.snapshots, []
+        clone.tools, clone.snapshots, clone.todos, clone.seen = dict(self.tools), self.snapshots, [], self.seen
         clone.index = self.index
         parent = set(self.names())
         clone.allowed = frozenset(parent if allowed is None else parent & allowed)
@@ -211,13 +253,39 @@ class ToolRegistry:
             raise ToolError(f"{name}: arguments must be an object")
         tool = self.tools[name]
         pre = self.hooks.pre_tool(name, args)
-        final = pre.updated_input if pre.updated_input is not None else args
-        self.engine.authorize(name, final, tool.classify(final), tool.primary(final), (pre.decision, pre.reason))
+        final = _typed(tool.parameters, pre.updated_input if pre.updated_input is not None else args)
+        self.engine.authorize(name, final, tool.classify(final), self._name_for_rules(name, tool.primary(final)), (pre.decision, pre.reason))
         out = _clip(tool.run(final), self.output_chars, ends=name == "bash")
         extra = self.hooks.context_for("PostToolUse", {"tool_name": name, "tool_input": final, "tool_response": out}, name)
         return f"{out}\n[hook] {extra}" if extra else out
 
     # -- paths --------------------------------------------------------------
+    def _real(self, path: str) -> str:
+        """The name in the folder of the file that ``path`` leads to, through a link or junction; else ``path``."""
+        try:
+            target, inside = self._locate(path)
+            return target.relative_to(self.workspace).as_posix() if inside else path
+        except (ToolError, OSError, ValueError):
+            return path
+
+    def _name_for_rules(self, name: str, primary: str) -> str:
+        """The form of the path that the rules judge: as written, as seen from the folder, or in full.
+
+        A junction or an absolute path must not get past a rule, so a deny or ask rule that fits any form applies.
+        Without such a rule, an absolute path inside the folder counts as the path in the folder.
+        """
+        if name not in _PATH_TOOLS or not primary:
+            return primary
+        real, engine = self._real(primary), self.engine
+        absolute = primary.startswith(("/", "\\")) or Path(primary).expanduser().is_absolute()
+        forms = (primary, real, (self.workspace / real).as_posix()) if absolute else (primary, real)
+        denied = next((form for form in forms if engine._matches(engine.deny, name, form)), None)
+        if denied or engine.hidden(real):
+            return denied or real
+        if asked := next((form for form in forms if engine._matches(engine.ask, name, form)), None):
+            return asked
+        return real if absolute else primary
+
     def _inside(self, path: str, *, protect: bool) -> Path:
         try:
             return resolve_inside(self.workspace, path, protect=protect)
@@ -226,11 +294,38 @@ class ToolRegistry:
 
     def _locate(self, path: str) -> tuple[Path, bool]:
         """(resolved path, inside the workspace). Absolute paths may point outside."""
+        if os.name == "nt":      # Git Bash prints /c/dir for C:/dir, and the model copies it
+            path = re.sub(r"^/([A-Za-z])(?=/)", r"\1:", path)
+        if re.match(r"[\\/]{2}", path):      # a network path: to resolve it signs in to that host before anyone has agreed
+            return Path(path), False
         candidate = Path(path).expanduser()
         if candidate.is_absolute():
             target = candidate.resolve()
             return target, target == self.workspace or self.workspace in target.parents
         return self._inside(path, protect=False), True
+
+    def _readable(self, path: str) -> Path:
+        """Relative, or absolute inside the folder: a model copies the path that a command printed."""
+        try:
+            target, inside = self._locate(path)
+        except ToolError as exc:
+            raise ToolError(f"{exc}.{self._similar(path)}") from exc
+        if not inside:
+            raise ToolError(f"path is outside the project folder: {path!r}.{self._similar(path)}")
+        return target
+
+    def _similar(self, path: str) -> str:
+        """The files with the closest names, so that a model with a wrong path does not guess again and again."""
+        names: dict[str, list[str]] = {}
+        for count, (found, _stat) in enumerate(self.index._walk()):
+            if count >= NAMES_LOOKED_AT:
+                break
+            relative = found.relative_to(self.workspace).as_posix()
+            if not self.engine.hidden(relative):
+                names.setdefault(found.name, []).append(relative)
+        close = difflib.get_close_matches(path.replace("\\", "/").rsplit("/", 1)[-1], names, n=5, cutoff=0.6)
+        found_as = [relative for name in close for relative in names[name]][:5]
+        return f" Files with a similar name: {', '.join(found_as)}" if found_as else ""
 
     def _write_risk(self, args: dict) -> Risk:
         try:
@@ -245,8 +340,15 @@ class ToolRegistry:
         return Risk(WRITE, "edits a file in the repository", "draft")
 
     def _snapshot(self, target: Path) -> None:
-        old = target.read_text(encoding="utf-8", errors="replace") if target.is_file() else None
+        old = target.read_bytes() if target.is_file() else None      # bytes: rewind must not change line ends or encoding
         self.snapshots.append((target, old))
+
+    def remember(self, path: str) -> None:
+        """A file that an earlier run of the same chat read or wrote."""
+        try:
+            self.seen.add(self._locate(path)[0])
+        except (ToolError, OSError, ValueError):
+            pass
 
     def rewind(self, count: int = 1) -> list[str]:
         """Undo the last ``count`` tracked edits; returns the paths restored."""
@@ -256,16 +358,17 @@ class ToolRegistry:
             if old is None:
                 target.unlink(missing_ok=True)
             else:
-                target.write_text(old, encoding="utf-8", newline="")
+                target.write_bytes(old)
             restored.append(str(target))
         return restored
 
     # -- built-in tools -----------------------------------------------------
     def _read_file(self, args: dict) -> str:
-        target = self._inside(str(args.get("path", "")), protect=False)
+        target = self._readable(str(args.get("path", "")))
         if not target.is_file():
-            raise ToolError(f"not a file: {args.get('path')}")
+            raise ToolError(f"not a file: {args.get('path')}.{self._similar(str(args.get('path', '')))}")
         lines = self._lines_of(target)
+        self.seen.add(target)
         start = max(0, int(args.get("offset") or 0))
         stop = start + int(args["limit"]) if args.get("limit") else len(lines)
         shown = [f"{i + 1}\t{line}" for i, line in enumerate(lines[start:stop], start)]
@@ -280,11 +383,28 @@ class ToolRegistry:
         if suffix in UNREADABLE:
             raise ToolError(f"{target.name} cannot be read: it is {UNREADABLE[suffix]}.")
         if suffix not in DOCUMENT_SUFFIXES:
-            return target.read_text(encoding="utf-8", errors="replace").splitlines()
+            _fits(target, target.name)
+            data = target.read_bytes()
+            if data.startswith((b"\xff\xfe", b"\xfe\xff")):      # what `>` of Windows PowerShell writes
+                return data.decode("utf-16", "replace").splitlines()
+            if b"\0" in data[:8192]:
+                raise ToolError(f"{target.name} cannot be read: it is a binary file.")
+            return data.decode("utf-8", "replace").splitlines()
         try:
             return document_text(target).splitlines()
         except DocumentError as exc:
             raise ToolError(f"{target.name} cannot be read: {exc}.") from exc
+
+    def _write_new(self, args: dict) -> str:
+        """write_file for the model: not over a file that it has not seen, or its guess replaces the person's content."""
+        target, _ = self._locate(str(args.get("path", "")))
+        _text_only(target)      # first these two: for such a file "read it first" would lead nowhere
+        if target.is_file():
+            _fits(target, args.get("path"))
+        if target not in self.seen and target.is_file() and target.stat().st_size:
+            raise ToolError(f"{args.get('path')} exists and you have not read it. Call read_file on it first, then send "
+                            "the whole new content, or change a part with edit_file.")
+        return self._write_file(args)
 
     def _write_file(self, args: dict) -> str:
         target, inside = self._locate(str(args.get("path", "")))
@@ -292,9 +412,18 @@ class ToolRegistry:
         if not isinstance(content, str):
             raise ToolError("write_file needs a string 'content'")
         _text_only(target)
+        _not_a_note(content)
+        if target.is_dir():
+            raise ToolError(f"{args.get('path') or 'the path'} is a folder; give the path of a file")
+        data = content.encode("utf-8", "replace")      # before the file is opened: half a character must not empty it
+        if target.is_file():
+            _fits(target, args.get("path"))
+            if b"\r\n" in target.read_bytes() and b"\r\n" not in data:
+                data = data.replace(b"\n", b"\r\n")
         self._snapshot(target)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8", newline="")
+        target.write_bytes(data)
+        self.seen.add(target)
         return f"wrote {len(content)} chars to {args['path']}" + syntax_note(target.suffix, content)
 
     def _edit_file(self, args: dict) -> str:
@@ -302,11 +431,19 @@ class ToolRegistry:
         old, new = args.get("old"), args.get("new")
         if not isinstance(old, str) or not isinstance(new, str) or not old:
             raise ToolError("edit_file needs non-empty string 'old' and string 'new'")
+        if old == new:
+            raise ToolError("'old' and 'new' are the same, so nothing would change")
+        _not_a_note(new)
         if not target.is_file():
-            raise ToolError(f"not a file: {args.get('path')}")
+            raise ToolError(f"not a file: {args.get('path')}.{self._similar(str(args.get('path', '')))}")
         _text_only(target)
-        with target.open(encoding="utf-8", errors="replace", newline="") as handle:
-            text = handle.read()
+        _fits(target, args.get("path"))
+        try:
+            text = target.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            text = "\0"
+        if "\0" in text:      # writing it back would replace every byte that is not UTF-8
+            raise ToolError(f"{args.get('path')} is not UTF-8 text (binary, or another encoding). edit_file would damage it.")
         crlf = "\r\n" in text      # work with plain line ends, and write the file back as it was
         text, old, new = text.replace("\r\n", "\n"), old.replace("\r\n", "\n"), new.replace("\r\n", "\n")
         count = text.count(old)
@@ -319,7 +456,8 @@ class ToolRegistry:
             raise ToolError(f"'old' text occurs {count} times; make it longer or set replace_all")
         self._snapshot(target)
         changed = text.replace(old, new)
-        target.write_text(changed.replace("\n", "\r\n") if crlf else changed, encoding="utf-8", newline="")
+        target.write_bytes((changed.replace("\n", "\r\n") if crlf else changed).encode("utf-8", "replace"))
+        self.seen.add(target)
         return f"edited {args['path']} ({count} replacement{'s' if count != 1 else ''})" + syntax_note(target.suffix, changed)
 
     def _glob(self, args: dict) -> str:
@@ -330,6 +468,9 @@ class ToolRegistry:
 
     def _relative_pattern(self, value: object) -> str:
         pattern = str(value or "")
+        inside = self.workspace.as_posix() + "/"
+        if pattern.replace("\\", "/").casefold().startswith(inside.casefold()):
+            pattern = pattern.replace("\\", "/")[len(inside):]
         if not pattern or pattern.startswith(("/", "\\")) or ".." in pattern or ":" in pattern:
             raise ToolError("pattern must be relative, without '..'")
         return pattern
@@ -339,7 +480,7 @@ class ToolRegistry:
             rx = re.compile(str(args.get("pattern", "")))
         except re.error as exc:
             raise ToolError(f"bad regex: {exc}") from exc
-        root = self._inside(str(args.get("path") or "."), protect=False)
+        root = self._readable(str(args.get("path") or "."))
         pattern = self._relative_pattern(args.get("glob") or "**/*")
         files = [root] if root.is_file() else sorted(root.glob(pattern))
         out, unread = [], []        # unread: "no matches" must not be read as "not in the documents"
@@ -347,7 +488,7 @@ class ToolRegistry:
             if not path.is_file() or ".git" in path.relative_to(self.workspace).parts or not path.resolve().is_relative_to(self.workspace):
                 continue        # a link that leads out of the folder is not followed
             name, suffix, page = path.relative_to(self.workspace).as_posix(), path.suffix.lower(), ""
-            if self.engine.hidden(name):
+            if self.engine.hidden(name) or self.engine.hidden(path.resolve().relative_to(self.workspace).as_posix()):
                 continue
             try:
                 if suffix in DOCUMENT_SUFFIXES or suffix in UNREADABLE:
@@ -355,6 +496,7 @@ class ToolRegistry:
                     if scanned := lines.count(NO_PAGE_TEXT):
                         unread.append(f"{name}: {scanned} scanned or empty page(s)")
                 else:
+                    _fits(path, name)
                     lines = path.read_text(encoding="utf-8").splitlines()
             except ToolError as exc:
                 unread.append(str(exc))
@@ -375,11 +517,14 @@ class ToolRegistry:
         query = str(args.get("query", "")).strip()
         if not query:
             raise ToolError("search_files needs a query")
-        return self.index.search(query, self.engine.hidden)
+        return self.index.search(query, lambda name: self.engine.hidden(name) or self.engine.hidden(self._real(name)))
 
     def _bash_risk(self, args: dict) -> Risk:
         command = str(args.get("command", ""))
         risk = classify_bash(command)
+        if risk.level == READ and any((real := self._real(word)) != word and self.engine.hidden(real)
+                                      for word in re.split(r"[\s=:]+", command.strip())[1:]):
+            raise self.engine._refuse(PermissionDenied("bash: the command reads a file that a deny rule hides"), "bash")
         if risk.level == READ and command.strip().startswith("git ") and git_runs_programs(self.workspace):
             return Risk(EXEC, "runs Git, and the settings of this repository start other programs", "bench")
         return risk
@@ -396,7 +541,9 @@ class ToolRegistry:
         try:
             done = run_tree(command, self.workspace, timeout, self.front)
         except subprocess.TimeoutExpired as exc:
-            raise ToolError(f"command timed out after {timeout}s") from exc
+            printed = _clip(f"{exc.stdout or ''}{exc.stderr or ''}", self.output_chars // 2, ends=True)
+            raise ToolError(f"command timed out after {timeout:.0f}s and was stopped. For a longer command set background to true."
+                            + (f" Its output until then:\n{printed}" if printed else "")) from exc
         return f"exit {done.returncode}\n{done.stdout}{done.stderr}"
 
     def _todo_write(self, args: dict) -> str:
@@ -424,8 +571,8 @@ class ToolRegistry:
                  "as text, with [page N], [sheet NAME] or [slide N] lines: cite the file and that part. Scanned pages are not read.",
                  _schema(path=_s("relative path"), offset={"type": "integer", "optional": True, "description": "lines to skip: offset 100 starts at line 101"},
                          limit={"type": "integer", "optional": True}), self._read_file, read, path_of),
-            Tool("write_file", "Create or overwrite a file with the given content.",
-                 _schema(path=_s("path"), content=_s("full file content")), self._write_file, self._write_risk, path_of),
+            Tool("write_file", "Create a file with the given content, or overwrite one that you have read.",
+                 _schema(path=_s("path"), content=_s("full file content")), self._write_new, self._write_risk, path_of),
             Tool("edit_file", "Replace exact text in a file; 'old' must occur once unless replace_all.",
                  _schema(path=_s("path"), old=_s("exact text to replace"), new=_s("replacement"),
                          replace_all={"type": "boolean", "optional": True}), self._edit_file, self._write_risk, path_of),

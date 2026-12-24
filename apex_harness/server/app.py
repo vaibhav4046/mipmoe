@@ -1285,7 +1285,7 @@ async def _backend_status(request: Request | None = None) -> dict:
 
 
 async def telemetry_payload(request: Request | None = None) -> dict:
-    hardware, hardware_error = _hardware_profile()
+    hardware, hardware_error = await asyncio.to_thread(_hardware_profile)      # it takes seconds; other requests go on
     disk_root = REGISTRY_PATH.parent if REGISTRY_PATH.parent.exists() else Path.cwd()
     usage = shutil.disk_usage(str(disk_root))
     return {

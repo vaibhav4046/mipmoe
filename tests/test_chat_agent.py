@@ -598,3 +598,56 @@ def test_chat_without_a_folder_does_not_search_old_attachments(web, monkeypatch)
     web.done()
     names = [t["function"]["name"] for t in model.bodies[0]["tools"]]
     assert "search_files" not in names and "read_file" in names
+
+
+def test_a_git_check_asks_when_the_repository_settings_start_programs(web, monkeypatch):
+    monkeypatch.setattr("apex_harness.agent.tools.git_runs_programs", lambda _folder: True)
+    web.model(reply("done"))
+    web.post("send", text="one", kind="code", check="git status")
+    state = web.until(lambda s: s["pending"] or s["state"] == "idle")
+    assert state["pending"] and "git status" in json.dumps(state["pending"])
+
+
+def test_without_a_model_the_page_says_so_in_plain_words(web):
+    def down():
+        from apex_harness.agent.client import ChatError
+
+        raise ChatError('http://127.0.0.1:8088/v1: HTTP 503: {"error": {"message": "backend refused"}}')
+
+    web.model(down)
+    web.post("send", text="hello", kind="chat")
+    note = texts(web.done(), "note")[-1]
+    assert "choose a model" in str(note) and "{" not in str(note) and "503" not in str(note)
+
+
+def test_reading_the_hardware_does_not_stop_the_server(monkeypatch):
+    from apex_harness.server import app
+
+    async def backend(_request=None):
+        return {}
+
+    monkeypatch.setattr(app, "_backend_status", backend)
+    monkeypatch.setattr(app, "_hardware_profile", lambda: (time.sleep(0.5), (None, None))[1])
+
+    async def ticks() -> int:
+        task, count = asyncio.ensure_future(app.telemetry_payload()), 0
+        while not task.done():
+            await asyncio.sleep(0.02)
+            count += 1
+        return count
+
+    assert asyncio.run(ticks()) > 5
+
+
+def test_a_chat_that_cannot_be_sealed_does_not_stay_busy(web, monkeypatch):
+    real = agent_api.sealed.store
+
+    def store(path, data):
+        if path.parent.name == "web_chats":
+            raise agent_api.sealed.SealError("no key")
+        real(path, data)
+
+    monkeypatch.setattr(agent_api.sealed, "store", store)
+    web.model(reply("hi"))
+    assert web.post("send", text="hello", kind="chat").status_code == 200
+    assert any("not saved" in str(note) for note in texts(web.done(), "note"))
