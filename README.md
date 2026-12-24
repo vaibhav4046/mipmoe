@@ -11,7 +11,8 @@ until you turn them on. Apex does not claim to be as good as a cloud model.
 
 ## Start
 
-You need Windows 11, Python 3.10 or newer and an NVIDIA card with 6 GB and driver 580 or newer.
+You need Windows 11 or Linux, Python 3.10 or newer and an NVIDIA card with 6 GB and driver 580 or newer. Apex is tested
+mostly on Windows. On Linux it was checked in WSL2: the engine answered correctly there, and its speed is not measured.
 
 ```sh
 git clone https://github.com/vaibhav4046/mipmoe
@@ -31,7 +32,7 @@ A Windows app with its own window (Rust, 9 MB) is in [`desktop/`](desktop/). It 
 
 ### Building the engine
 
-You need this only on Linux, or to change the engine. The engine is llama.cpp with one patch. On Windows, install Git, the
+You need this only to change the engine, or for a computer that the ready engine does not fit. The engine is llama.cpp with one patch. On Windows, install Git, the
 [NVIDIA CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) and Visual Studio 2022 or its Build Tools with
 "Desktop development with C++".
 
@@ -42,7 +43,7 @@ git -C tools/llama_src apply ../../engine/patches/llama_cpp_630552e.patch
 scripts\build_llama_src.bat
 ```
 
-On Linux, run `sh scripts/build_llama_src.sh` as the last command. The Linux build is not measured.
+On Linux, run `sh scripts/build_llama_src.sh` as the last command.
 
 ## Measured
 

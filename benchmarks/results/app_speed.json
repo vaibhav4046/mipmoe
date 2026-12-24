@@ -1,0 +1,172 @@
+{
+ "rows": [
+  {
+   "at": "2026-12-24T13:48:31",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "engine_ready_s": 26.3,
+   "first_answer_s": 1.69,
+   "tok_s_new_text": 32.365,
+   "rounds": [
+    32.365
+   ],
+   "runs": [
+    {
+     "code_lru": {
+      "wall_s": 8.24,
+      "tokens": 256,
+      "tok_s": 36.6,
+      "drafted_accepted": 0
+     },
+     "code_csv": {
+      "wall_s": 10.25,
+      "tokens": 256,
+      "tok_s": 28.13,
+      "drafted_accepted": 0
+     },
+     "prose_tcp": {
+      "wall_s": 12.53,
+      "tokens": 256,
+      "tok_s": 22.51,
+      "drafted_accepted": 0
+     },
+     "math": {
+      "wall_s": 6.54,
+      "tokens": 256,
+      "tok_s": 45.68,
+      "drafted_accepted": 0
+     }
+    }
+   ],
+   "speculative": false,
+   "pagefile_delta_mib": -498.5,
+   "telemetry": {
+    "sample_count_10hz": 564,
+    "wddm_sample_count": 65,
+    "peak_dedicated_vram_mib": 5793.0,
+    "peak_dedicated_vram_gib": 5.657,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 77.0,
+    "baseline_shared_gpu_memory_mb": 1740.09,
+    "peak_shared_gpu_memory_mb": 1988.23,
+    "shared_gpu_memory_growth_mb": 248.14,
+    "peak_ram_used_gb": 15.474,
+    "min_ram_avail_gb": 0.241,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5793.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-24T13:50:02",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "engine_ready_s": 25.9,
+   "first_answer_s": 1.68,
+   "tok_s_new_text": 43.025,
+   "rounds": [
+    43.025
+   ],
+   "runs": [
+    {
+     "code_lru": {
+      "wall_s": 14.21,
+      "tokens": 256,
+      "tok_s": 19.95,
+      "drafted_accepted": 0
+     },
+     "code_csv": {
+      "wall_s": 7.43,
+      "tokens": 256,
+      "tok_s": 42.44,
+      "drafted_accepted": 0
+     },
+     "prose_tcp": {
+      "wall_s": 6.77,
+      "tokens": 256,
+      "tok_s": 43.61,
+      "drafted_accepted": 0
+     },
+     "math": {
+      "wall_s": 6.63,
+      "tokens": 256,
+      "tok_s": 45.93,
+      "drafted_accepted": 0
+     }
+    }
+   ],
+   "speculative": false,
+   "pagefile_delta_mib": 302.6,
+   "telemetry": {
+    "sample_count_10hz": 536,
+    "wddm_sample_count": 62,
+    "peak_dedicated_vram_mib": 5793.0,
+    "peak_dedicated_vram_gib": 5.657,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 55.0,
+    "baseline_shared_gpu_memory_mb": 1659.52,
+    "peak_shared_gpu_memory_mb": 1987.4,
+    "shared_gpu_memory_growth_mb": 327.88,
+    "peak_ram_used_gb": 14.915,
+    "min_ram_avail_gb": 0.8,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5793.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-24T13:51:29",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "engine_ready_s": 32.1,
+   "first_answer_s": 1.47,
+   "tok_s_new_text": 45.86,
+   "rounds": [
+    45.86
+   ],
+   "runs": [
+    {
+     "code_lru": {
+      "wall_s": 6.63,
+      "tokens": 256,
+      "tok_s": 45.78,
+      "drafted_accepted": 0
+     },
+     "code_csv": {
+      "wall_s": 6.1,
+      "tokens": 256,
+      "tok_s": 48.21,
+      "drafted_accepted": 0
+     },
+     "prose_tcp": {
+      "wall_s": 6.29,
+      "tokens": 256,
+      "tok_s": 45.94,
+      "drafted_accepted": 0
+     },
+     "math": {
+      "wall_s": 6.41,
+      "tokens": 256,
+      "tok_s": 45.56,
+      "drafted_accepted": 0
+     }
+    }
+   ],
+   "speculative": false,
+   "pagefile_delta_mib": 1017.8,
+   "telemetry": {
+    "sample_count_10hz": 508,
+    "wddm_sample_count": 59,
+    "peak_dedicated_vram_mib": 5793.0,
+    "peak_dedicated_vram_gib": 5.657,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 1867.77,
+    "peak_shared_gpu_memory_mb": 1965.96,
+    "shared_gpu_memory_growth_mb": 98.19,
+    "peak_ram_used_gb": 15.668,
+    "min_ram_avail_gb": 0.047,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5793.0 MiB > 5734.4 MiB"
+   }
+  }
+ ]
+}
