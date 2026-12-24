@@ -228,7 +228,7 @@ index 101eae6..56dc53f 100644
  #ifndef NDEBUG
              {
 diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
-index 019f414..766a241 100644
+index 019f414..fd22deb 100644
 --- a/ggml/src/ggml-backend.cpp
 +++ b/ggml/src/ggml-backend.cpp
 @@ -2377,6 +2377,13 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
@@ -263,7 +263,7 @@ index 019f414..766a241 100644
              }
          }
          // the host data of async copies can be overwritten by later splits or by the user after this function returns
-@@ -2413,15 +2426,35 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+@@ -2413,15 +2426,39 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
          for (int input_id = 0; input_id < split->n_inputs; input_id++) {
              struct ggml_tensor * input = split->inputs[input_id].tensor;
              if (ggml_backend_sched_is_host_weight(input) && ggml_backend_sched_split_input_requires_copy(sched, &split->inputs[input_id])) {
@@ -295,11 +295,15 @@ index 019f414..766a241 100644
 +                    timing_count[op] += 1;
 +                }
 +                timing_nodes += n_nodes;
++                if (atoi(getenv("GGML_SPLIT_TIMING")) >= 2 && n_nodes > 0) { // one line per block, so that a slow layer has a name
++                    fprintf(stderr, "[SPLIT] %s nodes=%d ms=%.3f %s .. %s\n", ggml_backend_name(split_backend), n_nodes, dt*1e3,
++                            split->graph.nodes[0]->name, split->graph.nodes[n_nodes - 1]->name);
++                }
 +            }
          } else {
              // similar to ggml_backend_compare_graph_backend
              for (int j0 = 0; j0 < split->graph.n_nodes; j0++) {
-@@ -2464,6 +2497,35 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+@@ -2464,6 +2501,35 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
          prev_backend_id = split_backend_id;
      }
  
@@ -919,10 +923,10 @@ index eccb836..58bf4bc 100644
                      // dot product of q and k for head h
 diff --git a/ggml/src/ggml-cpu/vnni-moe.cpp b/ggml/src/ggml-cpu/vnni-moe.cpp
 new file mode 100644
-index 0000000..3376109
+index 0000000..4bfadd0
 --- /dev/null
 +++ b/ggml/src/ggml-cpu/vnni-moe.cpp
-@@ -0,0 +1,351 @@
+@@ -0,0 +1,359 @@
 +// IQ2_XXS MUL_MAT_ID dispatch to the repacked AVX2 GEMV of repack_vnni.cpp.
 +//
 +// The repacked experts are kept in a bounded LRU cache, keyed by tensor
@@ -1256,7 +1260,15 @@ index 0000000..3376109
 +    return false;
 +}
 +
-+bool ggml_vnni_moe_prepare(const ggml_tensor * src0, const int64_t * counts, int64_t n_as) {
++void ggml_vnni_moe_prepare(const ggml_tensor * src0, const int64_t * counts, int64_t n_as, int ith, int nth) {
++    (void) src0;
++    (void) counts;
++    (void) n_as;
++    (void) ith;
++    (void) nth;
++}
++
++bool ggml_vnni_moe_all_ready(const ggml_tensor * src0, const int64_t * counts, int64_t n_as) {
 +    (void) src0;
 +    (void) counts;
 +    (void) n_as;

@@ -44,3 +44,6 @@ void vnni_gemv_avx2(const VnniMatrix& w, const int8_t* xq, const float* xs, floa
 void vnni_gemv_vnni(const VnniMatrix& w, const int8_t* xq, const float* xs, float* y, int nthreads);
 
 }  // namespace apex
+
+// the llama.cpp patch names these by the earlier name of the project
+namespace mipmoe = apex;
