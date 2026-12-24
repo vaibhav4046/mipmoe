@@ -22,6 +22,11 @@
 #include "repack_vnni.h"
 
 #include <immintrin.h>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#else
+#include <cpuid.h>
+#endif
 
 #if defined(_WIN32)
 #define NOMINMAX
@@ -440,15 +445,23 @@ void gemv_impl(const VnniMatrix& w, int row0, int row1, const int8_t* xq, const 
 // Public API
 // ---------------------------------------------------------------------------
 
+static void read_cpuid(int regs[4], int leaf, int subleaf) {
+#if defined(_MSC_VER)
+    __cpuidex(regs, leaf, subleaf);
+#else
+    __cpuid_count(leaf, subleaf, regs[0], regs[1], regs[2], regs[3]);
+#endif
+}
+
 bool vnni_cpu_supported() {
     int regs[4] = {0, 0, 0, 0};
-    __cpuid(regs, 0);
+    read_cpuid(regs, 0, 0);
     if (regs[0] < 7) return false;
-    __cpuidex(regs, 7, 0);
+    read_cpuid(regs, 7, 0);
     const bool avx512_vnni = (regs[2] & (1 << 11)) != 0;
     const bool avx512_vl = (regs[1] & (1u << 31)) != 0;
     if (regs[0] < 1) return false;  // no leaf 7 subleaf 1
-    __cpuidex(regs, 7, 1);
+    read_cpuid(regs, 7, 1);
     // EAX bit 4: AVX-VNNI (VEX vpdpbusd). This is NOT leaf 7.0 ECX bit 4:
     // on an i5-12450HX the VEX instruction executes while that bit reads 0,
     // and ggml's cpu-feats checks f_7_1_eax[4] as well.
@@ -460,7 +473,7 @@ bool vnni_cpu_supported() {
     // on this CPU while the EVEX form faulted with 0xC000001D, so gate on
     // what the compiled kernel actually executes.
     int r1[4] = {0, 0, 0, 0};
-    __cpuid(r1, 1);
+    read_cpuid(r1, 1, 0);
     const bool osxsave = ((r1[2] >> 27) & 1) != 0;
     const unsigned long long xcr0 = osxsave ? _xgetbv(0) : 0;
     return avx_vnni && avx512_vnni && avx512_vl && (xcr0 & 0xE6) == 0xE6;
