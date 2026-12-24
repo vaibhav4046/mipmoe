@@ -4,7 +4,7 @@ Apex runs local models and coding agents on your own machine. This document stat
 
 ## Defaults and Safeguards
 
-- **Phone access:** Off until you turn it on. It opens a second listener with HTTPS for paired phones only; the main server stays on `127.0.0.1`. A paired phone that is not locked can approve commands, so remove a lost phone at once.
+- **Phone access:** Off until you turn it on. It opens a second listener with HTTPS for paired phones only; the main server stays on `127.0.0.1`. A paired phone that is not locked can approve commands, so remove a lost phone at once. With Tailscale, a crash of Apex can leave its entry in Tailscale Serve until the next start. It then points at a closed port of this computer; `tailscale serve --https=8447 off` removes it.
 - **Loopback binding:** Local API, Web UI and MCP servers bind to `127.0.0.1`. `docker compose` publishes the guardrail proxy on `127.0.0.1` only; inside the container it listens on all interfaces.
 - **Key authentication:** The gateway and Web UI require a local key on `127.0.0.1` (`apex auth show`, `apex auth rotate`). Set `APEX_AUTH=off` only when you accept unauthenticated local access.
 - **Human approval gates:** Applying team edits to your project, sending external requests, pushing Git branches, deleting files, downloading large models, and pressing sensitive browser controls require explicit human confirmation.

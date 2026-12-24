@@ -43,7 +43,7 @@ def test_a_key_or_password_is_refused(folder, secret):
 
 @pytest.mark.parametrize(("text", "why"), [
     ("Write a mail to asha.rao@example.co.uk about a delay.", "email address"),
-    ("Why can C:\\Users\\asha\\case is not open?", "file path"), ("Read /home/asha/case/ first.", "file path"),
+    ("Why can C:\\Users\\me\\case is not open?", "file path"), ("Read /home/asha/case/ first.", "file path"),
     ("What is in ~/case?", "file path"), ("Open \\\\server\\share\\x please.", "file path"), ("Fix the bug in src/billing.py now.", "file path"),
     ("Summarise lease.pdf for me.", "names the file lease.pdf"), ("What does Notes.TXT say?", "names the file notes.txt"),
     ("Hi\u200bthere, what is a lease?", "invisible characters"), ("What is a lease?\U000e0041", "invisible characters"),
