@@ -1,0 +1,68 @@
+{
+ "rows": [
+  {
+   "at": "2026-12-24T14:29:28",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "mode": "fast",
+   "flags": [
+    "-b",
+    "2048",
+    "-ub",
+    "1024"
+   ],
+   "thinking": false,
+   "marked": true,
+   "metric": "single_stream",
+   "ctx": 32768,
+   "cpu_expert_layers": 26,
+   "kv_tier_mib": 0,
+   "prompt_tokens": 30124,
+   "found": 3,
+   "of": 3,
+   "prompt_tok_s": 790.3,
+   "decode_tok_s": 36.2,
+   "decode_tokens": 150,
+   "drafted_tokens": 0,
+   "wall_s": 42.5,
+   "vram_mib": 5949,
+   "shared_gpu_mib": 1913.6,
+   "free_ram_gib": 2.24,
+   "pagefile_delta_mib": 705,
+   "finish_reason": "stop",
+   "reasoning_chars": 0,
+   "answer": "harbour: 7319\norchard: 2864\nlighthouse: 5507\n\nThe text describes a hardware setup featuring an RTX 3050 graphics card with a peak memory read speed of 163.54 GB/s and a host RAM speed of 31.57 GB/s. It explains that the model reads approximately 2.12 GB of weights per token, establishing a theoretical ceiling of 77 tokens per second based on this bandwidth. The document further details how memory placement rules determine which parts of the model reside on the GPU versus the CPU, and how copying data over PCIe at 12.9 GB/s impacts performance."
+  },
+  {
+   "at": "2026-12-24T14:31:27",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "mode": "fast",
+   "flags": [
+    "-b",
+    "1024",
+    "-ub",
+    "256"
+   ],
+   "thinking": false,
+   "marked": true,
+   "metric": "single_stream",
+   "ctx": 32768,
+   "cpu_expert_layers": 26,
+   "kv_tier_mib": 0,
+   "prompt_tokens": 30124,
+   "found": 3,
+   "of": 3,
+   "prompt_tok_s": 402.2,
+   "decode_tok_s": 7.7,
+   "decode_tokens": 156,
+   "drafted_tokens": 0,
+   "wall_s": 95.1,
+   "vram_mib": 5819,
+   "shared_gpu_mib": 1770.3,
+   "free_ram_gib": 2.6,
+   "pagefile_delta_mib": 149,
+   "finish_reason": "stop",
+   "reasoning_chars": 0,
+   "answer": "harbour: 7319\norchard: 2864\nlighthouse: 5507\n\nThe text describes the memory bandwidth of a laptop (RTX 3050 6 GB) serving a 35B model. It states that the GPU can read memory at a peak of 163.54 GB/s, and that a single token requires reading 2.120 GB of weights. Dividing the peak bandwidth by the bytes per token yields a theoretical ceiling of 77 tok/s. The document explains that achieving 100 tok/s would require reducing the bytes read per token or increasing the number of accepted tokens per pass, as the current hardware limit prevents reaching that target."
+  }
+ ]
+}

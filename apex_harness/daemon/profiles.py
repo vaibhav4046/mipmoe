@@ -33,6 +33,7 @@ class Profile:
     engine_overrides: tuple[tuple[str, str], ...] = ()   # llama-style flag -> value applied to the argv
     model: str | None = None        # repo-relative GGUF the profile is sized for; --model overrides it
     resident_cpu_moe_layers: int | None = None   # llama only: keep experts in VRAM except this many layers
+    ubatch: int | None = None   # llama only: tokens read in one step. Larger reads faster and takes more video memory
     kv_in_host: bool = False   # resident layout with K/V in host RAM, where the host KV tier keeps it
     ngram_rollback: bool = True     # llama only: keep 64 copies of the recurrent state; too large for Mamba layers
     drafter: str | None = None      # llama only: repo-relative DFlash2 GGUF that drafts new text
@@ -91,8 +92,8 @@ MODES: dict[str, Profile] = {
     "resident-full": Profile(
         name="resident-full", description="unpruned model, 32K window, 14 of 40 expert layers in VRAM and the rest in host RAM, one stream",
         backend="llama", ctx=32768, slots=1, vram_cap_mib=6144, min_free_ram_gib=6.0, recommended_free_ram_gib=8.0,
-        resident_cpu_moe_layers=26, verified=True,
-        evidence=("benchmarks/results/filled_context.json", "benchmarks/results/new_text_drafter.json", "benchmarks/results/agent_tasks.json"),
+        resident_cpu_moe_layers=26, ubatch=1024, verified=True,
+        evidence=("benchmarks/results/prompt_read.json", "benchmarks/results/filled_context.json", "benchmarks/results/new_text_drafter.json", "benchmarks/results/agent_tasks.json"),
         notes=("full quality: no experts removed",
                "serve reads the CPU experts into RAM once the engine is ready (benchmarks/results/cold_start.json); host RAM is nearly full, so close other applications")),
     "resident-128k": Profile(
@@ -104,7 +105,7 @@ MODES: dict[str, Profile] = {
     "fast": Profile(
         name="fast", description="Cascade-3 30B at 2 bits, 32K window, about half of the experts in VRAM, one stream",
         backend="llama", ctx=32768, kv="q8_0", slots=1, vram_cap_mib=6144, min_free_ram_gib=5.0, recommended_free_ram_gib=7.0,
-        model=CASCADE, resident_cpu_moe_layers=26, ngram_rollback=False, verified=False,
+        model=CASCADE, resident_cpu_moe_layers=26, ubatch=1024, ngram_rollback=False, verified=False,
         # at 2 bits this model sometimes reasons in circles; the limit makes it act
         engine_overrides=(("--reasoning-budget", "4096"), ("--reasoning-budget-message", " I have reasoned enough and act now."),
                           ("--spec-ngram-mod-n-max", "192")),     # file edits: 110 tok/s against 89 with 64 (resident_code_edit.json)

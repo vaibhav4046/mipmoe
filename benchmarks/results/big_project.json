@@ -1,0 +1,418 @@
+{
+ "rows": [
+  {
+   "at": "2026-12-24T02:51:43",
+   "label": "fast-64k",
+   "arm": "agent",
+   "file_tokens": 6279793,
+   "right": 7,
+   "of": 11,
+   "answers": [
+    {
+     "name": "facts",
+     "right": true,
+     "answer": "7319, 2864, 5507",
+     "wall_s": 57.9,
+     "finish": "success",
+     "turns": 4,
+     "usage": null
+    },
+    {
+     "name": "active",
+     "right": true,
+     "answer": "256",
+     "wall_s": 167.1,
+     "finish": "success",
+     "turns": 9,
+     "usage": null
+    },
+    {
+     "name": "block",
+     "right": true,
+     "answer": "16",
+     "wall_s": 46.4,
+     "finish": "success",
+     "turns": 9,
+     "usage": null
+    },
+    {
+     "name": "cold",
+     "right": false,
+     "answer": "",
+     "wall_s": 95.8,
+     "finish": "max_turns",
+     "turns": 25,
+     "usage": null
+    },
+    {
+     "name": "arch",
+     "right": false,
+     "answer": "",
+     "wall_s": 163.5,
+     "finish": "success",
+     "turns": 15,
+     "usage": null
+    },
+    {
+     "name": "shortlist",
+     "right": true,
+     "answer": "16384",
+     "wall_s": 93.5,
+     "finish": "success",
+     "turns": 6,
+     "usage": null
+    },
+    {
+     "name": "repack",
+     "right": true,
+     "answer": "1024",
+     "wall_s": 168.5,
+     "finish": "success",
+     "turns": 22,
+     "usage": null
+    },
+    {
+     "name": "prefetch",
+     "right": true,
+     "answer": "12",
+     "wall_s": 122.3,
+     "finish": "success",
+     "turns": 11,
+     "usage": null
+    },
+    {
+     "name": "verify",
+     "right": true,
+     "answer": "8",
+     "wall_s": 131.4,
+     "finish": "success",
+     "turns": 11,
+     "usage": null
+    },
+    {
+     "name": "sketch",
+     "right": false,
+     "answer": "",
+     "wall_s": 50.4,
+     "finish": "repeated_call",
+     "turns": 5,
+     "usage": null
+    },
+    {
+     "name": "slots",
+     "right": false,
+     "answer": "",
+     "wall_s": 361.5,
+     "finish": "max_turns",
+     "turns": 25,
+     "usage": null
+    }
+   ],
+   "invalid": "The folder held this benchmark script with its answers, and the agent read them (seen in the transcript of `slots`). Do not cite."
+  },
+  {
+   "at": "2026-12-24T04:40:07",
+   "label": "fast-64k",
+   "arm": "bare",
+   "file_tokens": 6279793,
+   "right": 0,
+   "of": 11,
+   "answers": [
+    {
+     "name": "facts",
+     "right": false,
+     "answer": "harbour, orchard, lighthouse",
+     "wall_s": 760.3,
+     "finish": "stop"
+    },
+    {
+     "name": "active",
+     "right": false,
+     "answer": "0",
+     "wall_s": 819.3,
+     "finish": "stop"
+    },
+    {
+     "name": "block",
+     "right": false,
+     "answer": "1",
+     "wall_s": 782.2,
+     "finish": "stop"
+    },
+    {
+     "name": "cold",
+     "right": false,
+     "answer": "ggml_tensor",
+     "wall_s": 844.9,
+     "finish": "stop"
+    },
+    {
+     "name": "arch",
+     "right": false,
+     "answer": "Llama-3",
+     "wall_s": 721.6,
+     "finish": "stop"
+    },
+    {
+     "name": "shortlist",
+     "right": false,
+     "answer": "32,000",
+     "wall_s": 20.9,
+     "finish": "stop"
+    },
+    {
+     "name": "repack",
+     "right": false,
+     "answer": "128",
+     "wall_s": 15.8,
+     "finish": "stop"
+    },
+    {
+     "name": "prefetch",
+     "right": false,
+     "answer": "1",
+     "wall_s": 647.2,
+     "finish": "stop"
+    },
+    {
+     "name": "verify",
+     "right": false,
+     "answer": "10",
+     "wall_s": 675.1,
+     "finish": "stop"
+    },
+    {
+     "name": "sketch",
+     "right": false,
+     "answer": "1",
+     "wall_s": 608.1,
+     "finish": "stop"
+    },
+    {
+     "name": "slots",
+     "right": false,
+     "answer": "512",
+     "wall_s": 607.2,
+     "finish": "stop"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-24T06:00:07",
+   "label": "fast-64k-clean",
+   "arm": "agent",
+   "file_tokens": 6278065,
+   "right": 10,
+   "of": 11,
+   "answers": [
+    {
+     "name": "facts",
+     "right": true,
+     "answer": "7319, 2864, 5507",
+     "wall_s": 87.1,
+     "finish": "success",
+     "turns": 6,
+     "usage": null
+    },
+    {
+     "name": "active",
+     "right": true,
+     "answer": "256 MiB",
+     "wall_s": 860.1,
+     "finish": "max_turns",
+     "turns": 25,
+     "usage": null
+    },
+    {
+     "name": "block",
+     "right": true,
+     "answer": "16",
+     "wall_s": 59.3,
+     "finish": "success",
+     "turns": 4,
+     "usage": null
+    },
+    {
+     "name": "cold",
+     "right": true,
+     "answer": "GGML_TYPE_Q3_K",
+     "wall_s": 57.9,
+     "finish": "success",
+     "turns": 8,
+     "usage": null
+    },
+    {
+     "name": "arch",
+     "right": true,
+     "answer": "Qwen4exp",
+     "wall_s": 124.6,
+     "finish": "success",
+     "turns": 6,
+     "usage": null
+    },
+    {
+     "name": "shortlist",
+     "right": true,
+     "answer": "16384",
+     "wall_s": 97.2,
+     "finish": "success",
+     "turns": 6,
+     "usage": null
+    },
+    {
+     "name": "repack",
+     "right": true,
+     "answer": "1024",
+     "wall_s": 44.9,
+     "finish": "success",
+     "turns": 4,
+     "usage": null
+    },
+    {
+     "name": "prefetch",
+     "right": true,
+     "answer": "12",
+     "wall_s": 176.9,
+     "finish": "success",
+     "turns": 9,
+     "usage": null
+    },
+    {
+     "name": "verify",
+     "right": true,
+     "answer": "8",
+     "wall_s": 165.5,
+     "finish": "success",
+     "turns": 16,
+     "usage": null
+    },
+    {
+     "name": "sketch",
+     "right": true,
+     "answer": "64",
+     "wall_s": 343.5,
+     "finish": "success",
+     "turns": 19,
+     "usage": null
+    },
+    {
+     "name": "slots",
+     "right": false,
+     "answer": "",
+     "wall_s": 1800.0,
+     "finish": "timeout"
+    }
+   ],
+   "invalid": "A test file with the answers of three questions was still in the folder. Do not cite."
+  },
+  {
+   "at": "2026-12-24T07:21:36",
+   "label": "fast-64k-clean3",
+   "arm": "agent",
+   "file_tokens": 6256243,
+   "right": 10,
+   "of": 11,
+   "answers": [
+    {
+     "name": "facts",
+     "right": true,
+     "answer": "7319, 2864, 5507",
+     "wall_s": 74.8,
+     "finish": "success",
+     "turns": 5,
+     "usage": null
+    },
+    {
+     "name": "active",
+     "right": true,
+     "answer": "256",
+     "wall_s": 303.9,
+     "finish": "success",
+     "turns": 12,
+     "usage": null
+    },
+    {
+     "name": "block",
+     "right": true,
+     "answer": "16",
+     "wall_s": 35.5,
+     "finish": "success",
+     "turns": 4,
+     "usage": null
+    },
+    {
+     "name": "cold",
+     "right": true,
+     "answer": "GGML_TYPE_Q3_K",
+     "wall_s": 74.7,
+     "finish": "success",
+     "turns": 12,
+     "usage": null
+    },
+    {
+     "name": "arch",
+     "right": true,
+     "answer": "LLM_ARCH_QWEN4EXP (qwen4exp)",
+     "wall_s": 87.8,
+     "finish": "success",
+     "turns": 6,
+     "usage": null
+    },
+    {
+     "name": "shortlist",
+     "right": true,
+     "answer": "16384",
+     "wall_s": 65.3,
+     "finish": "success",
+     "turns": 5,
+     "usage": null
+    },
+    {
+     "name": "repack",
+     "right": true,
+     "answer": "1024",
+     "wall_s": 113.1,
+     "finish": "success",
+     "turns": 7,
+     "usage": null
+    },
+    {
+     "name": "prefetch",
+     "right": true,
+     "answer": "12 rows ahead",
+     "wall_s": 139.5,
+     "finish": "success",
+     "turns": 17,
+     "usage": null
+    },
+    {
+     "name": "verify",
+     "right": true,
+     "answer": "8",
+     "wall_s": 68.7,
+     "finish": "success",
+     "turns": 7,
+     "usage": null
+    },
+    {
+     "name": "sketch",
+     "right": true,
+     "answer": "64",
+     "wall_s": 27.7,
+     "finish": "success",
+     "turns": 5,
+     "usage": null
+    },
+    {
+     "name": "slots",
+     "right": false,
+     "answer": "",
+     "wall_s": 1005.9,
+     "finish": "success",
+     "turns": 23,
+     "usage": null
+    }
+   ]
+  }
+ ]
+}

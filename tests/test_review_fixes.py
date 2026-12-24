@@ -189,3 +189,15 @@ def test_memory_tries_again_when_the_person_is_quiet(monkeypatch):
     monkeypatch.setattr(agent_api, "_learn_left_chats", lambda port, current: called.set())
     agent_api._learn_later(8088)
     assert called.wait(5)
+
+
+@pytest.mark.parametrize(("free", "batch"), [(6001, "1024"), (3000, "256"), (None, "256")])
+def test_the_fast_reading_batch_is_used_only_with_room_on_the_card(monkeypatch, free, batch):
+    from apex_harness.backends import llama_backend
+
+    monkeypatch.setattr(llama_backend, "_card_free_mib", lambda: free)
+    backend = llama_backend.LlamaBackend()
+    backend.binary = "llama-server"
+    monkeypatch.setattr(backend, "_require", lambda: None)
+    cmd = backend.launch_command("m.gguf", 32768, 8080, resident_cpu_moe_layers=26, ubatch=1024)
+    assert cmd[cmd.index("-ub") + 1] == batch

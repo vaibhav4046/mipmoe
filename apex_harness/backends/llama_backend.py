@@ -6,12 +6,25 @@ Flags confirmed in tools/llama_src/build/bin/llama-server.exe --help: -m, --host
 """
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 from apex_harness import engine_release
 from apex_harness.backends.base import ROOT, Backend, Capabilities, LaunchCommand, find_binary
 
 KV_TYPES = ("f32", "f16", "bf16", "f8_e4m3", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1")
+
+
+LARGE_BATCH_MIB = 5960      # peak video memory with -ub 1024 was 5,949 MiB (benchmarks/results/prompt_read.json)
+
+
+def _card_free_mib() -> int | None:
+    try:
+        done = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],  # noqa: S607
+                              capture_output=True, text=True, timeout=10, check=True)
+        return int(done.stdout.split()[0])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
 
 
 class LlamaBackend(Backend):
@@ -65,6 +78,9 @@ class LlamaBackend(Backend):
         ngram_rollback=False leaves it off: the budget holds 64 copies of the recurrent state, about 3 GiB for Mamba-2.
         """
         slots = int(opts.get("slots", 1))
+        ub = int(opts.get("ubatch") or 256)
+        if ub > 256 and (_card_free_mib() or 0) < LARGE_BATCH_MIB:      # another program uses the card
+            ub = 256
         drafter = opts.get("drafter")
         if drafter and not Path(str(drafter)).is_file():
             raise ValueError(f"llama: drafter {drafter} not found; README.md says how to download and convert it")
@@ -76,7 +92,7 @@ class LlamaBackend(Backend):
             "-c", str(ctx * slots), "-np", str(slots), "-t", str(opts.get("threads", 8)),
             "-ngl", "99", "-ncmoe", str(cpu_moe_layers), "-fit", "off", "-fa", "on",
             "--load-mode", "mmap", "--lazy-mode", "on", "-ot", "per_layer_token_embd=CPU,token_embd=CPU",
-            "--cache-type-k", kv, "--cache-type-v", kv, "-b", "1024", "-ub", "256", "--jinja",
+            "--cache-type-k", kv, "--cache-type-v", kv, "-b", str(max(1024, 2 * ub)), "-ub", str(ub), "--jinja",
             *spec, "-cram", "0", *(["-nkvo"] if opts.get("kv_in_host") else []),
         ], env={**({"MIPMOE_NGRAM_RS": "1"} if opts.get("ngram_rollback", True) else {}), **engine_release.library_env(self.binary)})
 

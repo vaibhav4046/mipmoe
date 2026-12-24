@@ -380,6 +380,8 @@ def _profile_opts(prof) -> dict:
     opts: dict = {"kv": prof.kv, "ram_keep_gib": prof.ram_keep_gib}
     if prof.resident_cpu_moe_layers is not None:
         opts["resident_cpu_moe_layers"] = prof.resident_cpu_moe_layers
+    if prof.ubatch:
+        opts["ubatch"] = prof.ubatch
     if prof.kv_in_host:
         opts["kv_in_host"] = True
     if not prof.ngram_rollback:

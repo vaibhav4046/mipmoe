@@ -54,6 +54,8 @@ unless a row names another model. Speeds change by about 20% between runs. All f
 |---|---|---|---|---|
 | New text, cool laptop | 45 to 49 tok/s | 32K | medians of 3, over several settings | `new_text_drafter.json` |
 | New text, warm laptop (84 to 85 °C) | 43 tok/s | 32K | median of 3 | same |
+| Reading a prompt (about 3,000 tokens) | 900 tok/s with the batch of 1024; 339 tok/s with the old batch of 256 | 32K | medians of 3 | `prompt_read.json` |
+| The app's own engine start, other programs open | ready in 26 s, first short answer 1.7 s, new text 43 tok/s | 32K | medians of 3 | `app_speed.json` |
 | File edits (the old file supplies the drafts) | 110 tok/s for file edits; 83 with prompt reading; 6 of 8 files exact | 32K | median of 3 | `resident_code_edit.json` |
 | The same file edits, warm laptop | 100 tok/s for file edits; 76 with prompt reading | 32K | median of 3 | same |
 | Full window, 3 hidden facts | 9 of 9 facts, 17 tok/s | 120K | 3 | `filled_context.json` |
@@ -64,7 +66,7 @@ unless a row names another model. Speeds change by about 20% between runs. All f
 | LiveCodeBench, hard coding problems | 25% (10 of 40) | not recorded | 1 | same |
 | LiveCodeBench through `apex solve` | 20% (4 of 20); the model alone got 25% of these 20 | not recorded | 1 | same |
 | Office, research, management and legal tasks | not measured yet | | | |
-| Questions over more than 1M tokens of files | not measured yet | | | |
+| 11 questions over 6.3M tokens of files, Apex agent | 10 of 11; the same model alone, without tools, 0 of 11 | 64K | 1 | `big_project.json` |
 
 The wall time of the 1M run was 4 hours 28 minutes. A pause of 29 minutes is inside that time. The public tests used a
 reasoning limit of 8,192 tokens.

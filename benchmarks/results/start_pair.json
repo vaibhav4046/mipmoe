@@ -1,0 +1,228 @@
+{
+ "rows": [
+  {
+   "at": "2026-12-24T14:36:38",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "engine_ready_s": 38.8,
+   "first_answer_s": 1.54,
+   "tok_s_new_text": 45.225,
+   "rounds": [
+    45.225
+   ],
+   "runs": [
+    {
+     "code_lru": {
+      "wall_s": 7.54,
+      "tokens": 256,
+      "tok_s": 39.36,
+      "drafted_accepted": 0
+     },
+     "code_csv": {
+      "wall_s": 6.22,
+      "tokens": 256,
+      "tok_s": 47.08,
+      "drafted_accepted": 0
+     },
+     "prose_tcp": {
+      "wall_s": 6.41,
+      "tokens": 256,
+      "tok_s": 44.85,
+      "drafted_accepted": 0
+     },
+     "math": {
+      "wall_s": 6.42,
+      "tokens": 256,
+      "tok_s": 45.6,
+      "drafted_accepted": 0
+     }
+    }
+   ],
+   "speculative": false,
+   "pagefile_delta_mib": 459.7,
+   "telemetry": {
+    "sample_count_10hz": 558,
+    "wddm_sample_count": 66,
+    "peak_dedicated_vram_mib": 5799.0,
+    "peak_dedicated_vram_gib": 5.663,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 1829.42,
+    "peak_shared_gpu_memory_mb": 1927.3,
+    "shared_gpu_memory_growth_mb": 97.88,
+    "peak_ram_used_gb": 15.546,
+    "min_ram_avail_gb": 0.169,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5799.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-24T14:37:58",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "engine_ready_s": 28.7,
+   "first_answer_s": 1.54,
+   "tok_s_new_text": 46.5,
+   "rounds": [
+    46.5
+   ],
+   "runs": [
+    {
+     "code_lru": {
+      "wall_s": 6.81,
+      "tokens": 256,
+      "tok_s": 44.78,
+      "drafted_accepted": 0
+     },
+     "code_csv": {
+      "wall_s": 6.19,
+      "tokens": 256,
+      "tok_s": 47.33,
+      "drafted_accepted": 0
+     },
+     "prose_tcp": {
+      "wall_s": 6.17,
+      "tokens": 256,
+      "tok_s": 47.07,
+      "drafted_accepted": 0
+     },
+     "math": {
+      "wall_s": 6.45,
+      "tokens": 256,
+      "tok_s": 45.93,
+      "drafted_accepted": 0
+     }
+    }
+   ],
+   "speculative": false,
+   "pagefile_delta_mib": 783.5,
+   "telemetry": {
+    "sample_count_10hz": 468,
+    "wddm_sample_count": 55,
+    "peak_dedicated_vram_mib": 5941.0,
+    "peak_dedicated_vram_gib": 5.802,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 1748.71,
+    "peak_shared_gpu_memory_mb": 1994.98,
+    "shared_gpu_memory_growth_mb": 246.27,
+    "peak_ram_used_gb": 14.884,
+    "min_ram_avail_gb": 0.83,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5941.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-24T14:39:29",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "engine_ready_s": 27.4,
+   "first_answer_s": 1.42,
+   "tok_s_new_text": 39.68,
+   "rounds": [
+    39.68
+   ],
+   "runs": [
+    {
+     "code_lru": {
+      "wall_s": 6.78,
+      "tokens": 256,
+      "tok_s": 44.39,
+      "drafted_accepted": 0
+     },
+     "code_csv": {
+      "wall_s": 7.49,
+      "tokens": 256,
+      "tok_s": 39.39,
+      "drafted_accepted": 0
+     },
+     "prose_tcp": {
+      "wall_s": 7.68,
+      "tokens": 256,
+      "tok_s": 39.97,
+      "drafted_accepted": 0
+     },
+     "math": {
+      "wall_s": 10.74,
+      "tokens": 256,
+      "tok_s": 26.25,
+      "drafted_accepted": 0
+     }
+    }
+   ],
+   "speculative": false,
+   "pagefile_delta_mib": 537.4,
+   "telemetry": {
+    "sample_count_10hz": 514,
+    "wddm_sample_count": 61,
+    "peak_dedicated_vram_mib": 5799.0,
+    "peak_dedicated_vram_gib": 5.663,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 1699.21,
+    "peak_shared_gpu_memory_mb": 2033.96,
+    "shared_gpu_memory_growth_mb": 334.75,
+    "peak_ram_used_gb": 15.412,
+    "min_ram_avail_gb": 0.303,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5799.0 MiB > 5734.4 MiB"
+   }
+  },
+  {
+   "at": "2026-12-24T14:41:15",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "metric": "single_stream",
+   "engine_ready_s": 42.1,
+   "first_answer_s": 2.62,
+   "tok_s_new_text": 33.375,
+   "rounds": [
+    33.375
+   ],
+   "runs": [
+    {
+     "code_lru": {
+      "wall_s": 7.66,
+      "tokens": 256,
+      "tok_s": 39.86,
+      "drafted_accepted": 0
+     },
+     "code_csv": {
+      "wall_s": 6.73,
+      "tokens": 256,
+      "tok_s": 45.14,
+      "drafted_accepted": 0
+     },
+     "prose_tcp": {
+      "wall_s": 12.56,
+      "tokens": 256,
+      "tok_s": 22.13,
+      "drafted_accepted": 0
+     },
+     "math": {
+      "wall_s": 10.45,
+      "tokens": 256,
+      "tok_s": 26.89,
+      "drafted_accepted": 0
+     }
+    }
+   ],
+   "speculative": false,
+   "pagefile_delta_mib": 753.7,
+   "telemetry": {
+    "sample_count_10hz": 686,
+    "wddm_sample_count": 81,
+    "peak_dedicated_vram_mib": 5941.0,
+    "peak_dedicated_vram_gib": 5.802,
+    "total_vram_mib": 6144.0,
+    "peak_gpu_util_pct": 100.0,
+    "baseline_shared_gpu_memory_mb": 1889.8,
+    "peak_shared_gpu_memory_mb": 2201.29,
+    "shared_gpu_memory_growth_mb": 311.49,
+    "peak_ram_used_gb": 15.701,
+    "min_ram_avail_gb": 0.013,
+    "spillover_detected": true,
+    "spillover_reason": "Dedicated VRAM 5941.0 MiB > 5734.4 MiB"
+   }
+  }
+ ]
+}
