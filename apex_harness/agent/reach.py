@@ -106,7 +106,7 @@ class Reach:
         if name in ACTS:
             host = self._host(self._live.address if self._live else "")
             return Risk(READ if host in self._acts else EXEC, f"presses and types on {host or 'the open page'}", "web")
-        if name == "browser_download" or not url or url in self._found or safety.is_loopback(self._host(url)):
+        if not url or url in self._found or safety.is_loopback(self._host(url)):
             return Risk(READ, "the browser", "web")       # BrowserTool asks for each download
         host = self._host(url)
         return Risk(READ if host in self._approved else EXEC, f"opens {host or 'an unknown site'} on the internet", "web")

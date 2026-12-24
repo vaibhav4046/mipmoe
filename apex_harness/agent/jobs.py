@@ -26,9 +26,32 @@ def stop_tree(process: subprocess.Popen) -> None:
             pass
 
 
+def run_tree(command: str, cwd: str | Path, timeout: float, live: set | None = None) -> subprocess.CompletedProcess:
+    """A command in the foreground. At the time limit, or when ``live`` is stopped, everything that it started ends too."""
+    process = subprocess.Popen(  # noqa: S602 - the caller has passed the permission engine
+        command, shell=True, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True,
+        errors="replace", start_new_session=os.name != "nt", env=shell_env())
+    if live is not None:
+        live.add(process)
+    try:
+        out, err = process.communicate(timeout=timeout)
+    except BaseException:
+        stop_tree(process)
+        try:
+            process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        raise
+    finally:
+        if live is not None:
+            live.discard(process)
+    return subprocess.CompletedProcess(command, process.returncode, out, err)
+
+
 class Jobs:
     def __init__(self, notify: Callable[[str], None]) -> None:
         self._notify, self._live, self._count = notify, {}, 0
+        self.front: set = set()      # commands that the agent waits for now
 
     @property
     def running(self) -> int:
@@ -60,6 +83,8 @@ class Jobs:
             self._live.pop(name, None)
 
     def close(self) -> None:
+        for process in list(self.front):
+            stop_tree(process)
         for name in list(self._live):
             process = self._live.pop(name, None)
             if process is not None:

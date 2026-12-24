@@ -198,7 +198,7 @@ function approvalBox(pending, answer) {
   const isChange = pending.tool === "edit_file" || pending.tool === "write_file";
   const text = isChange ? el("pre", {}, ...pending.text.split("\n").map((line) => el("span", { class: line.startsWith("+ ") ? "add" : line.startsWith("- ") ? "del" : "", text: line }))) : el("pre", { text: pending.text });
   return el("div", { class: "confirm approval", role: "group", "aria-label": "Approval" },
-    el("p", { text: "The agent asks to use " + pending.tool + ": " + pending.reason }),
+    el("p", { role: "alert", text: "The agent asks to " + ({ bash: "run a command", edit_file: "change a file", write_file: "write a file" }[pending.tool] || "use " + pending.tool) + ": " + pending.reason }),
     text, el("div", { class: "controls" }, yes, no));
 }
 
@@ -284,9 +284,12 @@ function initAgent(root) {
     } catch (_) { say(failureText(0, null).text, true); return false; }
   }
 
+  let shownLast = "";
+
   async function answer(id, approve, text) {
     at("approve").replaceChildren();
     await post("answer", { id, approve, text });
+    input.focus({ preventScroll: true });
     asked = "";      // if the answer did not arrive, the next look shows the question again
     poll();
   }
@@ -302,7 +305,7 @@ function initAgent(root) {
     thinking.node.hidden = !data.thinking;
     if (data.thinking) thinking.paint({ reasoning: data.thinking, content: data.partial }, true);
     const time = data.seconds >= 5 ? " " + (data.seconds >= 60 ? Math.floor(data.seconds / 60) + " min " : "") + data.seconds % 60 + " s" : "";
-    waiting.textContent = data.partial ? "" : data.pending ? "The agent waits for your answer." : (data.thinking ? "Thinking." : kind === "chat" ? "Reading." : "The agent works.") + time;
+    waiting.textContent = data.partial ? "" : data.pending ? "The agent waits for your answer." : (data.thinking ? "Thinking." : kind === "chat" ? "The model reads your message." : "The agent works.") + time;
     live.hidden = data.state === "idle";
     if (log.lastElementChild !== live) log.append(live);      // to move it each time would reset its scroll
     const question = data.pending ? data.pending.id : "";
@@ -322,7 +325,9 @@ function initAgent(root) {
     at("tasks").replaceChildren(...agentTasks(data.todos));
     at("stop").hidden = data.state === "idle";
     at("send").disabled = data.state === "stopping";
-    if (follow && (fresh.length || data.partial || data.pending)) toEnd();
+    const seen = question + "|" + (data.partial || "") + "|" + (data.thinking || "");
+    if (follow && (fresh.length || seen !== shownLast)) toEnd();     // a poll with nothing new leaves the scroll alone
+    shownLast = seen;
     const now = data.chat + " " + (data.state === "idle") + " " + Boolean(data.next);
     if (now !== listed) { listed = now; listChats(); document.dispatchEvent(new CustomEvent("apex:chat", { detail: data.chat })); }
   }

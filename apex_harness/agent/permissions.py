@@ -192,7 +192,7 @@ class PermissionEngine:
         hook_decision, hook_reason = hook
         if hook_decision == "deny":
             raise PermissionDenied(f"{tool}: denied by hook: {hook_reason}")
-        if self.mode == "plan" and risk.level != READ:
+        if self.mode == "plan" and (risk.level != READ or tool in ("browser_type", "browser_click")):     # an approved site is still not for Plan
             raise PermissionDenied(
                 f"{tool}: plan mode is read-only until the plan is approved (use exit_plan_mode)")
         local = risk.governance_action not in LEAVES

@@ -30,7 +30,7 @@ def _nav(active: str) -> str:
 
     modes = "".join(link(key, f"/app/{key}", ico, label) for key, ico, label in (("chat", "chat", "Chat"), ("code", "code", "Code")))
     new = (f'<button type="button" class="item" id="chat-new">{icon("plus")}<span>New</span></button>' if active in ("chat", "code")
-           else f'<a class="item" href="/app/code?new=1">{icon("plus")}<span>New</span></a>')
+           else f'<a class="item" href="/app/{"code" if workspace() else "chat"}?new=1">{icon("plus")}<span>New</span></a>')
     return (
         f'<nav class="modes" aria-label="Mode">{modes}</nav><div class="places">{new}'
         f'<label class="item find">{icon("search")}<input type="search" id="find" placeholder="Search chats" aria-label="Search chats"></label>'
@@ -62,8 +62,8 @@ def frame(title: str, active: str, body: str, scripts: tuple[str, ...] = (), bar
   <div class="lists"><section id="pinned" hidden><h2>Pinned</h2><ol></ol></section>
   <section id="recent"><h2>Recent</h2><ol></ol><p class="quiet" id="recent-none">Your chats appear here.</p></section>
   <details class="saved" id="chat-saved" open><summary>Recent</summary><ol></ol><button type="button" class="bare" id="chat-clear">{icon("trash")}Clear all chats</button><div class="out"></div></details></div>
-  <footer><div class="load" id="load" hidden><p><span>Card</span><meter id="load-card" min="0" max="100"></meter><b id="load-card-text"></b></p>
-  <p><span>RAM</span><meter id="load-ram" min="0" max="100"></meter><b id="load-ram-text"></b></p></div>
+  <footer><div class="load" id="load" hidden><p><span>Card</span><meter id="load-card" min="0" max="100" aria-label="Graphics card memory in use"></meter><b id="load-card-text"></b></p>
+  <p><span>RAM</span><meter id="load-ram" min="0" max="100" aria-label="RAM in use"></meter><b id="load-ram-text"></b></p></div>
   <a href="/app/phone"{" aria-current=page" if active == "phone" else ""}>{icon("phone")}<span>Phone</span></a>
   <a href="/app/settings"{" aria-current=page" if active == "settings" else ""}>{icon("sliders")}<span>Settings</span></a></footer>
 </aside>
@@ -75,14 +75,14 @@ def frame(title: str, active: str, body: str, scripts: tuple[str, ...] = (), bar
 </html>"""
 
 
-MODE_WORDS = (("default", "Ask", "Each change and each command asks first"), ("acceptEdits", "Accept edits", "Edits pass, commands ask"),
+MODE_WORDS = (("default", "Ask", "Each change and each command asks first"), ("acceptEdits", "Accept edits", "Edits files without a question; asks before a command"),
               ("plan", "Plan", "Reads only, then shows a plan"), ("auto", "Auto", "Edits, tests, builds and local Git pass; the rest asks"),
               ("yolo", "YOLO", "Everything on this computer passes, deletes too"))
 
 
 def _agent_tools() -> str:
     rows = "".join(f'<button type="button" data-mode="{key}"><span>{label}<small>{what}</small></span></button>' for key, label, what in MODE_WORDS)
-    return (f'<button type="button" class="pill" id="mode-pill" popovertarget="mode-menu">{icon("shield")}<span id="mode-name">Ask</span></button>'
+    return (f'<button type="button" class="pill" id="mode-pill" popovertarget="mode-menu">{icon("shield")}<span class="sr">Permission mode: </span><span id="mode-name">Ask</span></button>'
             f'<div id="mode-menu" popover aria-label="What the agent may do without asking">{rows}<p class="fine" id="mode-note" role="status">What leaves this computer or this folder always asks.</p>'
             '<label class="check">Work is done when this passes<input type="text" id="chat-check" placeholder="python -m pytest -q" autocomplete="off" spellcheck="false"></label></div>'
             f'<button type="button" class="pill" id="swarm-toggle" aria-pressed="false" title="Several agents share the work">{icon("swarm")}<span>Swarm</span></button>')
@@ -123,10 +123,10 @@ def render_code() -> str:
     body = (
         '<div class="chat" id="chat" data-agent="/ui/api/agent" data-kind="code"><div class="stage">'
         + _welcome("code", "What do you want done?", "Each change and each command waits for your approval.")
-        + '<div class="transcript" id="chat-log" role="region" aria-label="Conversation"></div><div id="swarm-card"></div><div id="chat-approve" aria-live="assertive"></div>'
+        + '<div class="transcript" id="chat-log" role="region" aria-label="Conversation"></div><div id="swarm-card"></div><div id="chat-approve"></div>'
         '<p class="note" id="chat-status" role="status"></p>'
         + _composer("Describe the work, or send a message while it runs", "Goal, or a message to the agent while it works", True)
-        + '<p class="fine">Apex can be wrong. Check answers against the page they cite. Scanned pages are not read. Not legal advice.</p></div>'
+        + '<p class="fine">Apex can be wrong. Check the changes and the test results.</p></div>'
         '<aside class="tasks" id="tasks" aria-label="Tasks" hidden><h2>Tasks</h2><ol id="chat-tasks"></ol></aside></div>'
     )
     bar = f'<span class="where" title="The folder that the agent works in">{icon("folder")}{_e(display_path(folder))}</span>'
@@ -137,7 +137,7 @@ def render_chat() -> str:
     body = (
         '<div class="chat" id="chat" data-agent="/ui/api/agent" data-kind="chat"><div class="stage">'
         + _welcome("chat", "Ask anything. It stays on this computer.", "The answer comes from the model on your own card and memory.")
-        + '<div class="transcript" id="chat-log" role="region" aria-label="Conversation"></div><div id="chat-approve" aria-live="assertive"></div><p class="note" id="chat-status" role="status"></p>'
+        + '<div class="transcript" id="chat-log" role="region" aria-label="Conversation"></div><div id="chat-approve"></div><p class="note" id="chat-status" role="status"></p>'
         + _composer("Write a message", "Message to the local model", False)
         + '<p class="fine">Apex can be wrong. Check what matters.</p></div><aside class="tasks" hidden><ol id="chat-tasks"></ol></aside></div>'
     )
@@ -167,7 +167,7 @@ def render_library() -> str:
             '<section id="suggested" hidden><h2>For your projects</h2><ol class="rows" id="suggestions"></ol></section>'
             '<section><h2>Skills</h2><ol class="rows" id="skills"></ol><button type="button" id="skills-more" hidden>Show more skills</button></section><section><h2>Connectors</h2><ol class="rows" id="connectors"></ol></section>'
             '<section><h2>Add from a link</h2><form class="line" id="add-link"><label class="sr" for="add-source">GitHub address of a skill</label>'
-            f'<input id="add-source" name="source" type="url" required placeholder="https://github.com/..."><button type="submit">{icon("file")}Look at it</button></form></section>'
+            f'<input id="add-source" name="source" type="url" required placeholder="https://github.com/..."><button type="submit">{icon("file")}Look at it</button></form><p class="note" id="link-status" role="status"></p></section>'
             '<section><h2>Learn a new skill</h2><p>Give a page, a repository or a video. The model on this computer writes a draft. You read it and keep it or drop it.</p>'
             '<form class="line" id="learn"><label class="sr" for="learn-source">Address to learn from</label><textarea id="learn-source" name="source" rows="2" required placeholder="https://... For a video: its address, then paste the transcript on the next line."></textarea>'
             '<label class="sr" for="learn-topic">What to learn</label><input id="learn-topic" name="topic" required maxlength="120" placeholder="What the skill is for">'
@@ -232,7 +232,7 @@ def render_settings() -> str:
             '<li id="sealed">Looking at how chats are saved.</li>'
             '<li>Web search and phone control send data out. Both are off until you turn them on.</li></ul></section>'
             '<section id="web-search"><h2>Web search</h2><p>For the Web switch in a chat. Choose who gets the search words.</p>'
-            '<form class="line" id="web-source"><select name="source" aria-label="Search source"><option value="browser">Apex\'s own browser, with DuckDuckGo. No key. It can ask you to answer a check</option>'
+            '<form class="line" id="web-source"><select name="source" aria-label="Search source"><option value="browser">Apex browser with DuckDuckGo (no key)</option>'
             '<option value="searxng">My SearXNG server</option><option value="brave">Brave Search, with my key</option><option value="tavily">Tavily, with my key</option></select>'
             '<input name="address" type="url" placeholder="http://127.0.0.1:8888" aria-label="Address of your SearXNG server" hidden>'
             '<input name="key" type="password" autocomplete="off" placeholder="Your key" aria-label="Your key" hidden>'
@@ -242,7 +242,7 @@ def render_settings() -> str:
 
 
 def render_setup() -> str:
-    body = ('<div class="page setup"><h2 class="big">Let us see what this computer can run.</h2><ol class="checks" id="checks" aria-live="polite"></ol><div id="advice"></div>'
+    body = ('<div class="page setup"><h2 class="big">Let us see what this computer can run.</h2><ol class="checks" id="checks"></ol><div id="advice"></div>'
             '<p><a class="primary" id="setup-done" href="/app/chat" hidden>Open Apex</a></p></div>')
     return frame("Setup", "setup", body)
 

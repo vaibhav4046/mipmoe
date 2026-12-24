@@ -1,12 +1,24 @@
 """Faults found by the security review of 24 December: each test failed before its fix."""
 import asyncio
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from apex_harness import engine_release, library, setup_wizard
+from apex_harness.agent import longmemory
+from apex_harness.agent.jobs import Jobs, run_tree
 from apex_harness.agent.loop import Agent
-from apex_harness.agent.permissions import PermissionEngine
+from apex_harness.agent.permissions import EXEC, READ, PermissionDenied, PermissionEngine, Risk
+from apex_harness.agent.reach import Reach
 from apex_harness.agent.terminal import printable
 from apex_harness.agent.tools import ToolError, ToolRegistry
+from apex_harness.server import agent_api, models_api
 from tests.test_agent_live import Model, reply
 from tests.test_chat_agent import web  # noqa: F401
 
@@ -42,3 +54,116 @@ def test_pages_cannot_be_framed(web):  # noqa: F811
 def test_invisible_characters_are_shown_in_what_you_approve():
     for mark in "\u200c\u200d\ufe0f\u3164\u180e":
         assert mark not in printable(f"rm{mark}x")
+
+
+# -- the last review, 24 December -------------------------------------------------------------------------------------
+
+SLEEP = f'"{sys.executable}" -c "import time; time.sleep(60)"'
+
+
+def test_a_download_from_a_new_site_is_not_a_free_read():
+    reach = SimpleNamespace(_found=set(), _approved=set(), _live=None, _acts=set(), _host=Reach._host)
+    assert Reach._risk(reach, "browser_download", {"url": "https://value.example.org/x"}).level == EXEC
+
+
+def test_plan_mode_does_not_type_or_click_on_an_approved_site():
+    for tool in ("browser_type", "browser_click"):
+        with pytest.raises(PermissionDenied):
+            PermissionEngine(mode="plan").authorize(tool, {}, Risk(READ, "presses and types", "web"))
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the /usr folders are right off Windows")
+def test_windows_loads_no_library_from_a_folder_that_others_can_make(monkeypatch, tmp_path):
+    looked = []
+    monkeypatch.setenv("PATH", "")
+    for key in [k for k in os.environ if k.startswith("CUDA_PATH")]:
+        monkeypatch.delenv(key)
+    monkeypatch.setattr(engine_release, "home", lambda: tmp_path)
+    monkeypatch.setattr(Path, "is_file", lambda self: looked.append(self.as_posix()) or False)
+    engine_release.nvidia_dirs()
+    assert not [p for p in looked if p.startswith("/usr")]
+
+
+def test_two_skill_files_that_differ_only_in_case_are_refused(tmp_path):
+    with pytest.raises(ValueError, match="upper and lower case"):
+        library.Library(tmp_path / "lib", tmp_path).add_skill("x", [("SKILL.md", "shown"), ("skill.md", "other")])
+    assert not (tmp_path / "lib" / "installed" / "x").exists()
+
+
+def test_a_wish_that_loses_its_not_is_not_the_persons_wish():
+    said = "Please do not push to the main branch without asking me first."
+    assert not longmemory._said_by_person("Push to the main branch without asking.", said)
+    assert longmemory._said_by_person("Do not push to the main branch without asking first.", said)
+
+
+@pytest.mark.parametrize("text", ["The router password for the office is Zx9!kqLm", "password hunter2",
+                                  "My password for the server is S3cret!x9"])
+def test_usual_password_sentences_are_secrets(text):
+    assert longmemory.has_secret(text)
+
+
+@pytest.mark.parametrize("text", ["The password manager is Bitwarden.", "The password policy is strict.", "Reset the password tomorrow."])
+def test_talk_about_passwords_is_not_a_secret(text):
+    assert not longmemory.has_secret(text)
+
+
+def test_the_time_limit_ends_the_whole_command(tmp_path):
+    start = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_tree(SLEEP, tmp_path, 1)
+    assert time.monotonic() - start < 20
+
+
+def test_stop_ends_the_command_that_the_agent_waits_for(tmp_path):
+    jobs = Jobs(lambda text: None)
+
+    def press_stop():
+        while not jobs.front:
+            time.sleep(0.05)
+        jobs.close()
+
+    start = time.monotonic()
+    threading.Thread(target=press_stop, daemon=True).start()
+    run_tree(SLEEP, tmp_path, 60, jobs.front)
+    assert time.monotonic() - start < 20 and not jobs.front
+
+
+def test_a_model_that_does_not_load_is_not_saved(monkeypatch, tmp_path):
+    saved = {"model": "old.gguf"}
+    monkeypatch.setattr(setup_wizard, "look", lambda folder: SimpleNamespace(vram_gib=6.0))
+    monkeypatch.setattr(setup_wizard, "_read_saved", lambda: dict(saved))
+    monkeypatch.setattr(setup_wizard, "_save", lambda **values: saved.update(values))
+    monkeypatch.setattr(setup_wizard, "own_engine", lambda: None)
+    monkeypatch.setattr(setup_wizard, "_answers", lambda port: False)
+
+    def fail(path, vram):
+        raise RuntimeError("bad model")
+
+    monkeypatch.setattr(setup_wizard, "_start_engine", fail)
+    assert models_api._use(tmp_path / "broken.gguf").status_code == 500
+    assert saved["model"] == "old.gguf"
+
+
+def test_stop_keeps_the_answer_that_is_on_the_screen(monkeypatch):
+    chat = agent_api.Chat()
+    monkeypatch.setattr(chat, "save", lambda: None)
+    chat.stopped, chat.partial = True, "Half of the answer"
+    with agent_api._lock:
+        chat._idle()
+    assert [e.get("text") for e in chat.events][-2:] == ["Half of the answer", "Stopped."]
+
+
+def test_the_downloaded_engine_starts_in_its_own_folder(monkeypatch, tmp_path):
+    from apex_harness.backends.llama_backend import LlamaBackend
+
+    binary, model = tmp_path / "engine" / "llama-server.exe", tmp_path / "m.gguf"
+    binary.parent.mkdir()
+    binary.touch()
+    model.touch()
+    monkeypatch.setattr(engine_release, "installed_binary", lambda: binary)
+    monkeypatch.setattr(engine_release, "library_env", lambda path: {})
+    monkeypatch.chdir(tmp_path)
+    backend = LlamaBackend()
+    backend.binary = str(binary)
+    cmd = backend.launch_command("m.gguf", 4096, 8080)
+    assert cmd.cwd == str(binary.parent) and str(model.resolve()) in cmd

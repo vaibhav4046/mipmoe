@@ -474,7 +474,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
         return _supervise(backend, cmd, args.port, slots, args.interval, policy, settle)
     log = open(args.log, "wb") if args.log else None    # noqa: SIM115 - the engine keeps it
     try:
-        proc = subprocess.Popen(list(cmd), env=cmd.full_env(), stdout=log, stderr=log)
+        proc = subprocess.Popen(list(cmd), env=cmd.full_env(), cwd=cmd.cwd, stdout=log, stderr=log)
     finally:
         if log:
             log.close()

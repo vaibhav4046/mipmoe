@@ -214,7 +214,9 @@ def nvidia_dirs() -> list[Path] | None:
     if any((Path(p) / name).is_file() for p in search.split(os.pathsep) if p):
         return []
     roots = [value for key, value in sorted(os.environ.items()) if key.startswith(f"CUDA_PATH_V{CUDA_MAJOR}_") or key == "CUDA_PATH"]
-    installed = [Path(root) / sub for root in roots for sub in ("bin", "bin/x64")] + [Path("/usr/local/cuda/lib64"), Path("/usr/lib/x86_64-linux-gnu")]
+    installed = [Path(root) / sub for root in roots for sub in ("bin", "bin/x64")]
+    if sys.platform != "win32":      # on Windows these mean <drive>:\usr, a folder that another account can make
+        installed += [Path("/usr/local/cuda/lib64"), Path("/usr/lib/x86_64-linux-gnu")]
     for folder in installed:
         if (folder / name).is_file():
             return [folder]

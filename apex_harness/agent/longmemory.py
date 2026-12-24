@@ -53,7 +53,10 @@ _SECRET = re.compile(
     r"|\bBearer\s+[A-Za-z0-9._~+/-]{16,}|://[^/\s:@]+:[^/\s@]+@"
     # "password is x", "API_KEY=x", "my pin: 1234"
     r"|(?i:pass(word|wd|phrase|code)|\bpwd\b|\bpin\b|\bcvv\b|secret|api[ _-]?key|access[ _-]?key|token)\w*[\"']?\s*(?:(?i:is|was)\b|[:=])\s*[\"']?"
-    r"(?=\S*\d|\S*[!@#$%^&*]|[A-Za-z0-9+/_-]{12,})\S{4,}")
+    r"(?=\S*\d|\S*[!@#$%^&*]|[A-Za-z0-9+/_-]{12,})\S{4,}"
+    # "the router password for the office is x", "password hunter2"
+    r"|(?i:password|passcode|passphrase)\b[^.\n]{0,40}?\b(?i:is|was)\s+[\"']?(?=\S*\d|\S*[!@#$%^&*])\S{6,}"
+    r"|(?i:password|passwd)\s+[\"']?(?=[^\s\d]*\d|\S*[!@#$%^&*])[A-Za-z0-9!@#$%^&*_-]{6,}")
 _LONG = re.compile(r"[A-Za-z0-9+_=-]{32,}")
 _CARD = re.compile(r"(?<![\w.])\d(?:[ -]?\d){12,18}(?![\w.])")
 
@@ -80,11 +83,17 @@ def _words(text: str) -> list[str]:
     return [w for w in _WORD.findall(text.casefold()) if w not in _STOP]
 
 
+_NOT = re.compile(r"\b(?:not|never|no|cannot)\b|n't\b", re.I)
+
+
 def _said_by_person(text: str, said: str) -> bool:
     """Nearly all words of the note, and every number in it, are in what the person typed."""
     stem = lambda words: {re.sub(r"(ing|ed|es|s|e)$", "", w) if len(w) > 3 else w for w in words if w not in _FILLER}  # noqa: E731
     words, spoken = stem(_words(text)), stem(_words(said))
-    return bool(words) and len(words & spoken) >= 0.75 * len(words) and set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", said))
+    if not words or len(words & spoken) < 0.75 * len(words) or not set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", said)):
+        return False
+    closest = max(re.split(r"(?<=[.!?\n])\s+", said), key=lambda s: len(words & stem(_words(s))))
+    return not _NOT.search(closest) or bool(_NOT.search(text)) or "instead" in text.lower()      # "do not push" never becomes the wish to push
 
 
 # "The user's cat is called Biscuit", "The user lives in Leeds": true in every folder, also when the model forgets to say so

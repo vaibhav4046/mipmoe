@@ -59,6 +59,7 @@ NAV = (
     ("Vault", "/ui/vault", "vault", "vault"),
     ("Jobs", "/ui/jobs", "jobs", "jobs"),
     ("Connectors", "/ui/connectors", "connectors", "plug"),
+    ("Back to Apex", "/app", "app", "chat"),
 )
 LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "[::1]", "::1"})
 APP_ACTIONS = ("connect", "disconnect", "restore", "test")

@@ -41,6 +41,7 @@ class LaunchCommand(list):
         super().__init__(argv)
         self.env: dict[str, str] = dict(env or {})
         self.notes: tuple[str, ...] = tuple(notes)
+        self.cwd: str | None = None      # None: the folder of the caller
 
     def full_env(self, base: dict[str, str] | None = None) -> dict[str, str]:
         """The process environment to start the argv with."""

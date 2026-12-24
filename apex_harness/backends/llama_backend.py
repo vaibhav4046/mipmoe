@@ -37,15 +37,24 @@ class LlamaBackend(Backend):
             raise ValueError(f"llama: --cache-type-k accepts {', '.join(KV_TYPES)}, not {kv}")
         resident = opts.get("resident_cpu_moe_layers")
         if resident is not None:
-            return self._resident_command(model, ctx, port, kv, int(resident), opts)
-        return LaunchCommand([
+            return self._at_engine(self._resident_command(model, ctx, port, kv, int(resident), opts))
+        return self._at_engine(LaunchCommand([
             self.binary, "-m", model, "--host", "127.0.0.1", "--port", str(port),
             "-c", str(ctx), "-t", str(opts.get("threads", 8)),
             "--cache-type-k", kv, "--cache-type-v", kv,
             "--cpu-moe", "--moe-cache-mib", "128", "--moe-cache-cpu-share", "0.9",
             "-b", "256", "-ub", "128", "--flash-attn", "on",
             "-np", str(opts.get("slots", 1)), "-nkvo",
-        ], env=engine_release.library_env(self.binary))
+        ], env=engine_release.library_env(self.binary)))
+
+    def _at_engine(self, cmd: LaunchCommand) -> LaunchCommand:
+        """The downloaded engine needs libraries from PATH, and Windows looks in the current folder first. So it starts
+        in its own folder, and the file arguments become full paths."""
+        ours = engine_release.installed_binary()
+        if ours is not None and Path(self.binary) == ours:
+            cmd[:] = [cmd[0], *(str(Path(a).resolve()) if Path(a).is_file() else a for a in cmd[1:])]
+            cmd.cwd = str(ours.parent)
+        return cmd
 
     def _resident_command(self, model: str, ctx: int, port: int, kv: str, cpu_moe_layers: int, opts: dict) -> LaunchCommand:
         """Experts live in VRAM except the first cpu_moe_layers. Repeated text is drafted 48-64 tokens at a time from

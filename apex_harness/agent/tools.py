@@ -20,11 +20,12 @@ from pathlib import Path
 from .. import offline
 from ..vault.text import DOCUMENT_SUFFIXES, MARKS, NO_PAGE_TEXT, UNREADABLE, DocumentError, document_text
 from .hooks import HookRegistry
+from .jobs import run_tree
 from .paths import PathEscape, resolve_inside
 from .permissions import (
     DESTRUCTIVE, EXEC, MCP_ACTION, READ, WRITE, PermissionEngine, Risk, ToolRefused,
 )
-from .shellenv import git_runs_programs, shell_env
+from .shellenv import git_runs_programs
 from .skills import SkillError, SkillStore
 
 OUTPUT_CHARS = 20_000
@@ -167,6 +168,7 @@ class ToolRegistry:
         self.snapshots: list[tuple[Path, str | None]] = []
         self.todos: list[dict] = []
         self.background: Callable[[str, float], str] | None = None      # set by the agent that owns this registry
+        self.front: set | None = None
         self.output_chars = OUTPUT_CHARS
         self._register_builtins()
 
@@ -367,11 +369,7 @@ class ToolRegistry:
             return self.background(command, float(args.get("timeout") or 3600))
         timeout = min(float(args.get("timeout") or BASH_TIMEOUT_S), BASH_TIMEOUT_S)
         try:
-            done = subprocess.run(  # noqa: S602 - gated by the permission engine; see classify_bash
-                command, shell=True, cwd=self.workspace, capture_output=True, text=True,
-                errors="replace", timeout=timeout, stdin=subprocess.DEVNULL, check=False,
-                env=shell_env(),
-            )
+            done = run_tree(command, self.workspace, timeout, self.front)
         except subprocess.TimeoutExpired as exc:
             raise ToolError(f"command timed out after {timeout}s") from exc
         return f"exit {done.returncode}\n{done.stdout}{done.stderr}"

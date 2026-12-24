@@ -164,6 +164,7 @@ class Agent:
         self.inbox: queue.Queue[str] = queue.Queue()    # messages from the user and from background commands
         self.jobs = Jobs(self.tell)
         self.registry.background = lambda command, seconds: self.jobs.start(command, self.workspace, seconds)
+        self.registry.front = self.jobs.front
         self.session_id = session_id
         self.checkpointer = Checkpointer(session_dir, session_id) if session_dir else None
         if self.subagents and depth < self.config.max_subagent_depth and "task" not in self.registry.tools:
@@ -373,6 +374,7 @@ class Agent:
         # reasoning belongs to the tool loop it was written in; the finished ones only fill the window
         state.messages = [{k: v for k, v in m.items() if k != "reasoning_content"} for m in state.messages]
         state.messages.append(user)
+        self._save(state)      # Stop before the first reply must not lose the request
         self.said.append(("user", prompt))
         if self.memory and self.depth == 0 and self._recalled is None and self.memory.on():
             first = next(m["content"] for m in state.messages if m["role"] == "user")

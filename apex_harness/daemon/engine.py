@@ -45,7 +45,8 @@ class EngineSwitch:
             raise EngineError(str(exc)) from exc
         out = self.log.open("ab") if self.log else subprocess.DEVNULL
         try:
-            self._proc = self._popen(list(cmd), env={**cmd.full_env(), **auth.engine_env()}, stdout=out, stderr=out, stdin=subprocess.DEVNULL)
+            self._proc = self._popen(list(cmd), env={**cmd.full_env(), **auth.engine_env()}, stdout=out, stderr=out, stdin=subprocess.DEVNULL,
+                                     **({"cwd": cmd.cwd} if cmd.cwd else {}))
         finally:
             if self.log:
                 out.close()

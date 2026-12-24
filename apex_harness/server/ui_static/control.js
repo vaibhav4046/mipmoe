@@ -52,7 +52,8 @@ async function api(method, url, body) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
   }
-  const response = await fetch(url, init);
+  let response;
+  try { response = await fetch(url, init); } catch (_) { return { status: 0, data: { ok: false, error: "Apex does not answer. Start it again." } }; }
   if (response.status === 401) location.reload();     // the session ended: the reload shows the sign-in page
   let data = null;
   try { data = await response.json(); } catch (_) { data = { ok: false, error: "non-JSON reply, HTTP " + response.status }; }

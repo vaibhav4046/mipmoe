@@ -326,6 +326,8 @@ class Chat:
     def _idle(self) -> None:
         """Only with the lock held."""
         if self.stopped:
+            if self.partial:
+                self.add("assistant", text=self.partial, tools=[])      # what is on the screen stays
             self.add("note", text="Stopped.")
             self.early.clear()
             while self.agent and not self.agent.inbox.empty():

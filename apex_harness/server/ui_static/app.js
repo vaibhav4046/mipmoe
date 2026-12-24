@@ -71,18 +71,23 @@ const visibleModels = (models, show, kind) => models.filter((m) =>
 function initSide() {
   const set = (open) => {
     document.body.classList.toggle("side-closed", !open);
+    byId("main").inert = open && window.innerWidth <= 820;
     byId("side-open").hidden = open;
     byId("side-toggle").setAttribute("aria-expanded", String(open));
     if (window.innerWidth > 820) keep("apex.side", open ? "open" : "closed");
   };
+  const narrowOpen = () => window.innerWidth <= 820 && !document.body.classList.contains("side-closed");
+  document.addEventListener("click", (event) => { if (narrowOpen() && !event.target.closest("#side-open, #chat-new, [popover]") ? !event.target.closest("#side") : narrowOpen() && event.target.closest("#chat-new")) set(false); });
   byId("side-toggle").addEventListener("click", () => { set(false); byId("side-open").focus(); });
   byId("side-open").addEventListener("click", () => { set(true); byId("side-toggle").focus(); });
   set(window.innerWidth > 820 && !document.documentElement.classList.contains("side-was-closed"));
   document.addEventListener("keydown", (event) => {
     const stop = byId("chat-stop");
-    if (event.key === "Escape" && stop && !stop.hidden && !document.querySelector("[popover]:popover-open") && !event.defaultPrevented && !/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) { stop.click(); return; }
+    const typing = /^(INPUT|TEXTAREA)$/.test(event.target.tagName) && event.target.id !== "chat-input";
+    if (event.key === "Escape" && !event.isComposing && stop && !stop.hidden && !typing && !event.defaultPrevented && !document.querySelector("[popover]:popover-open, dialog[open]")) { stop.click(); return; }
+    if (event.key === "Escape" && narrowOpen()) { set(false); byId("side-open").focus(); return; }
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-    const act = { b: () => set(document.body.classList.contains("side-closed")), k: () => { set(true); byId("find").focus(); }, j: () => { const fresh = byId("chat-new"); if (fresh) fresh.click(); else location.href = "/app/code"; } }[event.key.toLowerCase()];
+    const act = { b: () => set(document.body.classList.contains("side-closed")), k: () => { set(true); byId("find").focus(); }, j: () => { const fresh = byId("chat-new") || document.querySelector(".places a.item"); if (fresh) fresh.click(); } }[event.key.toLowerCase()];
     if (act) { event.preventDefault(); act(); }
   });
 }
@@ -116,13 +121,14 @@ function chatRow(chat, current, again) {
     const field = el("input", { value: chat.title || "", "aria-label": "New name", maxlength: "80" });
     const done = (save) => { if (save && field.value.trim()) act("rename", field.value.trim()); else again(); };
     field.addEventListener("keydown", (event) => { if (event.key === "Enter") done(true); if (event.key === "Escape") done(false); });
+    field.addEventListener("blur", () => done(false));
     row.replaceChildren(field);
     field.focus();
   });
   const remove = sure("Delete", "trash", "Press again to delete", () => act("delete"));
   const menu = el("div", { popover: "", id: "more-" + chat.id }, pin, rename, remove);
   const more = el("button", { type: "button", class: "bare more", popovertarget: menu.id, "aria-label": "More for " + (chat.title || "this chat") }, "\u22ef");
-  more.addEventListener("click", () => { const at = more.getBoundingClientRect(); menu.style.position = "fixed"; menu.style.left = Math.round(at.left) + "px"; menu.style.top = Math.round(Math.min(at.bottom + 4, innerHeight - 150)) + "px"; });
+  more.addEventListener("click", () => { const at = more.getBoundingClientRect(); menu.style.position = "fixed"; menu.style.left = Math.max(8, Math.min(Math.round(at.left), innerWidth - 262)) + "px"; menu.style.top = Math.round(Math.min(at.bottom + 4, innerHeight - 150)) + "px"; });
   row.append(more, menu);
   return row;
 }
@@ -147,7 +153,7 @@ function initChats() {
   }
   let wait = null;
   find.addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(list, 200); });
-  document.addEventListener("apex:chat", (event) => { current = event.detail; list(); });
+  document.addEventListener("apex:chat", (event) => { current = event.detail; if (!document.querySelector("#side .lists input, #side [popover]:popover-open")) list(); });
   list();
 }
 
@@ -171,9 +177,10 @@ function initLatest() {      // back to the newest text after a look at older te
   composer.prepend(jump);
   const look = () => {
     jump.hidden = innerHeight + scrollY > document.documentElement.scrollHeight - 200;
-    jump.replaceChildren(labelled("chevron", byId("chat-approve") && byId("chat-approve").children.length ? "Apex waits for your answer" : "Newest"));
+    const words = byId("chat-approve") && byId("chat-approve").children.length ? "Apex waits for your answer" : "Newest";
+    if (jump.textContent !== words) jump.replaceChildren(labelled("chevron", words));
   };
-  new MutationObserver(look).observe(byId("chat-log"), { childList: true });
+  for (const id of ["chat-log", "chat-approve"]) if (byId(id)) new MutationObserver(look).observe(byId(id), { childList: true });
   addEventListener("scroll", look, { passive: true });
   addEventListener("resize", look);
 }
@@ -371,15 +378,16 @@ async function modelAct(action, model, out, again) {
   const before = pill && pill.textContent;
   if (pill && action === "use") pill.textContent = "Loading " + model.name;
   const { status, data } = await api("POST", "/ui/api/models/" + action, { id: model.id, variant: model.variant });
-  if (pill && action === "use") pill.textContent = status === 200 ? model.name : before;
-  out.textContent = status === 200 ? "" : data.error;
+  const kept = status === 200 && !data.note;      // a note: another engine runs, so the old model still answers
+  if (pill && action === "use") pill.textContent = kept ? model.name : before;
+  out.textContent = status === 200 ? data.note || "" : data.error;
   if (status === 200) again();
 }
 
 function modelButtons(model, out, again) {
   if (model.download && model.download.state === "running") {
     const share = model.download.total ? model.download.done / model.download.total : 0;
-    return el("div", {}, el("progress", { max: "1", value: String(share), "aria-label": "Download of " + model.name }), button(Math.floor(100 * share) + "%, stop", "stop", () => modelAct("cancel", model, out, again)));
+    return el("div", {}, el("progress", { max: "1", value: String(share), "aria-label": "Download of " + model.name }), button("Stop (" + Math.floor(100 * share) + "% done)", "stop", () => modelAct("cancel", model, out, again)));
   }
   if (isActive(model)) return el("span", { class: "quiet" }, labelled("check", "In use"));
   if (model.local) return button("Use", "check", () => modelAct("use", model, out, again));
@@ -406,7 +414,7 @@ function modelRow(model, again) {
 function advice(data, again) {
   const best = data.models.find((m) => m.recommended);
   if (!best) return [];
-  const out = el("p", { role: "status" });
+  const out = el("p", { role: "status", text: (best.download && best.download.error) || "" });
   const speed = speedText(best.speed);
   return [el("section", { class: "advice" }, el("h2", { text: "Best for this computer: " + best.name }), modelButtons(best, out, again), el("p", { text: best.why + " Expected: " + speed.value + " " + speed.note + "." }), out)];
 }
@@ -499,7 +507,7 @@ function initPill() {
 function initSetup() {
   const checks = byId("checks");
   if (!checks) return;
-  const line = (ok, name, text) => el("li", {}, el("span", { class: ok ? "ok" : "no" }, svg(ok ? "check" : "x")), el("b", { text: name }), el("span", { text }));
+  const line = (ok, name, text) => el("li", {}, el("span", { class: ok ? "ok" : "no" }, svg(ok ? "check" : "x"), el("span", { class: "sr", text: ok ? "Passed. " : "Needs attention. " })), el("b", { text: name }), el("span", { text }));
   let timer = null;
   async function look() {
     clearTimeout(timer);
@@ -512,7 +520,7 @@ function initSetup() {
         line(m.disk_free_gib >= 12, "Disk", gib(m.disk_free_gib) + " free"),
         ...m.problems.map((text) => line(false, "To fix", text)),
         line(local, "Model", local ? "Ready" : "None yet. Get the recommended one below, or choose another in Models."));
-      byId("advice").replaceChildren(...advice(data, look));
+      repaint(byId("advice"), ...advice(data, look));
       byId("setup-done").hidden = !local;
       if (data.models.some((model) => model.download && model.download.state === "running")) timer = setTimeout(look, DOWNLOAD_MS);
     } catch (error) { checks.replaceChildren(line(false, "Apex", error.message || "Apex does not answer. Start it again.")); }
@@ -531,9 +539,9 @@ function initSchedule() {
   async function paint() {
     const { status: code, data } = await api("GET", "/ui/api/schedule");
     if (code !== 200) { status.textContent = data.error; return; }
-    byId("schedule").replaceChildren(...data.tasks.map((task) => el("li", {},
+    byId("schedule").replaceChildren(...(data.tasks.length ? [] : [el("li", { class: "quiet", text: "No tasks yet." })]), ...data.tasks.map((task) => el("li", {},
       el("div", {}, el("b", { text: task.title }), el("div", { class: "quiet", text: task.paused ? "Paused" : "Next: " + when(task.next) }), el("div", { text: task.prompt })),
-      el("div", { class: "controls" }, button("Run now", "send", async () => { if (await post("run", { id: task.id })) status.textContent = "It starts when Apex is free. You find it under Code, and it waits there for your approval."; }), button(task.paused ? "Resume" : "Pause", task.paused ? "restore" : "stop", () => post(task.paused ? "resume" : "pause", { id: task.id })), button("Delete", "trash", () => post("delete", { id: task.id }), "danger")))));
+      el("div", { class: "controls" }, button("Run now", "send", async () => { if (await post("run", { id: task.id })) status.textContent = "It starts when Apex is free. You find it under Code, and it waits there for your approval."; }), button(task.paused ? "Resume" : "Pause", task.paused ? "restore" : "stop", () => post(task.paused ? "resume" : "pause", { id: task.id })), sure("Delete", "trash", "Press again to delete", () => post("delete", { id: task.id }))))));
   }
   form.addEventListener("submit", async (event) => { event.preventDefault();
     const add = form.querySelector("[type=submit]");

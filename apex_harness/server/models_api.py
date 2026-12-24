@@ -184,6 +184,7 @@ def _get(entry: dict, variant: dict, folder: Path) -> JSONResponse:
 def _use(path: Path) -> JSONResponse:
     """Save the choice, then start the engine again if it is ours or if none runs."""
     machine = setup_wizard.look(MODELS_DIR)
+    before = setup_wizard._read_saved().get("model")
     setup_wizard._save(model=str(path), vram_gib=machine.vram_gib)
     ours = setup_wizard.own_engine()
     if ours is None and setup_wizard._answers(setup_wizard.ENGINE_PORT):
@@ -200,7 +201,15 @@ def _use(path: Path) -> JSONResponse:
                 ours.wait(10)
         setup_wizard._start_engine(path, machine.vram_gib)
     except Exception as exc:      # Stop, a process that does not end, a missing file: the person needs the text of each
-        return _error(f"Your choice is saved, but the engine did not start: {printable(str(exc))}", 500)
+        setup_wizard._save(model=before)      # a model that does not load must not stop the next start
+        back = ""
+        if before and Path(before).is_file():
+            try:
+                setup_wizard._start_engine(Path(before), machine.vram_gib)
+                back = " Apex uses your earlier model again."
+            except Exception:
+                back = " Start Apex again to use your earlier model."
+        return _error(f"The model did not load: {printable(str(exc))}{back}", 500)
     return JSONResponse({"ok": True})
 
 

@@ -85,7 +85,8 @@ def test_each_page_has_the_parts_that_its_script_looks_for(client):
     script = (Path(shell.__file__).parent / "ui_static" / "hub.js").read_text("utf-8")
     pages = "".join(client.get(f"/app/{view}").text for view in ("library", "memory", "phone"))
     wanted = set(re.findall(r'(?:field|say)\("([\w-]+)"', script)) | set(re.findall(r'call\("([\w-]+)"', script))
-    assert not {name for name in wanted if f'id="{name}"' not in pages}
+    made = set(re.findall(r'id: "([\w-]+)"', script))      # parts that the script itself creates, such as the line in a dialog
+    assert not {name for name in wanted - made if f'id="{name}"' not in pages}
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

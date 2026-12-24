@@ -23,7 +23,7 @@ function initLibrary() {
   let last = null;
   let groups = [];
   let offset = 0;
-  const post = async (action, body) => { const data = await call("library-status", "POST", url + "/" + action, body); if (data) look(); return data; };
+  const post = async (action, body) => { const data = await call("library-status", "POST", url + "/" + action, body); if (data) { offset = 0; look(); } return data; };
 
   function skillRow(item) {
     const state = item.on ? "On" : item.installed ? "Off" : "";
@@ -34,7 +34,7 @@ function initLibrary() {
   }
 
   function connectorRow(item) {
-    const words = { ready: "Ready, " + (item.tools || 0) + " tools", stopped: "Stopped", failed: "Failed" };
+    const words = { ready: "Ready, " + (item.tools || 0) + (item.tools === 1 ? " tool" : " tools"), stopped: "Stopped", failed: "Failed" };
     const about = el("details", {}, el("summary", { text: "What it runs and what it sends" }), el("pre", { text: (item.command || []).join(" ") }), ...(item.needs || []).map((need) => el("label", { class: "key", text: need }, el("input", { type: "password", autocomplete: "off", "data-key": need, placeholder: "Your key. It stays on this computer." }))));
     const keys = () => { const found = Object.fromEntries([...about.querySelectorAll("[data-key]")].filter((node) => node.value).map((node) => [node.dataset.key, node.value])); return Object.keys(found).length ? { keys: found } : {}; };
     const acts = item.installed ? [button(item.on ? "Switch off" : "Switch on", item.on ? "stop" : "check", () => post(item.on ? "off" : "on", { id: item.id, ...(item.on ? {} : keys()) })), sure("Remove", "trash", "Press again to remove", () => post("remove", { id: item.id }))]
@@ -47,7 +47,7 @@ function initLibrary() {
   function paint() {
     const shown = (items) => items.filter((item) => (group === "mine" ? item.installed : !group || item.group === group));
     groups = groups.length ? groups : [...new Set([...last.skills, ...last.connectors].map((item) => item.group).filter(Boolean))].sort();
-    field("library-groups").replaceChildren(...[["", "All"], ["mine", "Yours"], ...groups.map((name) => [name, name])].map(([key, label]) => {
+    repaint(field("library-groups"), ...[["", "All"], ["mine", "Yours"], ...groups.map((name) => [name, name])].map(([key, label]) => {
       const node = el("button", { type: "button", "aria-pressed": String(key === group), text: label });
       node.addEventListener("click", () => { group = key; offset = 0; look(); });
       return node;
@@ -67,16 +67,18 @@ function initLibrary() {
     if (data) { last = { skills: [], connectors: [], suggestions: [], ...data }; paint(); }
   }
 
-  async function preview(source) {
-    say("library-status", "Reading it. Nothing is installed.");
-    const data = await call("library-status", "POST", url + "/preview", { source });
+  async function preview(source, place = "library-status") {
+    say(place, "Reading it. Nothing is installed.");
+    const data = await call(place, "POST", url + "/preview", { source });
     if (!data) return;
+    say(place, "");
     const box = field("preview");
     const close = button("Close", "x", () => { box.close(); });
     box.replaceChildren(el("h2", { text: data.name }), el("p", { text: data.what }), el("p", { class: "quiet", text: (source.startsWith("https:") ? source : data.source || data.name) + (data.licence ? ", " + data.licence : ", no licence found") }),
       ...data.warnings.map((text) => el("p", { class: "bad", text })), ...data.files.map((file) => el("details", { open: "" }, el("summary", { text: file.path }), el("pre", { text: file.text }))),
       el("p", { class: "quiet", text: "A skill is advice for the model. It gives the agent no new permission." }),
-      el("div", { class: "controls" }, button("Add this skill", "plus", async () => { if (await call("library-status", "POST", url + "/install", { id: data.id }) && await post("on", { id: data.name })) box.close(); }, "primary"), close));
+      el("p", { class: "note", id: "preview-status", role: "status" }),
+      el("div", { class: "controls" }, button("Add this skill", "plus", async () => { if (await call("preview-status", "POST", url + "/install", { id: data.id }) && await post("on", { id: data.name })) box.close(); }, "primary"), close));
     box.showModal();
     close.focus();
   }
@@ -97,7 +99,7 @@ function initLibrary() {
       text.addEventListener("input", () => edits.set(draft.id, text.value));
       const done = async (action, body) => { if (await post(action, body)) drafts(); };
       return el("li", {}, el("div", {}, el("b", { text: draft.name }), el("small", { class: "quiet", text: " from " + draft.source }), ...draft.warnings.map((warning) => el("p", { class: "bad", text: warning })), text),
-        el("div", { class: "controls" }, button("Keep it", "check", () => done("keep", { id: draft.id, text: text.value }), "primary"), button("Drop it", "trash", () => done("drop", { id: draft.id }))));
+        el("div", { class: "controls" }, button("Keep it", "check", () => done("keep", { id: draft.id, text: text.value }), "primary"), sure("Drop it", "trash", "Press again to drop it", () => done("drop", { id: draft.id }))));
     }));
     if (data.job && data.job.state === "running") setTimeout(drafts, 2000);
   }
@@ -105,7 +107,7 @@ function initLibrary() {
   let wait = null;
   field("library-find").addEventListener("input", () => { clearTimeout(wait); offset = 0; wait = setTimeout(look, 200); });
   field("skills-more").addEventListener("click", () => { offset += 100; look(); });
-  field("add-link").addEventListener("submit", (event) => { event.preventDefault(); preview(event.target.source.value.trim()); });
+  field("add-link").addEventListener("submit", (event) => { event.preventDefault(); preview(event.target.source.value.trim(), "link-status"); });
   field("learn").addEventListener("submit", (event) => { event.preventDefault(); learn(event.target.source.value.trim(), event.target.topic.value.trim()); });
   // the person sees and can change the exact words before any of them leaves this computer
   const words = () => field("scout-words").value.split(",").map((word) => word.trim()).filter(Boolean);
@@ -157,6 +159,7 @@ function initMemory() {
     if (!data) return;
     field("memory-on").checked = data.on;
     field("memory-none").hidden = data.entries.length > 0;
+    field("memory-none").textContent = field("memory-find").value.trim() ? "No memory has these words." : "Nothing yet. Apex learns when you leave a chat.";
     field("memory").replaceChildren(...data.entries.map(row));
   }
 
@@ -177,7 +180,7 @@ function initPhone() {
   if (!field("phone")) return;
   const url = "/ui/api/remote";
   let timer = null;
-  const post = async (action, body) => { const data = await call("phone-status", "POST", url + "/" + action, body || {}); look(); return data; };
+  const post = async (action, body) => { const data = await call("phone-status", "POST", url + "/" + action, body || {}); if (data) look(); return data; };
 
   function device(item) {
     const name = el("input", { value: item.name, maxlength: "40", "aria-label": "Name of this phone" });

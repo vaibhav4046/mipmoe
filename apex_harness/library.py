@@ -230,6 +230,9 @@ class Library:
     def add_skill(self, name: str, files: list[tuple[str, str]], **facts) -> None:
         """Write the files of a skill. It is off until the person switches it on."""
         with _lock:
+            paths = [str(sources.safe_path(path)).casefold() for path, _ in files]
+            if len(set(paths)) != len(paths):      # Windows keeps one of them: not the text that the person saw
+                raise ValueError("Two files of this skill differ only in upper and lower case.")
             target = self.installed / name
             self._delete(name)
             for path, text in files:
