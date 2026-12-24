@@ -223,3 +223,134 @@ def test_a_reworded_fact_is_still_the_persons_own_words():
     assert longmemory._said_by_person("The user lives in Leeds.", said)
     assert not longmemory._said_by_person("The user's cat is named Mallory.", said)
     assert not longmemory._said_by_person("The user lives in Paris and owns a boat.", said)
+
+
+def joined(text):
+    return reply(json.dumps({"text": text}))
+
+
+def add(store, text, topic="", about=(), source="user", kind="fact"):
+    return store.add(kind=kind, text=text, topic=topic, about=about, scope="s", source=source, chat="c")
+
+
+def current(store):
+    return [e["text"] for e in store.entries() if not e["replaced_at"]]
+
+
+def test_the_same_note_with_another_dot_is_one_note(tmp_path):
+    store = store_of(tmp_path)
+    add(store, "The billing service uses SQLite.")
+    add(store, "the billing service uses SQLite")
+    assert len(current(store)) == 1
+
+
+def test_no_note_disappears_into_a_longer_one_that_says_something_else(tmp_path):
+    store, model = store_of(tmp_path), Model(joined(None))
+    add(store, "Ana lived in Porto before she moved to Leeds.", about=("ana",))
+    add(store, "Ana lives in Porto.", about=("ana",))
+    assert asyncio.run(longmemory.consolidate(model, store, "s")) == 0 and len(current(store)) == 2
+
+
+def many(store):
+    """Two related notes, and enough others that the folder is full."""
+    add(store, "The billing service is written in Python.", about=("billing service",))
+    add(store, "The billing service listens on port 8080.", about=("billing service",))
+    for n in range(longmemory.MERGE_OVER):
+        add(store, f"Animal{n} lives in house{n}.", about=(f"animal{n}",))
+
+
+def test_related_notes_become_one_shorter_note_and_forget_removes_all(tmp_path):
+    store = store_of(tmp_path)
+    many(store)
+    model = Model(joined("The billing service is written in Python and listens on port 8080."))
+    assert asyncio.run(longmemory.consolidate(model, store, "s")) == 1
+    merged = next(e for e in store.entries() if e.get("was"))
+    assert len(merged["was"]) == 2 and "port 8080" in merged["text"] and len(current(store)) == longmemory.MERGE_OVER + 1
+    assert store.search("billing port", "s", k=1)[0]["id"] == merged["id"]
+    assert store.forget(merged["id"]) and not any("billing" in json.dumps(e).lower() for e in store.entries())
+
+
+@pytest.mark.parametrize("bad", [
+    "The billing service is written in Python.",                                            # a fact is lost
+    "The billing service is written in Python and listens on port 9090.",                   # a number is changed
+    "The billing service is written in Rust with Tokio, on port 8080, and Python tools.",   # words are invented
+    "The billing service is not written in Python; it listens on port 8080.",               # the meaning is turned
+])
+def test_a_merge_that_loses_or_invents_is_refused_and_not_asked_again(tmp_path, bad):
+    store = store_of(tmp_path)
+    many(store)
+    assert asyncio.run(longmemory.consolidate(Model(joined(bad)), store, "s")) == 0
+    assert not any(e.get("was") for e in store.entries())
+    again = Model()
+    assert asyncio.run(longmemory.consolidate(again, store, "s")) == 0 and not again.seen
+
+
+def test_names_cannot_change_places(tmp_path):
+    keeps = longmemory._keeps_everything
+    notes_ = ["Ana runs the Porto office.", "Ben runs the Leeds office."]
+    assert keeps("Ana runs Porto office; Ben runs Leeds office.", notes_) is True
+    assert keeps("Ana runs Leeds office; Ben runs Porto office.", notes_) is False
+
+
+def test_a_change_takes_a_merged_note_apart_so_the_other_facts_stay(tmp_path):
+    store = store_of(tmp_path)
+    python = add(store, "The service is written in Python.", topic="language")
+    port = add(store, "The service listens on port 8080.", topic="port")
+    merged = store.merge([python["id"], port["id"]], "The service is written in Python and listens on port 8080.")
+    add(store, "The service listens on port 9000.", topic="port")
+    assert sorted(current(store)) == ["The service is written in Python.", "The service listens on port 9000."]
+    assert not any(e["id"] == merged["id"] for e in store.entries())
+
+
+def test_a_model_note_cannot_take_apart_what_the_person_said(tmp_path):
+    store = store_of(tmp_path)
+    ids = [add(store, "The service is written in Python.", topic="language")["id"], add(store, "The service listens on port 8080.", topic="port")["id"]]
+    merged = store.merge(ids, "The service is written in Python and listens on port 8080.")
+    add(store, "The service listens on port 1.", topic="port", source="outside")
+    assert merged["text"] in current(store)
+
+
+@pytest.mark.parametrize(("merged", "old"), [
+    ("Noor approves releases on Friday; Noor writes notes.", ["Noor approves releases only on Friday.", "Noor writes notes."]),
+    ("Ana lived in Porto before she moved to Leeds.", ["Ana lived in Porto before she moved to Leeds.", "Ana lives in Porto."]),
+])
+def test_a_join_keeps_every_word_of_every_note(merged, old):
+    assert longmemory._keeps_everything(merged, old) is False
+
+
+def test_a_curly_apostrophe_is_still_a_not(tmp_path):
+    store, model = store_of(tmp_path), Model()
+    add(store, "Don\u2019t push to main.", about=("main",))
+    add(store, "Push to main.", about=("main",))
+    assert asyncio.run(longmemory.consolidate(model, store, "s")) == 0 and len(current(store)) == 2
+
+
+def test_a_correction_of_a_joined_note_is_never_undone(tmp_path):
+    store = store_of(tmp_path)
+    ids = [add(store, "The service is written in Python.", topic="language")["id"], add(store, "The service listens on port 8080.", topic="port")["id"]]
+    merged = store.merge(ids, "The service is written in Python and listens on port 8080.")
+    store.correct(merged["id"], "The service is written in Go and listens on port 7000.")
+    add(store, "The service listens on port 9000.", topic="port")
+    assert "The service is written in Go and listens on port 7000." in current(store)
+    assert not any("Python" in line for line in current(store))
+
+
+def test_a_correction_made_while_the_model_joins_wins(tmp_path):
+    store = store_of(tmp_path)
+    many(store)
+    first = store.entries()[0]
+
+    async def model(_payload):
+        store.correct(first["id"], "The billing service is written in Go.")
+        return joined("The billing service is written in Python and listens on port 8080.")
+
+    assert asyncio.run(longmemory.consolidate(model, store, "s")) == 0
+    assert "The billing service is written in Go." in current(store)
+
+
+def test_an_unrelated_fact_is_not_marked_old_when_a_joined_note_is_named(tmp_path):
+    store = store_of(tmp_path)
+    ids = [add(store, "Ana runs Porto.")["id"], add(store, "Ben runs Leeds.")["id"]]
+    merged = store.merge(ids, "Ana runs Porto; Ben runs Leeds.")
+    store.add(kind="fact", text="Lunch is served at noon.", scope="s", source="user", chat="c", replaces=merged["id"])
+    assert "Ana runs Porto; Ben runs Leeds." in current(store)

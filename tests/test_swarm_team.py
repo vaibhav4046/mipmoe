@@ -54,6 +54,9 @@ class Model:
     def __call__(self, role):
         async def planner(payload):
             self.payloads.append(payload)
+            # A run stops as soon as its answer is taken, so it can end with or without asking for the "ok" that follows.
+            if payload["messages"][-1]["role"] != "tool" and self.planner[0] == say("ok"):
+                self.planner.pop(0)
             return {"choices": [{"message": self.planner.pop(0)}], "usage": {"completion_tokens": 5}}
 
         async def worker(payload):

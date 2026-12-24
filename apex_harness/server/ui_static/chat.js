@@ -395,6 +395,18 @@ function initAgent(root) {
     }
   }
 
+  const quick = at("quick");      // no thinking first; the choice is kept for the next visit
+  let isQuick = false;
+  try { isQuick = localStorage.getItem("apex-quick") === "1"; } catch (_) { /* storage is off */ }
+  if (quick) {
+    quick.setAttribute("aria-pressed", String(isQuick));
+    quick.addEventListener("click", () => {
+      isQuick = !isQuick;
+      quick.setAttribute("aria-pressed", String(isQuick));
+      try { localStorage.setItem("apex-quick", isQuick ? "1" : "0"); } catch (_) { /* the choice holds for this page */ }
+    });
+  }
+
   async function send() {
     const text = input.value.trim();
     if (sending) return;
@@ -404,7 +416,7 @@ function initAgent(root) {
     if (!root.dispatchEvent(new CustomEvent("apex:send", { cancelable: true, detail: { text, files } }))) return;
     sending = true;
     const check = (at("check") && at("check").value || "").trim();
-    const message = { text: files.length ? text + "\n\nAttached files: " + files.join(", ") : text, ...(check && { check }) };
+    const message = { text: files.length ? text + "\n\nAttached files: " + files.join(", ") : text, ...(check && { check }), ...(isQuick && { quick: true }) };
     let sent = await post("send", { ...message, ...(kind && next && { chat }) });
     if (!sent && moved) sent = (await post("open", { id: chat })) && (await post("send", message));      // back to the chat that this page shows
     if (sent) {

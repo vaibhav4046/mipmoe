@@ -231,7 +231,7 @@ def test_a_phone_uses_chats_and_answers_approvals(phones) -> None:
 def test_a_message_from_a_phone_uses_the_port_of_the_main_server(phones, monkeypatch, tmp_path) -> None:
     sent = []
     monkeypatch.setenv("APEX_WORKSPACE", str(tmp_path))
-    monkeypatch.setattr(agent_api.Chat, "send", lambda self, text, port, check="": sent.append((text, port)))
+    monkeypatch.setattr(agent_api.Chat, "send", lambda self, text, port, *_: sent.append((text, port)))
     assert pair(phones).post("/ui/api/agent/send", headers=PAGE, json={"text": "hello"}).status_code == 200
     assert sent == [("hello", 8088)]
 

@@ -42,6 +42,23 @@ _KNOWN = re.compile(r"(?:python(?:3|\.exe)? -m (?:pytest|unittest|ruff|mypy|blac
 READ, WRITE, EXEC, DESTRUCTIVE = "read", "write", "exec", "destructive"
 MCP_ACTION = "mcp"  # governance_action marker: route through guard_mcp_call
 _SHELL_META = re.compile(r"[;&|<>`$\n]")
+
+
+def chains(command: str, windows: bool = os.name == "nt") -> bool:
+    """A sign that starts another command or moves the output, outside the quotes of the shell that runs it.
+
+    So ``python -c "import a; print(1)"`` is one command. In doubt the answer is yes, and a person is asked.
+    """
+    if re.search(r"[`$\n]", command):      # these work inside double quotes too
+        return True
+    if windows:
+        # cmd.exe: each " turns quoting on or off, nothing escapes it, ' does not quote, ^ and % can change the quotes
+        parts = command.split('"')
+        if len(parts) % 2 == 1 and not command.startswith('"') and not re.search(r"[\^%]", command):
+            command = "".join(parts[::2])
+    else:
+        command = re.sub(r"""(\\.)|"(?:\\.|[^"\\])*"|'[^']*'""", lambda m: m[1] or "", command)
+    return bool(_SHELL_META.search(command))
 _RULE = re.compile(r"^(?P<tool>[\w*:-]+)(?:\((?P<pattern>.*)\))?$")
 
 
@@ -163,10 +180,14 @@ class PermissionEngine:
         clone.denials = self.denials  # one denial list per run
         return clone
 
+    def hidden(self, path: str) -> bool:
+        """A rule forbids reading this file, so no search may show a line of it."""
+        return any(_rule_matches(rule, "read_file", path) for rule in self.deny)
+
     def _matches(self, rules: tuple[str, ...], tool: str, primary: str) -> bool:
         for rule in rules:
             if _rule_matches(rule, tool, primary):
-                if rules is self.allow and tool == "bash" and _SHELL_META.search(primary):
+                if rules is self.allow and tool == "bash" and chains(primary):
                     continue  # "bash(git status*)" must not cover "git status; rm -rf ."
                 return True
         return False

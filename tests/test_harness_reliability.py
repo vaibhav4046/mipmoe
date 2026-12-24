@@ -74,3 +74,42 @@ def test_even_yolo_asks_before_a_whole_drive_is_wiped(command):
 @pytest.mark.parametrize("command", ["rm -rf build", "rm old.log", "rmdir /s /q dist", "del /q out\\tmp.txt", "Remove-Item -Recurse -Force .\\dist", "git format-patch -1", "echo format"])
 def test_ordinary_deletes_are_not_a_wipe(command):
     assert not permissions.wipes_everything(command)
+
+
+@pytest.mark.parametrize("loop", ["now " * 80, "They gazed. They smiled. " * 20, "- ski (i,i = 2) — no\n" * 20])
+def test_a_reply_that_says_the_same_words_again_and_again_is_a_loop(loop):
+    from apex_harness.agent.client import repeats_itself
+
+    assert repeats_itself("Here is the answer. " + loop)
+
+
+@pytest.mark.parametrize("fine", [
+    "|---|---|---|---|---|---|---|---|\n| a | b |\n",             # a table line
+    "=" * 400,                                                    # a rule without letters
+    "very " * 10 + "good.",                                       # short, on purpose
+    "".join(f"Step {n}: read file number {n} and note the total.\n" for n in range(40)),
+    "```\n" + "x = 0\n" * 100 + "```\nDone.",                       # code is not prose
+])
+def test_ordinary_text_is_not_a_loop(fine):
+    from apex_harness.agent.client import repeats_itself
+
+    assert not repeats_itself(fine)
+
+
+@pytest.mark.parametrize("windows", [True, False])
+def test_an_allowed_command_may_have_signs_inside_its_quotes_only(windows):
+    from apex_harness.agent.permissions import chains
+
+    assert not chains('python -c "import csv; print(1 > 0)"', windows)
+    for bad in ('python -c "1"; calc', 'python a.py & calc', 'python a.py | sort', 'python a.py > out.txt',
+                'python -c "$(calc)"', 'python -c "`calc`"', 'python a.py\ncalc', 'python -c "a & calc', 'echo \\"a; calc'):
+        assert chains(bad, windows), bad
+
+
+def test_cmd_does_not_see_an_escaped_quote_as_sh_does():
+    from apex_harness.agent.permissions import chains
+
+    command = 'python -c "print(\\"a&calc\\")"'
+    assert chains(command, True) and not chains(command, False)
+    assert chains('python x ^"a&calc^"', True) and chains("python x 'a&calc'", True)
+

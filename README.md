@@ -91,11 +91,13 @@ Both tests wrote new text in a 32K window. Each figure is a median of 3, from `n
 - **Swarm.** Several agents share a larger job on a copy of your folder. You see every change before it goes into your files.
 - **Its own browser and web search.** Off until you switch them on for a chat. You watch the page, and you can take over at any time.
 - **Documents.** It reads PDF, Word, Excel and PowerPoint files and names the page, sheet or slide.
+- **Large folders.** A search gives the model the functions and pages that fit the question, not whole files.
 - **Scheduled tasks.** Once, daily, on weekdays or weekly. A step that needs approval waits for you.
 
 **Know**
 
-- **Memory.** Facts and decisions from your chats, on your computer. You can read, correct and delete each one.
+- **Memory.** Facts and decisions from your chats, on your computer. You can read, correct and delete each one. When there are
+  many, related notes are joined into shorter ones. A join that loses a name or a number is refused.
 - **Your instructions.** Written once, used in every new chat.
 - **Library.** Checked skills and MCP connectors, and the skills that are already on your computer. You read each one before you add it.
 - **Learn a skill.** Give a page, a repository, a paper or a transcript. The local model writes a draft, and you decide.

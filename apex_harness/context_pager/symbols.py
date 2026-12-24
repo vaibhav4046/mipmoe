@@ -469,7 +469,7 @@ def _extract_go(text: str) -> list[tuple[str, str, int, int]]:
 # Markdown
 # ---------------------------------------------------------------------------
 
-_MD_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+_MD_HEADING = re.compile(r"^(#{1,6})\s+(\S.*)")
 _MD_FENCE = re.compile(r"^\s*(```|~~~)")
 
 
@@ -495,7 +495,7 @@ def _extract_markdown(text: str) -> list[tuple[str, str, int, int]]:
         if fence is None:
             match = _MD_HEADING.match(line)
             if match:
-                headings.append((i, len(match.group(1)), match.group(2)))
+                headings.append((i, len(match.group(1)), match.group(2).rstrip().rstrip("#").rstrip() or match.group(2)))
     if not headings:
         return [("document", "document", 1, len(lines))] if text.strip() else []
 

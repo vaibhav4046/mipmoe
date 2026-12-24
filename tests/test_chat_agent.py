@@ -32,10 +32,11 @@ def reply(text="", **call):
 
 class Model:
     def __init__(self, *steps):
-        self.steps, self.seen = list(steps), []
+        self.steps, self.seen, self.bodies = list(steps), [], []
 
     async def __call__(self, payload):
         self.seen.append([dict(m) for m in payload["messages"]])
+        self.bodies.append({k: v for k, v in payload.items() if k != "messages"})
         step = self.steps.pop(0)
         step = step() if callable(step) else step
         return await step if asyncio.iscoroutine(step) else step
@@ -566,3 +567,34 @@ def test_a_refused_check_command_does_not_run(web):
     state = web.done()
     assert not (web.folder / "ran.txt").exists()
     assert any("check will not run" in e.get("text", "") for e in state["events"])
+
+
+def test_quick_turns_thinking_off_for_that_message_only(web):
+    model = web.model(reply("first"), reply("second"))
+    web.post("send", text="one", quick=True)
+    web.done()
+    web.post("send", text="two")
+    web.done()
+    quick, normal = model.bodies
+    assert quick["chat_template_kwargs"] == {"enable_thinking": False} and quick["thinking_budget_tokens"] == 0
+    assert "chat_template_kwargs" not in normal and "thinking_budget_tokens" not in normal
+
+
+def test_a_follow_up_sent_during_a_quick_run_gets_thinking_again(web):
+    def first():
+        web.post("send", text="and now think")
+        return reply("first")
+
+    model = web.model(first, reply("second"))
+    web.post("send", text="one", quick=True)
+    web.until(lambda s: len(model.bodies) == 2 and s["state"] == "idle")
+    assert "chat_template_kwargs" in model.bodies[0] and "chat_template_kwargs" not in model.bodies[1]
+
+
+def test_chat_without_a_folder_does_not_search_old_attachments(web, monkeypatch):
+    monkeypatch.setattr(agent_api, "workspace", lambda: None)
+    model = web.model(reply("hi"))
+    web.post("send", text="hello", kind="chat")
+    web.done()
+    names = [t["function"]["name"] for t in model.bodies[0]["tools"]]
+    assert "search_files" not in names and "read_file" in names

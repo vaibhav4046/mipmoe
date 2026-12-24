@@ -20,6 +20,7 @@ from pathlib import Path
 from .. import offline
 from ..vault.text import DOCUMENT_SUFFIXES, MARKS, NO_PAGE_TEXT, UNREADABLE, DocumentError, document_text
 from .editing import loose_match, nearest, syntax_note
+from .folder_index import FolderIndex
 from .hooks import HookRegistry
 from .jobs import run_tree
 from .paths import PathEscape, resolve_inside
@@ -176,6 +177,7 @@ class ToolRegistry:
         self.todos: list[dict] = []
         self.background: Callable[[str, float], str] | None = None      # set by the agent that owns this registry
         self.front: set | None = None
+        self.index = FolderIndex(self.workspace, self._lines_of, marks=MARKS)      # reads nothing until the first search
         self.output_chars = OUTPUT_CHARS
         self._register_builtins()
 
@@ -196,6 +198,7 @@ class ToolRegistry:
         clone.workspace, clone.hooks, clone.skills = self.workspace, self.hooks, self.skills
         clone.engine, clone.output_chars = engine, self.output_chars
         clone.tools, clone.snapshots, clone.todos = dict(self.tools), self.snapshots, []
+        clone.index = self.index
         parent = set(self.names())
         clone.allowed = frozenset(parent if allowed is None else parent & allowed)
         clone.disallowed = frozenset(self.disallowed | disallowed)
@@ -344,6 +347,8 @@ class ToolRegistry:
             if not path.is_file() or ".git" in path.relative_to(self.workspace).parts or not path.resolve().is_relative_to(self.workspace):
                 continue        # a link that leads out of the folder is not followed
             name, suffix, page = path.relative_to(self.workspace).as_posix(), path.suffix.lower(), ""
+            if self.engine.hidden(name):
+                continue
             try:
                 if suffix in DOCUMENT_SUFFIXES or suffix in UNREADABLE:
                     lines = self._lines_of(path)
@@ -365,6 +370,12 @@ class ToolRegistry:
                 break
         found = "\n".join(out[:MAX_MATCHES]) or "no matches"
         return found + ("\n(not searched: " + "; ".join(unread[:20]) + ")" if unread else "")
+
+    def _search_files(self, args: dict) -> str:
+        query = str(args.get("query", "")).strip()
+        if not query:
+            raise ToolError("search_files needs a query")
+        return self.index.search(query, self.engine.hidden)
 
     def _bash_risk(self, args: dict) -> Risk:
         command = str(args.get("command", ""))
@@ -423,6 +434,9 @@ class ToolRegistry:
             Tool("grep", "Search file contents with a regex, also inside PDF, .docx, .xlsx and .pptx files. A match shows its page, sheet or slide.",
                  _schema(pattern=_s("regex"), path=_s("file or directory", optional=True),
                          glob=_s("file glob", optional=True)), self._grep, search, path_of),
+            Tool("search_files", "Find the parts of the files in the workspace that fit a question, best first, with their lines and pages. "
+                 "In a large folder use this before you read files. grep is for an exact word or pattern.",
+                 _schema(query=_s("words of the question")), self._search_files, search, lambda a: str(a.get("query", ""))),
             Tool("bash", f"Run one shell command in the workspace ({'cmd.exe' if os.name == 'nt' else 'sh'} syntax). It starts in the workspace folder and returns stdout and stderr, so do not use cd, &&, pipes or 2>&1. Set background to true for a long command: you get its result as a message when it ends.",
                  _schema(command=_s("command line"), timeout={"type": "number", "optional": True}, background={"type": "boolean", "optional": True}),
                  self._bash, self._bash_risk, lambda a: str(a.get("command", ""))),

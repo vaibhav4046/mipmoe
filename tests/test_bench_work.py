@@ -146,6 +146,6 @@ def test_a_run_asks_the_agent_in_a_folder_of_its_own(tasks, monkeypatch):
         return subprocess.CompletedProcess(cmd, 0, out, "")
 
     monkeypatch.setattr(bench_work.subprocess, "run", fake)
-    row = bench_work.run_task(tasks["csv_total"], argparse.Namespace(url="http://127.0.0.1:8080", seconds=1))
+    row = bench_work.run_task(tasks["csv_total"], argparse.Namespace(url="http://127.0.0.1:8080", seconds=1, label="t"))
     assert row["right"] and row["finish"] == "success" and seen["files"] == ["sales.csv", "settings.json"]
     assert seen["cmd"][:4] == [sys.executable, "-m", "apex_harness", "agent"]

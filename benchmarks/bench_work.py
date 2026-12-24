@@ -337,7 +337,7 @@ def run_task(task: Task, a: argparse.Namespace) -> dict:
         (folder / ".apex").mkdir()
         (folder / ".apex/settings.json").write_text(json.dumps(SETTINGS), "utf-8")
         cmd = [sys.executable, "-m", "apex_harness", "agent", "-p", task.question + TAIL, "--workspace", tmp, "--base-url", a.url + "/v1",
-               "--permission-mode", "acceptEdits", "--trust-project", "--session-id", f"work-{task.name}", "--max-turns", "25", "--think", "2048"]
+               "--permission-mode", "acceptEdits", "--trust-project", "--session-id", f"work-{a.label}-{task.name}", "--max-turns", "25", "--think", "2048"]
         env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PATH": os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")}
         started = time.perf_counter()
         try:

@@ -25,16 +25,19 @@ DEFAULT_TIMEOUT_S = 1800.0
 
 
 REPEATED_LINES, REPEATED_LENGTH = 6, 40
+# A piece of 2 to 100 characters with a letter in it, six or more times in a row: "now now now", "They gazed. They smiled."
+_UNIT = re.compile(r"((?=[^\n]{0,30}[^\W\d_])[\s\S]{2,100}?)\1{5,}")
+REPEATED_RUN, LOOKED_AT, CHECK_EVERY = 200, 1500, 200
 
 
 def repeats_itself(text: str) -> bool:
-    """The same long line, again and again, outside code blocks: a reply that goes in circles.
+    """The same long line again and again, or the same words in a row at the end, outside code blocks: a reply that goes in circles.
 
-    ponytail: a loop inside one line or inside a code block is not seen; the length limit of the reply ends it.
+    ponytail: a loop inside a code block or one that never says the same thing twice is not seen; the length limit ends it.
     """
     prose = re.sub(r"```.*?(?:```|\Z)", "", text, flags=re.S)
     lines = Counter(line.strip() for line in prose.split("\n") if len(line.strip()) >= REPEATED_LENGTH)
-    return max(lines.values(), default=0) >= REPEATED_LINES
+    return max(lines.values(), default=0) >= REPEATED_LINES or any(len(run[0]) >= REPEATED_RUN for run in _UNIT.finditer(prose[-LOOKED_AT:]))
 
 
 class ChatError(RuntimeError):
@@ -97,6 +100,7 @@ class HttpChatClient:
         calls: dict[int, dict] = {}
         written = 0
         repeating = False
+        unseen = {"content": 0, "reasoning_content": 0}      # characters since the last look for a loop
         finish = None
         async with http.stream("POST", f"{self.base_url}/chat/completions", json=body) as response:
             if response.status_code != 200:
@@ -132,8 +136,14 @@ class HttpChatClient:
                         self.on_stream("tool", function["name"])
                     call["function"]["arguments"] += function.get("arguments") or ""
                 # prose and reasoning only: the content of a file in a call may repeat lines. Leaving here ends the reply.
-                if not calls and any("\n" in (delta.get(kind) or "") and repeats_itself("".join(pieces))
-                                     for kind, pieces in (("content", text), ("reasoning_content", reasoning))):
+                looked = False
+                for kind, pieces in (("content", text), ("reasoning_content", reasoning)):
+                    piece = delta.get(kind) or ""
+                    unseen[kind] += len(piece)
+                    if not calls and ("\n" in piece or unseen[kind] >= CHECK_EVERY):
+                        unseen[kind] = 0
+                        looked = looked or repeats_itself("".join(pieces))
+                if looked:
                     repeating = True
                     break
         message = {"role": "assistant", "content": "".join(text), **({"reasoning_content": "".join(reasoning)} if reasoning else {}),
