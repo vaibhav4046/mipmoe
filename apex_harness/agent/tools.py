@@ -253,12 +253,16 @@ class ToolRegistry:
         return f"edited {args['path']} ({count} replacement{'s' if count != 1 else ''})"
 
     def _glob(self, args: dict) -> str:
-        pattern = str(args.get("pattern", ""))
-        if not pattern or pattern.startswith(("/", "\\")) or ".." in pattern or ":" in pattern:
-            raise ToolError("pattern must be relative, without '..'")
+        pattern = self._relative_pattern(args.get("pattern"))
         hits = sorted(p.relative_to(self.workspace).as_posix() for p in self.workspace.glob(pattern)
                       if ".git" not in p.relative_to(self.workspace).parts)
         return "\n".join(hits[:MAX_MATCHES]) or "no matches"
+
+    def _relative_pattern(self, value: object) -> str:
+        pattern = str(value or "")
+        if not pattern or pattern.startswith(("/", "\\")) or ".." in pattern or ":" in pattern:
+            raise ToolError("pattern must be relative, without '..'")
+        return pattern
 
     def _grep(self, args: dict) -> str:
         try:
@@ -266,12 +270,12 @@ class ToolRegistry:
         except re.error as exc:
             raise ToolError(f"bad regex: {exc}") from exc
         root = self._inside(str(args.get("path") or "."), protect=False)
-        pattern = str(args.get("glob") or "**/*")
+        pattern = self._relative_pattern(args.get("glob") or "**/*")
         files = [root] if root.is_file() else sorted(root.glob(pattern))
         out = []
         for path in files:
-            if not path.is_file() or ".git" in path.relative_to(self.workspace).parts:
-                continue
+            if not path.is_file() or ".git" in path.relative_to(self.workspace).parts or not path.resolve().is_relative_to(self.workspace):
+                continue        # a link that leads out of the folder is not followed
             try:
                 for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                     if rx.search(line):

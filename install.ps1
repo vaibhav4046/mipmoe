@@ -7,7 +7,7 @@
 # It changes only your user profile:
 #   ~\.apex\app    the program, when you do not run this from a copy of the repository
 #   ~\.apex\venv   its own Python packages
-#   ~\.apex\bin    apex_harness.exe; the script asks before it adds this folder to your PATH
+#   ~\.apex\bin    apex.exe; the script asks before it adds this folder to your PATH
 # To remove Apex: `apex disconnect <tool>` for each connected tool, delete ~\.apex, and take the folder out of your PATH.
 param([switch]$Check, [switch]$Yes)
 
@@ -15,7 +15,7 @@ function Install-Apex([string]$ScriptFolder, [bool]$CheckOnly, [bool]$AcceptAll)
     $ErrorActionPreference = 'Stop'
     $repo = 'https://github.com/vaibhav4046/mipmoe'
     $base = Join-Path $HOME '.apex'
-    $isCopy = $ScriptFolder -and (Test-Path (Join-Path $ScriptFolder 'apex\cli.py'))
+    $isCopy = $ScriptFolder -and (Test-Path (Join-Path $ScriptFolder 'apex_harness\cli.py'))
     $app = if ($isCopy) { $ScriptFolder } else { Join-Path $base 'app' }
 
     Write-Host "== Apex install =="
@@ -46,7 +46,7 @@ function Install-Apex([string]$ScriptFolder, [bool]$CheckOnly, [bool]$AcceptAll)
         Write-Host "check only, nothing installed"
         if (-not $isCopy -or -not $python) { return 0 }
         Push-Location $app
-        try { & $apex doctor | Out-Host; return $LASTEXITCODE } finally { Pop-Location }
+        try { & $python -m apex_harness doctor | Out-Host; return $LASTEXITCODE } finally { Pop-Location }
     }
 
     if (-not $isCopy) {
@@ -76,10 +76,10 @@ function Install-Apex([string]$ScriptFolder, [bool]$CheckOnly, [bool]$AcceptAll)
     if ($uv) { & uv pip install --python $venvPython -e $app | Out-Host } else { & $venvPython -m pip install --disable-pip-version-check -e $app | Out-Host }
     if ($LASTEXITCODE) { Write-Host "FAIL the packages could not be installed. Check the network and run this script again."; return 1 }
 
-    # apex_harness.exe knows its Python by its full path, so a copy works, and python.exe itself stays off your PATH
+    # apex.exe knows its Python by its full path, so a copy works, and python.exe itself stays off your PATH
     $bin = Join-Path $base 'bin'
     New-Item -ItemType Directory -Force $bin | Out-Null
-    Copy-Item (Join-Path $venv 'Scripts\apex_harness.exe') $bin -Force
+    Copy-Item (Join-Path $venv 'Scripts\apex.exe') $bin -Force
     $environment = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
     try {
         $path = [string]$environment.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
