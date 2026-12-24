@@ -27,8 +27,8 @@ The first start gets the ready engine (211 MB), checks it, and asks before it do
 libraries come from NVIDIA if they are not on your computer. Then Apex opens in your browser. `apex setup` also connects
 your coding tools.
 
-A Windows app with its own window (Rust, 9 MB) is in [`desktop/`](desktop/). It is new and has no installer yet: run
-`install.ps1`, then build it with `bash desktop/build.sh`.
+A Windows app with its own window (Rust, 9 MB) is in [`desktop/`](desktop/). Run `install.ps1`, then `bash desktop/build.sh`. With the
+Tauri command line tool on PATH, the build also makes a 2 MB installer for your user only. There is no ready download.
 
 ### Building the engine
 

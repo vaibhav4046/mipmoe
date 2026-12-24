@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 /// The browser keeps settings for each address with its port, so the same port is tried first.
+#[allow(dead_code)] // backend.rs uses it; the "pure" test takes this file alone
 pub const PREFERRED_PORT: u16 = 47813;
 
 /// A port that is free now on 127.0.0.1.
