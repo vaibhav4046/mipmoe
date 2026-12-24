@@ -31,6 +31,7 @@ from apex_harness.context_pager import (
 
 from .client import ChatClient, ChatError, ask, extract_json
 from .paths import PathEscape, resolve_inside
+from .shellenv import shell_env
 
 MAX_STEPS_LIMIT = 50
 MAX_EDITS_PER_STEP = 16
@@ -72,7 +73,7 @@ def _run_check(command: list[str], cwd: Path, timeout: float) -> dict:
             timeout=timeout, stdin=subprocess.DEVNULL, check=False,
             # A stale __pycache__ entry (same size and mtime second after the
             # next edit) would make the check test the previous source.
-            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+            env=shell_env(),
         )
     except subprocess.TimeoutExpired:
         return {"ok": False, "returncode": None, "output_tail": f"check timed out after {timeout}s"}

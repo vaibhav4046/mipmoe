@@ -23,6 +23,7 @@ from .permissions import (
     DESTRUCTIVE, EXEC, MCP_ACTION, READ, WRITE, PermissionEngine, Risk, ToolRefused,
 )
 from .skills import SkillError, SkillStore
+from .shellenv import git_runs_programs, shell_env
 
 OUTPUT_CHARS = 20_000
 BASH_TIMEOUT_S = 120.0
@@ -286,6 +287,13 @@ class ToolRegistry:
                 break
         return "\n".join(out[:MAX_MATCHES]) or "no matches"
 
+    def _bash_risk(self, args: dict) -> Risk:
+        command = str(args.get("command", ""))
+        risk = classify_bash(command)
+        if risk.level == READ and command.strip().startswith("git ") and git_runs_programs(self.workspace):
+            return Risk(EXEC, "runs Git, and the settings of this repository start other programs", "bench")
+        return risk
+
     def _bash(self, args: dict) -> str:
         command = args.get("command")
         if not isinstance(command, str) or not command.strip():
@@ -295,7 +303,7 @@ class ToolRegistry:
             done = subprocess.run(  # noqa: S602 - gated by the permission engine; see classify_bash
                 command, shell=True, cwd=self.workspace, capture_output=True, text=True,
                 errors="replace", timeout=timeout, stdin=subprocess.DEVNULL, check=False,
-                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+                env=shell_env(),
             )
         except subprocess.TimeoutExpired as exc:
             raise ToolError(f"command timed out after {timeout}s") from exc
@@ -337,7 +345,7 @@ class ToolRegistry:
                          glob=_s("file glob", optional=True)), self._grep, search, path_of),
             Tool("bash", f"Run one shell command in the workspace ({'cmd.exe' if os.name == 'nt' else 'sh'} syntax). It starts in the workspace folder and returns stdout and stderr, so do not use cd, &&, pipes or 2>&1.",
                  _schema(command=_s("command line"), timeout={"type": "number", "optional": True}),
-                 self._bash, lambda a: classify_bash(str(a.get("command", ""))), lambda a: str(a.get("command", ""))),
+                 self._bash, self._bash_risk, lambda a: str(a.get("command", ""))),
             Tool("todo_write", "Replace the task list. Each item: {content, status}.",
                  _schema(todos={"type": "array", "items": {"type": "object"}}), self._todo_write, internal),
             Tool("load_skill", "Load the full instructions of a listed skill by name.",
