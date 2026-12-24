@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from apex_harness import auth, remote
 from apex_harness.server import agent_api, remote_api
 from apex_harness.server import app as gateway
+from tests.test_auth import _routes
 
 HOST = "192.168.1.5:8447"
 PAGE = {"Origin": f"https://{HOST}", "Sec-Fetch-Site": "same-origin"}
@@ -248,8 +249,8 @@ def test_every_other_route_is_refused(phones) -> None:
     actions = {"agent": ("attach",), "swarm": ("start", "apply", "check"), "models": ("get", "cancel", "use"),
                "schedule": ("add", "pause", "resume", "delete", "run"), "remote": ("on", "off", "pair", "cancel", "rename", "remove")}
     paths = {("POST", f"/ui/api/{group}/{action}") for group, names in actions.items() for action in names}
-    for route in gateway.app.routes:
-        path = re.sub(r"\{.*?\}", "1", route.path)
+    for full, route in _routes(gateway.app.routes):
+        path = re.sub(r"\{.*?\}", "1", full)
         paths |= {(method, path) for method in getattr(route, "methods", None) or ()}
     for method, path in sorted(paths):
         if (method, path) in remote.PHONE_MAY or path.startswith(auth.PUBLIC_PREFIX):
