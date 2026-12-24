@@ -64,6 +64,13 @@ constexpr int kBlockBytes = 102;    // repacked bytes per 256 values
 #define APEX_FORCEINLINE inline __attribute__((always_inline))
 #endif
 
+// One row kernel uses AVX-VNNI in a file that is built for AVX2; vnni_cpu_supported() decides at run time. MSVC needs no mark.
+#if defined(__GNUC__) || defined(__clang__)
+#define APEX_TARGET_AVXVNNI __attribute__((target("avxvnni")))
+#else
+#define APEX_TARGET_AVXVNNI
+#endif
+
 APEX_FORCEINLINE float fp16_to_fp32(uint16_t h) {
     const uint32_t s = (uint32_t)(h & 0x8000u) << 16;
     const uint32_t e = (h >> 10) & 0x1Fu;
@@ -195,7 +202,7 @@ APEX_FORCEINLINE float hsum(__m256 v) {
 // Row kernels
 // ---------------------------------------------------------------------------
 
-float gemv_row_vnni(const uint8_t* row, int nblk, const Ctx& c, const XPrep& x) {
+APEX_TARGET_AVXVNNI float gemv_row_vnni(const uint8_t* row, int nblk, const Ctx& c, const XPrep& x) {
     const __m256i c3 = _mm256_set1_epi8(3);
     const __m256i cones = _mm256_set1_epi8(1);
     const __m256i c80 = _mm256_set1_epi8((char)0x80);
