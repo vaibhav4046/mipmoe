@@ -57,6 +57,7 @@ SHOWN_CHARS = 4000          # of a finished call. A question for approval is nev
 MAX_ATTACH_BYTES = 25 * 2**20
 MAX_CHATS = 40              # in the list of past chats
 LEARN_CHATS = 10            # left chats that one "New chat" reads for memory
+LEARN_AFTER_S = 120.0       # after a reply, this long without a message, then memory reads what it has not read
 log = logging.getLogger(__name__)
 _CHAT_ID = re.compile(r"[0-9a-f]{12}")
 _DEVICE_NAME = re.compile(r"(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3])( *\..*)?", re.I)   # Windows
@@ -382,7 +383,11 @@ class Chat:
         self.began = time.monotonic()
         self.loop = self.task = None
         self.save()
-        threading.Thread(target=lambda: asyncio.run(self.run(text, port, check)), name="chat-agent", daemon=True).start()
+        def go() -> None:
+            asyncio.run(self.run(text, port, check))
+            _learn_later(port)
+
+        threading.Thread(target=go, name="chat-agent", daemon=True).start()
 
     def stop(self) -> None:
         if self.state == "idle":
@@ -453,7 +458,7 @@ def _learn_left_chats(port: int, current: str) -> None:
     try:
         paths = sorted(_chats_dir().glob("*.json"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
         done = 0
-        for path in paths[:MAX_CHATS]:
+        for path in reversed(paths[:MAX_CHATS]):      # oldest first: a later chat corrects an earlier one
             try:
                 data = _read_chat(path.stem)
             except (OSError, ValueError):      # a chat that cannot be opened must not stop the others
@@ -478,6 +483,20 @@ def _learn_left_chats(port: int, current: str) -> None:
         log.warning("memory not saved: %s", type(exc).__name__)
     finally:
         _learning.release()
+
+
+_later: threading.Timer | None = None
+
+
+def _learn_later(port: int) -> None:
+    """A message stops the learning, so try again when the person is quiet. Not at once: the model has one place,
+    and another request there makes the next reply read the whole chat again."""
+    global _later
+    if _later:
+        _later.cancel()
+    _later = threading.Timer(LEARN_AFTER_S, _learn_left_chats, (port, _chat.id))
+    _later.daemon = True
+    _later.start()
 
 
 def _error(text: str, status: int) -> JSONResponse:

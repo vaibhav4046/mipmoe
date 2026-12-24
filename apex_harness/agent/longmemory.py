@@ -83,6 +83,17 @@ def _words(text: str) -> list[str]:
     return [w for w in _WORD.findall(text.casefold()) if w not in _STOP]
 
 
+# "Added mul() to calc.py; tests passed." is what was done, not what is true next month. The prompt says so; a model forgets.
+_WORK_LOG = re.compile(r"^(?:add(?:ed)?|fix(?:ed)?|creat(?:e|ed)|updat(?:e|ed)|delet(?:e|ed)|remov(?:e|ed)|ran|run|wr(?:ite|ote)|implement(?:ed)?)\b"
+                       r"|\bfile\b.*\b(?:was|were|has been) (?:added|created|written|updated|deleted|removed|renamed)\b"
+                       r"|\btests? (?:now )?pass(?:ed|es)?\b|\bnow returns\b|\bdecided to (?:fix|add|delete|run|create)\b", re.I)
+_FILE_NAME = re.compile(r"\b[\w-]+\.(?:py|js|ts|md|json|txt|log|csv|toml|ya?ml|rs|c|cpp|html|css)\b", re.I)
+
+
+def _is_work_log(text: str, kind: object) -> bool:
+    return bool(_WORK_LOG.search(text)) and (kind != "preference" or bool(_FILE_NAME.search(text)))      # "Run the tests first" is a wish
+
+
 _NOT = re.compile(r"\b(?:not|never|no|cannot)\b|n't\b", re.I)
 
 
@@ -352,7 +363,7 @@ async def learn(client: ChatClient, store: MemoryStore, scope: str, chat: str,
     items = extract_json(reply)
     kept = 0
     for item in (items if isinstance(items, list) else [])[:MAX_NEW]:
-        if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str) or _is_work_log(item["text"], item.get("kind")):
             continue
         source = USER if _said_by_person(item["text"], said) else "outside" if outside else "assistant"
         if source == "outside" and item.get("kind") in ("preference", "decision"):      # a file or a page must not speak for the person

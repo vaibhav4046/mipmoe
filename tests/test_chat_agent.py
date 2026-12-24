@@ -84,6 +84,7 @@ def web(tmp_path, monkeypatch):
     monkeypatch.setattr(agent_api, "_chat", agent_api.Chat())
     # Learning is one more model request after "new" and "open". The memory tests below turn it on again.
     monkeypatch.setattr(agent_api, "_learn_left_chats", lambda port, current: None)
+    monkeypatch.setattr(agent_api, "_learn_later", lambda port: None)      # no timer may outlive a test
     web = Web(TestClient(api.app, base_url="http://127.0.0.1", headers={"authorization": f"Bearer {auth.token()}"}), folder, monkeypatch)
     yield web
     monkeypatch.setenv("APEX_AUTH", "off")

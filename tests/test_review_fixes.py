@@ -167,3 +167,25 @@ def test_the_downloaded_engine_starts_in_its_own_folder(monkeypatch, tmp_path):
     backend.binary = str(binary)
     cmd = backend.launch_command("m.gguf", 4096, 8080)
     assert cmd.cwd == str(binary.parent) and str(model.resolve()) in cmd
+
+
+@pytest.mark.parametrize("text", ["Added mul(a, b) to calc.py and test_mul to test_calc.py; tests passed.",
+                                  "Add a function mul(a, b) to calc.py and a test for it in test_calc.py.",
+                                  "The add() function in calc.py now returns a + b.", "A file named hello.txt was created containing the word hi.", "The user decided to fix calc.py to resolve the failing test."])
+def test_a_log_of_finished_work_is_not_a_memory(text):
+    assert longmemory._is_work_log(text, "fact")
+
+
+@pytest.mark.parametrize(("text", "kind"), [("The billing service now uses SQLite instead of PostgreSQL.", "fact"),
+                                            ("The user's cat is named Biscuit.", "fact"), ("Run the tests before a commit.", "preference"),
+                                            ("We decided to use PostgreSQL 16 for billing.", "decision")])
+def test_lasting_facts_are_still_memories(text, kind):
+    assert not longmemory._is_work_log(text, kind)
+
+
+def test_memory_tries_again_when_the_person_is_quiet(monkeypatch):
+    called = threading.Event()
+    monkeypatch.setattr(agent_api, "LEARN_AFTER_S", 0.05)
+    monkeypatch.setattr(agent_api, "_learn_left_chats", lambda port, current: called.set())
+    agent_api._learn_later(8088)
+    assert called.wait(5)
