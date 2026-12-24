@@ -103,7 +103,10 @@ Both tests wrote new text in a 32K window. Each figure is a median of 3, from `n
 **Control**
 
 - **Models that fit.** Apex looks at your card and memory and shows where each model runs and how fast it should be. Each download is checked.
-- **Private.** Chats, memory and instructions are encrypted for your Windows account. Private mode closes the internet for Apex.
+- **Private.** Chats, memory and instructions are encrypted for your Windows account. Private mode closes the internet for Apex. A test blocks
+  every outside connection, then uses the pages, a chat, a code task and memory: the app tries none
+  (`tests/test_private_by_default.py`). Web search, phone access, downloads and the cloud question send data out, and only
+  when you turn them on or say yes.
 - **From your phone.** Scan a code, then read, write and approve from there. Off until you turn it on.
 - **A clean question for a cloud model.** A check refuses keys, paths and copied text. You read the question and send it yourself.
 - **No limit.** Settings shows the tokens that your computer read and wrote.
