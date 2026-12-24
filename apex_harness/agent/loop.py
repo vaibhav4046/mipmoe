@@ -427,7 +427,7 @@ class Agent:
             notes: list[str] = []
             stuck = False
             thought += len(message.get("reasoning_content") or "") // 4
-            message = shield_message(message, specs, False, notes)
+            message = shield_message(message, specs, False, notes, truncated=bool(message.get("truncated")))
             calls = [dict(c, id=c.get("id") or f"call_{turns}_{i}") for i, c in enumerate(message.get("tool_calls") or [])]
             calls = calls or self._text_call(message)
             content = message.get("content") or ""
@@ -458,6 +458,8 @@ class Agent:
                     state.messages.append({"role": "tool", "tool_call_id": call["id"], "content": output})
                     self.emit({"type": "tool_result", "tool": call["function"]["name"], "arguments": shown, "is_error": failed, "content": output[:2000]})
                 repeats, last_step = (repeats + 1 if step == last_step else 0), step
+                if notes:      # another call of the same reply could not be used: the model must not think that it ran
+                    state.messages.append({"role": "user", "content": "Not run: " + "; ".join(notes) + ". Send it again if you need it."})
             elif notes or not reply["content"].strip():
                 # an empty reply is no answer: the model usually reasoned until the length limit cut it off
                 notes = notes or ["the reply was empty; reason briefly, then act"]

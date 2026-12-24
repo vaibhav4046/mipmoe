@@ -19,6 +19,7 @@ from pathlib import Path
 
 from .. import offline
 from ..vault.text import DOCUMENT_SUFFIXES, MARKS, NO_PAGE_TEXT, UNREADABLE, DocumentError, document_text
+from .editing import loose_match, nearest, syntax_note
 from .hooks import HookRegistry
 from .jobs import run_tree
 from .paths import PathEscape, resolve_inside
@@ -75,8 +76,14 @@ class Tool:
                 "function": {"name": self.name, "description": self.description, "parameters": self.parameters}}
 
 
-def _clip(text: str, limit: int = OUTPUT_CHARS) -> str:
-    return text if len(text) <= limit else text[:limit] + f"\n[truncated {len(text) - limit} chars; read_file takes offset and limit]"
+def _clip(text: str, limit: int = OUTPUT_CHARS, ends: bool = False) -> str:
+    """``ends``: keep the start and the end, for command output, where the failure is the last thing."""
+    if len(text) <= limit:
+        return text
+    if ends:
+        head = limit // 3
+        return f"{text[:head]}\n[{len(text) - limit} chars left out here; run a narrower command to see them]\n{text[head - limit:]}"
+    return text[:limit] + f"\n[truncated {len(text) - limit} chars; read_file takes offset and limit]"
 
 
 def _is_plain_read(command: str) -> bool:
@@ -203,7 +210,7 @@ class ToolRegistry:
         pre = self.hooks.pre_tool(name, args)
         final = pre.updated_input if pre.updated_input is not None else args
         self.engine.authorize(name, final, tool.classify(final), tool.primary(final), (pre.decision, pre.reason))
-        out = _clip(tool.run(final), self.output_chars)
+        out = _clip(tool.run(final), self.output_chars, ends=name == "bash")
         extra = self.hooks.context_for("PostToolUse", {"tool_name": name, "tool_input": final, "tool_response": out}, name)
         return f"{out}\n[hook] {extra}" if extra else out
 
@@ -285,7 +292,7 @@ class ToolRegistry:
         self._snapshot(target)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8", newline="")
-        return f"wrote {len(content)} chars to {args['path']}"
+        return f"wrote {len(content)} chars to {args['path']}" + syntax_note(target.suffix, content)
 
     def _edit_file(self, args: dict) -> str:
         target, _ = self._locate(str(args.get("path", "")))
@@ -295,15 +302,22 @@ class ToolRegistry:
         if not target.is_file():
             raise ToolError(f"not a file: {args.get('path')}")
         _text_only(target)
-        text = target.read_text(encoding="utf-8", errors="replace")
+        with target.open(encoding="utf-8", errors="replace", newline="") as handle:
+            text = handle.read()
+        crlf = "\r\n" in text      # work with plain line ends, and write the file back as it was
+        text, old, new = text.replace("\r\n", "\n"), old.replace("\r\n", "\n"), new.replace("\r\n", "\n")
         count = text.count(old)
         if count == 0:
-            raise ToolError("'old' text not found; copy it exactly from the file")
+            if (found := loose_match(text, old, new)) is None:
+                raise ToolError("'old' text not found; copy it exactly from the file." + nearest(text, old))
+            old, new = found
+            count = text.count(old)
         if count > 1 and not args.get("replace_all"):
             raise ToolError(f"'old' text occurs {count} times; make it longer or set replace_all")
         self._snapshot(target)
-        target.write_text(text.replace(old, new), encoding="utf-8", newline="")
-        return f"edited {args['path']} ({count} replacement{'s' if count != 1 else ''})"
+        changed = text.replace(old, new)
+        target.write_text(changed.replace("\n", "\r\n") if crlf else changed, encoding="utf-8", newline="")
+        return f"edited {args['path']} ({count} replacement{'s' if count != 1 else ''})" + syntax_note(target.suffix, changed)
 
     def _glob(self, args: dict) -> str:
         pattern = self._relative_pattern(args.get("pattern"))

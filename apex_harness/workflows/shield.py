@@ -16,7 +16,7 @@ def prefix_key(body: dict) -> str:
     return prefix.prefix_text(body)
 
 
-def shield_message(message: dict, tools: list | None, strict: bool, notes: list[str]) -> dict:
+def shield_message(message: dict, tools: list | None, strict: bool, notes: list[str], truncated: bool = False) -> dict:
     """Repair the tool calls of one assistant message; unusable calls become a note.
 
     A call that cannot be repaired is dropped from the message and recorded in
@@ -31,7 +31,7 @@ def shield_message(message: dict, tools: list | None, strict: bool, notes: list[
         for c in calls
     ]
     kept = []
-    for original, result in zip(calls, repair.shield_calls(flat, tools, strict_schema=strict), strict=True):
+    for original, result in zip(calls, repair.shield_calls(flat, tools, truncated=truncated, strict_schema=strict), strict=True):
         if result.error:
             notes.append(result.error)
             continue

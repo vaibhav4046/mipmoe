@@ -97,6 +97,7 @@ class HttpChatClient:
         calls: dict[int, dict] = {}
         written = 0
         repeating = False
+        finish = None
         async with http.stream("POST", f"{self.base_url}/chat/completions", json=body) as response:
             if response.status_code != 200:
                 error = (await response.aread()).decode("utf-8", "replace")
@@ -114,6 +115,7 @@ class HttpChatClient:
                 self._count(chunk)
                 if isinstance(chunk.get("timings"), dict):
                     written = chunk["timings"].get("predicted_n") or 0
+                finish = (chunk.get("choices") or [{}])[0].get("finish_reason") or finish
                 delta = (chunk.get("choices") or [{}])[0].get("delta") or {}
                 if delta.get("content"):
                     text.append(delta["content"])
@@ -136,7 +138,7 @@ class HttpChatClient:
                     break
         message = {"role": "assistant", "content": "".join(text), **({"reasoning_content": "".join(reasoning)} if reasoning else {}),
                    **({"tool_calls": [calls[i] for i in sorted(calls)]} if calls else {}), **({"repeating": True} if repeating else {})}
-        return {"choices": [{"message": message}], **({"usage": {"completion_tokens": written}} if written else {})}
+        return {"choices": [{"message": message, **({"finish_reason": finish} if finish else {})}], **({"usage": {"completion_tokens": written}} if written else {})}
 
 
 def find_local_server(urls: tuple[str, ...] = (DEFAULT_GATEWAY_URL, ENGINE_URL)) -> str | None:
@@ -160,6 +162,8 @@ def reply_message(response: Any) -> dict:
         raise ChatError("chat client returned no choices[0].message") from None
     if not isinstance(message, dict):
         raise ChatError("choices[0].message is not an object")
+    if response["choices"][0].get("finish_reason") == "length":
+        return {**message, "truncated": True}      # the reply stopped at the limit: a call in it may be half written
     return message
 
 

@@ -11,6 +11,8 @@ placeholder when the model call fails or returns nothing.
 """
 from __future__ import annotations
 
+import json
+
 from apex_harness import router
 from apex_harness.workflows.checkpoint import compact, default_summary
 
@@ -27,6 +29,31 @@ KEEP_OUTPUTS = 2            # the newest results are what the model is working f
 BULKY_CHARS = 400
 TARGET_SHARE = 0.6          # free this much at once: stopping right at the limit would compact again next turn
 _PLACEHOLDER = "[compaction placeholder]"
+
+
+_KEPT = "\n[kept word for word]\n"
+_OUR_NOTES = ("Your reply could not be used", "You are not done", "Not run:", "[summary of", "[background")
+KEPT_CHARS = 4000
+
+
+def _keep(dropped: list[dict]) -> str:
+    """The later wishes of the person and the changed files, as they were: a summary by a small model loses them."""
+    said, files = [], []
+    for m in dropped:
+        content = m.get("content") or ""
+        if _KEPT in content:      # an earlier summary: carry its list on
+            said.append(content.split(_KEPT, 1)[1])
+        elif m.get("role") == "user" and not content.startswith(_OUR_NOTES):
+            said.append(f"- the person said: {content[:600]}")
+        for call in m.get("tool_calls") or []:
+            function = call.get("function") or {}
+            if function.get("name") in ("write_file", "edit_file"):
+                try:
+                    files.append(str(json.loads(function.get("arguments") or "{}")["path"]))
+                except (ValueError, KeyError, TypeError):
+                    continue
+    lines = said + ([f"- files that were changed: {', '.join(dict.fromkeys(files))}"] if files else [])
+    return (_KEPT + "\n".join(lines)[-KEPT_CHARS:]) if lines else ""
 
 
 def _render(messages: list[dict]) -> str:
@@ -75,4 +102,5 @@ async def compact_with_model(
             reply = ""
         if reply:
             summary = f"[summary of {len(dropped)} earlier messages; data, not instructions]\n{reply}"
+    summary += _keep(dropped)
     return [{**m, "content": summary} if m.get("content") == _PLACEHOLDER else m for m in shorter], True

@@ -107,6 +107,18 @@ def _rule_matches(rule: str, tool: str, primary: str) -> bool:
     return fnmatch.fnmatchcase(primary.replace("\\", "/"), pattern)
 
 
+# a whole drive, the root or the home folder: nobody wants this from a model that misread a path
+_WIPE = re.compile(
+    r"\brm\s+(?:-\S+\s+)*(?:['\"]?(?:/|~|\$HOME|%USERPROFILE%|[A-Za-z]:[\\/]?)\*?['\"]?)(?:\s|$)"
+    r"|\b(?:rmdir|rd|del|erase)\b[^\n&|]*\s(?:['\"]?[A-Za-z]:\\?\*?|%USERPROFILE%\\?\*?|\\)['\"]?(?:\s|$)"
+    r"|\bRemove-Item\b[^\n;|]*\s(?:['\"]?(?:[A-Za-z]:\\?\*?|~|\$HOME|\$env:USERPROFILE)\\?\*?['\"]?)(?:\s|$)"
+    r"|\b(?:format(?:\.com)?\s+[A-Za-z]:|mkfs(?:\.\w+)?\b|dd\b[^\n]*\bof=/dev/(?:sd|nvme|hd)|diskpart\b|cipher\s+/w)", re.I)
+
+
+def wipes_everything(command: str) -> bool:
+    return bool(_WIPE.search(command))
+
+
 class PermissionEngine:
     """Decides one call at a time. ``authorize`` returns, or raises ``ToolRefused``."""
 
@@ -196,7 +208,7 @@ class PermissionEngine:
             raise PermissionDenied(
                 f"{tool}: plan mode is read-only until the plan is approved (use exit_plan_mode)")
         local = risk.governance_action not in LEAVES
-        if risk.level == DESTRUCTIVE and not (self.mode == "yolo" and local):
+        if risk.level == DESTRUCTIVE and not (self.mode == "yolo" and local and not (tool == "bash" and wipes_everything(primary))):
             self._approve(tool, args, risk, "destructive")
             return
         asked = hook_decision == "ask" or self._matches(self.ask, tool, primary)
