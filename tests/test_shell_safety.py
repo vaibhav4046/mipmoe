@@ -98,7 +98,7 @@ def test_a_long_command_is_checked_fast():
     start = time.monotonic()
     for command in ("\n" * 40_000, "git " + "-c a " * 1_500, "git -" * 1_600):
         classify_bash(command)
-    assert time.monotonic() - start < 2
+    assert time.monotonic() - start < 10      # about 2 s on a slow machine; a runaway pattern takes minutes
 
 
 def test_a_subagent_follows_when_the_person_leaves_yolo():
