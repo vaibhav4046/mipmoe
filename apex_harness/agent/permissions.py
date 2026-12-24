@@ -13,7 +13,13 @@ Order of evaluation for every tool call (first refusal wins):
 
 Modes: ``default`` (ask before write and exec), ``plan`` (read-only),
 ``acceptEdits`` (in-repo writes pass), ``dontAsk`` (anything that would ask is
-refused; this is also what a headless run uses, because nobody can answer).
+refused; this is also what a headless run uses, because nobody can answer),
+``auto`` (in-repo writes and well-known test, build and Git commands pass) and
+``yolo`` (step 4 changes: everything on this computer passes, deletes too).
+In every mode, these ask a person: known commands that push, publish or use the network,
+web pages, submitting, spending, and file tools that write outside the folder. This is a
+guardrail, not a sandbox: a program or a test that the agent wrote and runs can do all of
+that by itself, and no rule here can see it. So YOLO is for a folder that you can restore.
 """
 from __future__ import annotations
 
@@ -21,17 +27,37 @@ import fnmatch
 import json
 import os
 import re
+import shlex
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from apex_harness.governance import PolicyDenied, enforce, guard_mcp_call
 
-MODES = ("default", "plan", "acceptEdits", "dontAsk")
-RESTRICTIVENESS = {"plan": 3, "dontAsk": 2, "default": 1, "acceptEdits": 0}
+MODES = ("default", "plan", "acceptEdits", "auto", "yolo", "dontAsk")
+RESTRICTIVENESS = {"plan": 3, "dontAsk": 2, "default": 1, "acceptEdits": 0, "auto": -1, "yolo": -2}
+LEAVES = frozenset({"submit_external", "spend", "mcp", "web"})     # governance actions that no mode approves
+# One known command, no chaining: tests, linters, type checks, builds and local Git
+_KNOWN = re.compile(r"(?:python(?:3|\.exe)? -m (?:pytest|unittest|ruff|mypy|black|isort|compileall)|pytest|ruff|mypy|black|isort|npm (?:test|run (?:test|lint|build|typecheck))"
+                    r"|cargo (?:test|check|clippy|fmt|build)|go (?:test|vet|build)|git (?:add|commit|status|diff|log|show|branch|switch))(?: [^;&|<>`$\n]*)?")
 READ, WRITE, EXEC, DESTRUCTIVE = "read", "write", "exec", "destructive"
 MCP_ACTION = "mcp"  # governance_action marker: route through guard_mcp_call
 _SHELL_META = re.compile(r"[;&|<>`$\n]")
 _RULE = re.compile(r"^(?P<tool>[\w*:-]+)(?:\((?P<pattern>.*)\))?$")
+
+
+_WRITES_ELSEWHERE = re.compile(r"-o(?!neline)|--?(?:out|exec|toolexec|junit|prefix|report|log-file|target-dir|manifest-path|config|basetemp|rootdir|ext-diff|textconv|git-dir|work-tree|cache-dir|html|cov-report|confcutdir)"
+                               r"|(?:.*[=:])?(?:[A-Za-z]:|[/\\~])|.*%|(?:.*[=/\\])?\.\.(?:[/\\]|$)", re.I)
+
+
+def is_known(command: str) -> bool:
+    """A test, build or local Git command with nothing in it that writes to, or runs from, another place."""
+    if not _KNOWN.fullmatch(command.strip()) or "^" in command:      # cmd.exe removes ^, so it can hide a word or a path
+        return False
+    try:
+        words = shlex.split(command.replace("\\", "/"))
+    except ValueError:
+        return False
+    return not any(_WRITES_ELSEWHERE.match(word) for word in words[1:])
 
 
 class ToolRefused(PermissionError):
@@ -100,13 +126,19 @@ class PermissionEngine:
         self.agent_id = agent_id or os.environ.get("APEX_AGENT_ID")
         self.store = store
         self.denials: list[dict] = []
-        self.mode = "default"
+        self.parent: PermissionEngine | None = None
+        self._mode = "default"
         self.set_mode(mode)
 
     def set_mode(self, mode: str) -> None:
         if mode not in MODES:
             raise ValueError(f"unknown permission mode {mode!r} (choose from {', '.join(MODES)})")
-        self.mode = mode
+        self._mode = mode
+
+    @property
+    def mode(self) -> str:
+        """A subagent follows its parent at once when the person makes the mode stricter."""
+        return more_restrictive(self.parent.mode, self._mode) if self.parent else self._mode
 
     def child(self, mode: str | None = None) -> PermissionEngine:
         """Engine for a subagent: same rules and governance, never less restrictive."""
@@ -115,6 +147,7 @@ class PermissionEngine:
             chosen, allow=self.allow, deny=self.deny, ask=self.ask,
             approver=self.approver, agent_id=self.agent_id, store=self.store,
         )
+        clone.parent = self
         clone.denials = self.denials  # one denial list per run
         return clone
 
@@ -162,14 +195,17 @@ class PermissionEngine:
         if self.mode == "plan" and risk.level != READ:
             raise PermissionDenied(
                 f"{tool}: plan mode is read-only until the plan is approved (use exit_plan_mode)")
-        if risk.level == DESTRUCTIVE:
+        local = risk.governance_action not in LEAVES
+        if risk.level == DESTRUCTIVE and not (self.mode == "yolo" and local):
             self._approve(tool, args, risk, "destructive")
             return
         asked = hook_decision == "ask" or self._matches(self.ask, tool, primary)
         if not asked:
             if risk.level == READ or hook_decision == "allow" or self._matches(self.allow, tool, primary):
                 return
-            if self.mode == "acceptEdits" and risk.level == WRITE:
+            if self.mode in ("acceptEdits", "auto") and risk.level == WRITE:
+                return
+            if self.mode == "yolo" and local or self.mode == "auto" and tool == "bash" and is_known(primary):
                 return
         self._approve(tool, args, risk, "ask")
 

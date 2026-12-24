@@ -27,7 +27,7 @@ from apex_harness.agent.loop import Agent, AgentConfig
 from apex_harness.agent.memory import Instructions
 from apex_harness.agent.permissions import READ, Risk
 from apex_harness.agent.tools import Tool, ToolError
-from apex_harness.daemon.engine import EngineError, EngineSwitch
+from apex_harness.daemon.engine import EngineError, EngineSwitch, RunningEngine
 
 from .workspace import TeamWorkspace, WorkspaceError
 
@@ -104,6 +104,19 @@ def read_parts(raw: object, prefix: str) -> list[Part]:
     return parts
 
 
+_FILE_NAME = re.compile(r"(?<![\w./\\-])[\w./-]*\w\.(?:py|js|ts|tsx|jsx|html|css|md|txt|json|toml|yaml|yml|csv|rs|go|java|c|h|cpp|cs|rb|php|sh|sql)\b", re.I)
+
+
+def check_plan(goal: str, parts: list[Part], existing: list[str]) -> None:
+    """A small model can hand in half a plan. A new file that the goal names must belong to a part."""
+    planned = {name.replace("\\", "/").rsplit("/", 1)[-1].lower() for part in parts for name in part.files}
+    there = {name.rsplit("/", 1)[-1].lower() for name in existing}
+    named = sorted({name.rsplit("/", 1)[-1] for name in _FILE_NAME.findall(goal)})
+    missing = [name for name in named if name.lower() not in planned | there]
+    if missing:
+        raise ToolError(f"no part has {', '.join(missing)}, which the goal names; hand in all parts again, in one call")
+
+
 class NoAnswer(RuntimeError):
     """The planner spoke but never handed in a plan or a review."""
 
@@ -141,7 +154,8 @@ class Team:
         self.slots = slots or profiles.get(worker).slots
         self.context = context_tokens or {role: profiles.get(mode).ctx for role, mode in self.modes.items()}
         self.engine = engine or EngineSwitch(log=self.run_dir / "engine.log")
-        self._client = client or (lambda _role: HttpChatClient(self.engine.url + "/v1"))
+        self._client = client or self._live_client
+        self._pieces = 0      # tokens of the replies that are being written now
         self._clock, self._on_change = clock, on_change
         self.state, self.parts, self.log = "idle", [], []
         self.report: str | None = None
@@ -152,13 +166,31 @@ class Team:
         self._running: asyncio.Task | None = None
 
     # -- state for the page and the file ---------------------------------------
+    def _live_client(self, _role: str) -> HttpChatClient:
+        """It streams, so that the page can show progress and a reply that goes in circles ends (see ``HttpChatClient``)."""
+        client = HttpChatClient(self.engine.url + "/v1")
+
+        def piece(_kind: str, _text: str) -> None:
+            self._pieces += 1
+
+        client.on_stream = piece
+        return client
+
+    def _shown_diff(self) -> str | None:
+        if self.state in ("idle", "planning", "working") or not self.space.base.is_dir():
+            return None
+        try:
+            return self.space.diff()
+        except WorkspaceError:      # it ended before there was anything to compare
+            return None
+
     def snapshot(self, diff: bool = False) -> dict:
         role = "worker" if self.state == "working" else "planner"
         shown = self._meter.rate() if self._meter and self.state in ACTIVE else self._rate
         return {"id": self.id, "state": self.state, "goal": self.goal, "folder": str(self.space.folder), "check": self.check, "check_ok": self.check_ok,
                 "phase_model": self.modes[role] if self.state in ACTIVE else "", "elapsed_s": round((self._end or self._clock()) - self._start, 1), "tok_s": shown,
                 "tasks": [{k: v for k, v in asdict(p).items() if k != "prompt"} for p in self.parts], "log": self.log[-200:], "report": self.report,
-                "applied": self.applied, "diff": self.space.diff() if diff and self.space.base.is_dir() and self.state not in ("idle", "planning", "working") else None}
+                "applied": self.applied, "written": self._pieces if self.state in ACTIVE else 0, "diff": self._shown_diff() if diff else None}
 
     def _note(self, text: str) -> None:
         self.log.append({"at": datetime.datetime.now().strftime("%H:%M:%S"), "text": text})
@@ -179,12 +211,13 @@ class Team:
             self._note(f"{name} {verb} {str(args.get('path') or args.get('command') or '')[:80]}{' (refused or failed)' if event['is_error'] else ''}")
 
     def _enter(self, state: str) -> None:
+        self._pieces = 0
         self.state = state
         self._changed()
 
     # -- agents ------------------------------------------------------------------
     async def _switch(self, role: str) -> None:
-        if self.engine.mode != self.modes[role]:
+        if self.engine.mode != self.modes[role] and not isinstance(self.engine, RunningEngine):
             self._note(f"loading the {role} model ({self.modes[role]})")
         await asyncio.to_thread(self.engine.use, self.modes[role])
         self._meter = _Meter(self._client(role), self._clock)
@@ -205,22 +238,33 @@ class Team:
 
     async def _ask_for(self, tool_name: str, description: str, schema: dict, accept: Callable[[dict], None], system: str, prompt: str) -> None:
         """Run the planner until it hands in an answer that `accept` takes."""
-        done: list[bool] = []
+        done, loop = asyncio.Event(), asyncio.get_running_loop()
 
         def submit(args: dict) -> str:
             accept(args)
-            done.append(True)
-            agent.config.params.pop("tool_choice", None)
-            return "accepted; reply with one short sentence to finish"
+            loop.call_soon_threadsafe(done.set)      # a tool can run in another thread
+            return "accepted"
+
+        async def run(text: str) -> dict:
+            """The planner's result, or {} as soon as its answer is accepted: a model can go on reading for minutes after that."""
+            work, handed_in = asyncio.ensure_future(agent.run(text)), asyncio.ensure_future(done.wait())
+            try:
+                await asyncio.wait({work, handed_in}, return_when=asyncio.FIRST_COMPLETED)
+                await asyncio.sleep(0)      # the answer can be the last thing before the end of the run
+                return {} if done.is_set() else await work
+            finally:
+                for task in (work, handed_in):
+                    task.cancel()
+                await asyncio.gather(work, handed_in, return_exceptions=True)
 
         tool = Tool(tool_name, description, schema, submit, lambda _a: Risk(READ), lambda _a: "")
         agent = self._agent("planner", system, self.space.base, READ_TOOLS, mode="plan", extra=tool)
-        result = await agent.run(prompt)
-        if not done:        # it answered in words; the engine can hold it to the one tool that counts
+        result = await run(prompt)
+        if not done.is_set():        # it answered in words; the engine can hold it to the one tool that counts
             agent.config.params["tool_choice"] = {"type": "function", "function": {"name": tool_name}}
             said = str(result["result"])[:4000]
-            await agent.run(f"{prompt}\n\nYou already looked at the files and said:\n{said}\n\nNow hand it in with {tool_name}.")
-        if not done:
+            await run(f"{prompt}\n\nYou already looked at the files and said:\n{said}\n\nNow hand it in with {tool_name}.")
+        if not done.is_set():
             raise NoAnswer(f"the planner did not hand in its answer with {tool_name}")
 
     async def _plan(self, files: list[str]) -> None:
@@ -228,9 +272,22 @@ class Team:
         await self._switch("planner")
         listing = "\n".join(files[:300]) + (f"\n... and {len(files) - 300} more" if len(files) > 300 else "")
         check = f"\nThe check that must pass at the end: {self.check}" if self.check else ""
+
+        refused: list[bool] = []
+
+        def accept(args: dict) -> None:
+            parts = read_parts(args.get("parts"), "p")
+            if len(refused) < 2:      # after that the planner may be right: a goal can name a file that it does not want
+                try:
+                    check_plan(self.goal, parts, files)
+                except ToolError:
+                    refused.append(True)
+                    raise
+            self.parts[:] = parts
+
         await self._ask_for(
-            "submit_plan", "Hand in the plan.", {"type": "object", "required": ["parts"], "properties": {"parts": {"type": "array", "items": PART_SCHEMA}}},
-            lambda args: self.parts.__setitem__(slice(None), read_parts(args.get("parts"), "p")),
+            "submit_plan", "Hand in the complete plan: all parts in one call.", {"type": "object", "required": ["parts"], "properties": {"parts": {"type": "array", "items": PART_SCHEMA}}},
+            accept,
             PLANNER.format(max_parts=MAX_PARTS), f"Goal: {self.goal}{check}\n\nFiles in the project:\n{listing}")
         self._note(f"plan: {len(self.parts)} part{'s' if len(self.parts) != 1 else ''}")
 
@@ -304,12 +361,16 @@ class Team:
         failed = "\n".join(f"- {p.title}: {p.summary}" for p in self.parts if p.state == "failed") or "none"
         check = f"Check `{self.check}`: {'passed' if self.check_ok else 'FAILED'}\n{self.check_output}" if self.check else "No check command was given."
         answer: dict = {}
+        asked_again: list[bool] = []
 
         def accept(args: dict) -> None:
             fixes = args.get("fixes") or []
             parts = read_parts(fixes, f"f{len(self.parts)}_") if fixes else []
             if args.get("ok") is True and self.check_ok is False:
                 raise ToolError("the check fails, so ok cannot be true; list the fixes")
+            if args.get("ok") is not True and not parts and not last and not asked_again:
+                asked_again.append(True)
+                raise ToolError("this is no verdict yet: list each defect in `fixes` with its files, or set ok to true when the goal is met")
             answer.update(ok=args.get("ok") is True and not parts, summary=str(args.get("summary") or "").strip(), parts=parts)
 
         await self._ask_for(
@@ -372,7 +433,7 @@ class Team:
             self._running.get_loop().call_soon_threadsafe(self._running.cancel)
 
     def apply(self) -> list[str]:
-        if self.state not in ("done", "failed") or not self.space.base.is_dir():
+        if self.state not in ("done", "failed", "stopped") or not self._shown_diff():      # stopped: the parts that were finished before
             raise WorkspaceError("there is no finished result to apply")
         names = self.space.apply()
         self.applied = True

@@ -753,3 +753,76 @@ def test_the_reasoning_budget_is_for_an_attempt_and_not_for_each_reply(ws):
     model = ScriptedModel(long, {**call("glob", pattern="*"), "reasoning_content": "x" * 24_000}, say("done"))
     run(make_agent(model, ws, config=AgentConfig(think=8000)), "go")
     assert [p["thinking_budget_tokens"] for p in model.payloads] == [8000, 2000, 1024]
+
+
+# -- the agent finishes its work -----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("turns", "subtype"), [(3, "max_turns"), (25, "repeated_call")])
+def test_a_run_that_has_to_stop_still_gives_what_was_found(ws, turns, subtype):
+    reads = [call("read_file", path="a.txt") for _ in range(3 if turns == 3 else 4)]
+    model = ScriptedModel(*reads, say("It is probably 7."))
+    result = run(make_agent(model, ws, config=AgentConfig(max_turns=turns)), "find it")
+    assert result["subtype"] == subtype and result["is_error"] and result["answer"] == "It is probably 7."
+    assert result["result"].startswith("stopped") and result["result"].endswith("It is probably 7.")
+    assert model.payloads[-1]["tool_choice"] == "none" and "No more tool calls" in model.payloads[-1]["messages"][-1]["content"]
+
+
+def test_reading_lines_again_with_other_arguments_is_named(ws):
+    (ws / "n.txt").write_text("one\ntwo\nthree\nfour\n", encoding="utf-8")
+    model = ScriptedModel(call("read_file", path="n.txt"), call("read_file", path="n.txt", offset=1, limit=2), say("ok"))
+    run(make_agent(model, ws), "go")
+    first, second = tool_messages(model)
+    assert "already" not in first and "You have all of these lines" in second
+
+
+def test_after_a_repeat_the_calls_made_so_far_are_listed(ws):
+    model = ScriptedModel(call("glob", pattern="*"), call("read_file", path="a.txt"), call("read_file", path="a.txt"), say("ok"))
+    run(make_agent(model, ws), "go")
+    note = tool_messages(model)[-1]
+    assert "Calls made so far" in note and 'glob {"pattern": "*"}' in note and 'read_file {"path": "a.txt"}' in note
+
+
+def test_a_reply_without_the_asked_marker_is_asked_for_once(ws):
+    ask = "What is it? End your reply with one line: `TOTAL:` and the number."
+    model = ScriptedModel(say("It is 7."), say("It is 7.\nTOTAL: 7"))
+    assert run(make_agent(model, ws), ask)["result"] == "It is 7.\nTOTAL: 7"
+    assert "`TOTAL:`" in model.payloads[1]["messages"][-1]["content"]
+    model = ScriptedModel(say("seven"), say("still seven"))        # asked once, then the reply stands
+    result = run(make_agent(model, ws), ask)
+    assert result["subtype"] == "success" and result["result"] == "still seven"
+    assert run(make_agent(ScriptedModel(say("done")), ws), "Start the server with `apex serve`.")["result"] == "done"
+
+
+def test_a_reply_that_repeats_its_lines_is_not_an_answer(ws):
+    circle = "So the largest number of sequences is one, as said.\n" * 8
+    model = ScriptedModel(say(circle), say("One."))
+    result = run(make_agent(model, ws), "how many?")
+    assert result["result"] == "One." and model.payloads[1]["thinking_budget_tokens"] == 1024
+    assert "repeated the same lines" in model.payloads[1]["messages"][-1]["content"]
+    assert len(model.payloads[1]["messages"][-2]["content"]) < 700
+    code = "```\n" + "row = [0.000, 0.000, 0.000, 0.000, 0.000, 0.000]\n" * 9 + "```"
+    assert run(make_agent(ScriptedModel(say(code)), ws), "the table")["result"] == code
+
+
+def test_a_stream_that_goes_in_circles_is_left_early(ws):
+    import httpx
+
+    from apex_harness.agent.client import HttpChatClient
+
+    sent = []
+
+    class Events(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            for number in range(500):
+                sent.append(number)
+                delta = {"reasoning_content": "Let me verify again that the answer really is one.\n"}
+                yield f"data: {json.dumps({'choices': [{'delta': delta}]})}\n\n".encode()
+
+    async def go():
+        client = HttpChatClient("http://127.0.0.1:1/v1")
+        client.on_stream = lambda _kind, _text: None
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _r: httpx.Response(200, stream=Events()))) as http:
+            return await client._stream(http, {"messages": []})
+
+    assert asyncio.run(go())["choices"][0]["message"]["repeating"] is True and len(sent) < 20

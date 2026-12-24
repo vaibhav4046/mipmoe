@@ -276,7 +276,7 @@ def test_a_browser_without_a_session_gets_a_page_with_the_command(client) -> Non
 def test_the_link_becomes_a_strict_cookie_and_leaves_the_address_bar(client) -> None:
     code = auth.new_code()
     reply = client.get("/login", params={"code": code})
-    assert reply.status_code == 303 and reply.headers["location"] == "/ui/" and reply.headers["cache-control"] == "no-store"
+    assert reply.status_code == 303 and reply.headers["location"] == "/app" and reply.headers["cache-control"] == "no-store"
     cookie = reply.headers["set-cookie"]
     assert cookie.startswith("apex_session_8088=") and "HttpOnly" in cookie and "SameSite=Strict" in cookie and "Max-Age=43200" in cookie
     assert auth.token() not in cookie and code not in cookie
@@ -640,7 +640,7 @@ def test_ui_opens_the_browser_with_a_one_use_link(monkeypatch, client) -> None:
     assert auth.token() not in opened[0] and client.get(opened[0]).status_code == 303
     monkeypatch.setenv("APEX_AUTH", "off")
     cli._open_page(8088)
-    assert opened[1] == "http://127.0.0.1:8088/ui/"
+    assert opened[1] == "http://127.0.0.1:8088/app"
 
 
 def test_no_page_opens_when_another_program_has_the_port(monkeypatch) -> None:

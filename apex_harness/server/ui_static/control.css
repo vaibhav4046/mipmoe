@@ -316,7 +316,16 @@ main:has(> .chat) { display: flex; flex-direction: column; min-height: 100vh; pa
 .turn .foot { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .turn .foot:empty { display: none; }
 .turn .notice { margin: 10px 0 0; }
-.waiting { color: var(--text-3); padding-top: 8px; margin: 0; }
+.waiting { color: var(--text-3); padding-top: 8px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.step { margin: 0 0 10px; border: 1px solid var(--graphite); }
+.step summary { padding: 0 14px; min-height: var(--tap); align-content: center; font: 12.5px var(--mono); overflow-wrap: anywhere; }
+.step.bad summary { color: var(--text-red); }
+.step pre { margin: 0; padding: 8px 14px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.5 var(--mono); color: var(--text-2); }
+.steps { list-style: none; margin: 6px 0; padding: 0; }
+.steps li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; overflow-wrap: anywhere; }
+.chat .confirm.approval { margin: 0 0 14px; }
+.chat .confirm.approval pre { max-height: none; }  /* every line of what you approve is on the page */
+.chat .confirm.cloud textarea { display: block; width: 100%; margin: 8px 0; resize: vertical; }
 .reasoning { margin: 0 0 14px; border: 1px solid var(--graphite); }
 .reasoning summary { padding: 0 14px; min-height: var(--tap); align-content: center; color: var(--text-violet); font-size: 14px; }
 .reasoning div { padding: 0 14px 12px; color: var(--text-2); font-size: 14px; white-space: pre-wrap; max-height: 320px; overflow-y: auto; }
@@ -327,6 +336,11 @@ main:has(> .chat) { display: flex; flex-direction: column; min-height: 100vh; pa
 .composer textarea { flex: 1; border: 0; background: none; outline: 0; resize: none; field-sizing: content; min-height: 40px; max-height: 34vh; padding: 8px; }
 .composer button { min-height: 40px; }
 .saved { padding: 26px 0; font-size: 14px; }
+.side .saved { padding: 26px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 6px; padding: 0; font-size: 13px; }
+.chips:empty { display: none; }
+.chips li { display: flex; align-items: center; gap: 4px; padding-left: 10px; border: 1px solid var(--steel); background: var(--charcoal); overflow-wrap: anywhere; }
+.chat.dropping .composer .field { border-style: dashed; border-color: var(--text-amber); }
 .saved summary { min-height: var(--tap); align-content: center; color: var(--text-2); font: 400 15px var(--display); }
 .saved ol { list-style: none; margin: 6px 0 12px; padding: 0; }
 .saved li button { width: 100%; justify-content: flex-start; text-align: left; font-weight: 400; padding: 6px 10px; }
@@ -386,7 +400,8 @@ main:has(> .chat) { display: flex; flex-direction: column; min-height: 100vh; pa
 
 @media (max-width: 1180px) {
   .chat { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .saved { order: -1; padding: 8px 0 0; border-bottom: 1px solid var(--graphite); }
+  .saved, .side { order: -1; padding: 8px 0 0; border-bottom: 1px solid var(--graphite); }
+  .side .saved { padding: 0; border-bottom: 0; }
   .split { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {

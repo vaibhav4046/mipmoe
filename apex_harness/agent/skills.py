@@ -189,6 +189,7 @@ class SkillStore:
             roots.extend(self.root / rel for rel in DEFAULT_EXTRA_SKILL_DIRS)
         roots.extend(Path(r) for r in extra_roots)
         self.roots: tuple[Path, ...] = tuple(roots)
+        self.hidden: dict[Path, frozenset[str]] = {}      # names that a root does not offer: skills that are switched off
         self._meta_cache: list[_SkillMeta] | None = None
 
     @classmethod
@@ -227,7 +228,7 @@ class SkillStore:
             if not root_dir.is_dir():
                 continue
             for entry in sorted(root_dir.iterdir()):
-                if not entry.is_dir() or entry.name in seen:
+                if not entry.is_dir() or entry.name in seen or entry.name in self.hidden.get(root_dir, ()):
                     continue
                 parsed = self._read_from_dir(root_dir, entry, header_only=True)
                 if parsed is None:
@@ -263,7 +264,7 @@ class SkillStore:
         for root_dir in self.roots:
             entry_dir = root_dir / name
             path = entry_dir / SKILL_FILE
-            if not path.is_file():
+            if not path.is_file() or name in self.hidden.get(root_dir, ()):
                 continue
             base = root_dir.resolve()
             if base not in path.resolve().parents:

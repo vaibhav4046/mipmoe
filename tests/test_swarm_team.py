@@ -11,7 +11,7 @@ import pytest
 
 from apex_harness.agent.tools import ToolError
 from apex_harness.daemon.engine import EngineError, EngineSwitch
-from apex_harness.swarm.team import Team, default_check, read_parts
+from apex_harness.swarm.team import Part, Team, check_plan, default_check, read_parts
 from apex_harness.swarm.workspace import TeamWorkspace, WorkspaceError
 
 PASS, FAIL = f'"{sys.executable}" -c "import a, b; assert a.x == 2 and b.y == 2"', f'"{sys.executable}" -c "raise SystemExit(3)"'
@@ -122,7 +122,8 @@ def test_a_worker_cannot_change_files_of_another_part(project):
             return say("done: " + messages[-1]["content"])
         return call("write_file", path="b.py" if "EDIT a.py" in messages[-1]["content"] else "./b.py", content="y = 2\n")
 
-    run = team(project, Model(PLAN, say("ok"), call("submit_review", ok=False, summary="a.py is unchanged"), say("ok"), worker=worker))
+    verdict = call("submit_review", ok=False, summary="a.py is unchanged")      # the first one is sent back: it names no fix
+    run = team(project, Model(PLAN, say("ok"), verdict, verdict, say("ok"), worker=worker))
     state = asyncio.run(run.run())
     assert "your part may change only: a.py" in state["tasks"][0]["summary"]
     assert run.space.changes() == ["b.py"] and state["state"] == "failed" and "did not accept" in state["report"]
@@ -165,6 +166,8 @@ def test_stop_leaves_the_folder_alone_and_stops_the_engine(project):
 
     run, state = asyncio.run(scenario())
     assert state["state"] == "stopped" and run.engine.used[-1] == "stop" and (project / "a.py").read_text() == "x = 1\n"
+    with pytest.raises(WorkspaceError):      # nothing was finished, so there is nothing to apply
+        run.apply()
     with pytest.raises(WorkspaceError):
         run.apply()
 
@@ -283,9 +286,17 @@ def test_a_reviewer_that_only_talks_is_held_to_the_tool_and_the_work_is_never_lo
     model = Model(PLAN, say("ok"), say("all is well, I think"), GOOD, say("ok"))
     state = asyncio.run(team(project, model).run())
     forced = [p.get("tool_choice") for p in model.payloads]
-    assert state["state"] == "done" and forced[-2] == {"type": "function", "function": {"name": "submit_review"}} and forced[-1] is None
+    assert state["state"] == "done" and forced[-1] == {"type": "function", "function": {"name": "submit_review"}}
     model = Model(PLAN, say("ok"), say("fine"), say("fine"))
     run = team(project, model)
     state = asyncio.run(run.run())
     assert state["state"] == "failed" and "gave no verdict" in state["report"] and state["check_ok"] is True
     assert sorted(run.apply()) == ["a.py", "b.py"]
+
+
+def test_a_plan_must_cover_every_new_file_that_the_goal_names():
+    goal = "Part 1: temperature.py and test_temperature.py. Part 2: src/textstats.py. Keep calc.py, version 3.5 and e.g. this."
+    half = [Part("p1", "a", "x", ["temperature.py", "test_temperature.py"])]
+    with pytest.raises(ToolError, match="textstats.py"):
+        check_plan(goal, half, ["calc.py"])
+    check_plan(goal, [*half, Part("p2", "b", "x", ["src/textstats.py"])], ["calc.py"])

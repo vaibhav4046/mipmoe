@@ -25,7 +25,7 @@ def git(cwd: Path, *args: str, stdin: bytes | None = None, check: bool = True) -
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     done = subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.hooksPath=" + os.devnull, "-c", "user.name=team", "-c", "user.email=team@localhost",
-                           "-c", "core.longpaths=true", *args], cwd=cwd, input=stdin, capture_output=True, env=env, check=False)
+                           "-c", "core.longpaths=true", "-c", "core.fsmonitor=false", *args], cwd=cwd, input=stdin, capture_output=True, env=env, check=False)
     if check and done.returncode:
         raise WorkspaceError(f"git {args[0]}: {done.stderr.decode('utf-8', 'replace').strip()[:400]}")
     return done.stdout

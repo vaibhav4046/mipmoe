@@ -2,6 +2,7 @@
 
 | Document | Read it for |
 |---|---|
+| [USAGE.md](USAGE.md) | the web chat, the commands, the serve presets and the model files |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | the parts of the system and how a request passes through them |
 | [BENCHMARKS.md](BENCHMARKS.md) | all measurements, with files and conditions |
 | [BENCHMARK_PLAYBOOK.md](BENCHMARK_PLAYBOOK.md) | how to repeat the kernel measurements |

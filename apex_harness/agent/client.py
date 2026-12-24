@@ -9,16 +9,32 @@ from __future__ import annotations
 
 import json
 import os
+import re
+from collections import Counter
 from collections.abc import Awaitable, Callable
 from typing import Any
+from urllib.parse import urlsplit
 
-from apex_harness import auth
+from apex_harness import auth, offline
 from apex_harness.context_pager.prefix_cache import strip_think_blocks
 
 ChatClient = Callable[[dict], Awaitable[dict]]
 DEFAULT_GATEWAY_URL = "http://127.0.0.1:8081/v1"
 ENGINE_URL = "http://127.0.0.1:8080/v1"      # `apex serve` without --port
 DEFAULT_TIMEOUT_S = 1800.0
+
+
+REPEATED_LINES, REPEATED_LENGTH = 6, 40
+
+
+def repeats_itself(text: str) -> bool:
+    """The same long line, again and again, outside code blocks: a reply that goes in circles.
+
+    ponytail: a loop inside one line or inside a code block is not seen; the length limit of the reply ends it.
+    """
+    prose = re.sub(r"```.*?(?:```|\Z)", "", text, flags=re.S)
+    lines = Counter(line.strip() for line in prose.split("\n") if len(line.strip()) >= REPEATED_LENGTH)
+    return max(lines.values(), default=0) >= REPEATED_LINES
 
 
 class ChatError(RuntimeError):
@@ -39,14 +55,16 @@ class HttpChatClient:
         ).rstrip("/")
         self.model = model
         self.timeout = timeout
-        self.on_stream: Callable[[str, str], None] | None = None    # ("text", piece) and ("tool", name) as they arrive
+        self.on_stream: Callable[[str, str], None] | None = None    # ("text", piece), ("think", piece) and ("tool", name) as they arrive
+        self.on_timings: Callable[[dict], None] | None = None       # the engine's own counts, after each reply
 
     async def __call__(self, payload: dict) -> dict:
         import httpx
 
         try:
+            offline.check(urlsplit(self.base_url).hostname)     # asked here too: the async libraries lose the reason
             options = auth.chat_options(self.base_url)
-        except auth.AuthError as exc:
+        except (auth.AuthError, offline.OfflineError) as exc:
             raise ChatError(str(exc)) from exc
         body = {"model": self.model, "stream": False, **payload}
         try:
@@ -58,7 +76,14 @@ class HttpChatClient:
             raise ChatError(f"{self.base_url}: {type(exc).__name__}: {exc}") from exc
         if response.status_code != 200:
             raise self._refused(response.status_code, response.text)
-        return response.json()
+        reply = response.json()
+        self._count(reply)
+        return reply
+
+    def _count(self, reply: Any) -> None:
+        timings = reply.get("timings") if isinstance(reply, dict) else None
+        if self.on_timings and isinstance(timings, dict):
+            self.on_timings(timings)
 
     def _refused(self, status: int, detail: str) -> ChatError:
         hint = (" The server does not accept the key. If you made a new token, stop the engine and start it again. "
@@ -70,6 +95,8 @@ class HttpChatClient:
         text: list[str] = []
         reasoning: list[str] = []
         calls: dict[int, dict] = {}
+        written = 0
+        repeating = False
         async with http.stream("POST", f"{self.base_url}/chat/completions", json=body) as response:
             if response.status_code != 200:
                 error = (await response.aread()).decode("utf-8", "replace")
@@ -84,12 +111,16 @@ class HttpChatClient:
                     raise ChatError(f"{self.base_url}: unreadable stream event: {data[:200]}") from None
                 if chunk.get("error"):
                     raise ChatError(f"{self.base_url}: {json.dumps(chunk['error'])[:300]}")
+                self._count(chunk)
+                if isinstance(chunk.get("timings"), dict):
+                    written = chunk["timings"].get("predicted_n") or 0
                 delta = (chunk.get("choices") or [{}])[0].get("delta") or {}
                 if delta.get("content"):
                     text.append(delta["content"])
                     self.on_stream("text", delta["content"])
                 if delta.get("reasoning_content"):
                     reasoning.append(delta["reasoning_content"])
+                    self.on_stream("think", delta["reasoning_content"])
                 for part in delta.get("tool_calls") or []:
                     call = calls.setdefault(part.get("index", 0), {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
                     function = part.get("function") or {}
@@ -98,9 +129,14 @@ class HttpChatClient:
                         call["function"]["name"] += function["name"]
                         self.on_stream("tool", function["name"])
                     call["function"]["arguments"] += function.get("arguments") or ""
+                # prose and reasoning only: the content of a file in a call may repeat lines. Leaving here ends the reply.
+                if not calls and any("\n" in (delta.get(kind) or "") and repeats_itself("".join(pieces))
+                                     for kind, pieces in (("content", text), ("reasoning_content", reasoning))):
+                    repeating = True
+                    break
         message = {"role": "assistant", "content": "".join(text), **({"reasoning_content": "".join(reasoning)} if reasoning else {}),
-                   **({"tool_calls": [calls[i] for i in sorted(calls)]} if calls else {})}
-        return {"choices": [{"message": message}]}
+                   **({"tool_calls": [calls[i] for i in sorted(calls)]} if calls else {}), **({"repeating": True} if repeating else {})}
+        return {"choices": [{"message": message}], **({"usage": {"completion_tokens": written}} if written else {})}
 
 
 def find_local_server(urls: tuple[str, ...] = (DEFAULT_GATEWAY_URL, ENGINE_URL)) -> str | None:

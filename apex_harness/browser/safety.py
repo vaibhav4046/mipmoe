@@ -38,6 +38,7 @@ WEBRTC_DISABLE_JS = (
     "  }"
     "})();"
 )
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
 CREDENTIAL_PARAMS = re.compile(
     r"^(pass(word|wd)?|pwd|secret|token|access_token|id_token|refresh_token|api[_-]?key|apikey|"
     r"auth(orization)?|session(id)?|sid|jwt|bearer)$",
@@ -89,6 +90,18 @@ def origin_of(url: str) -> str:
     return _origin(parts.scheme.lower(), (parts.hostname or "").lower(), parts.port)
 
 
+_PLAIN_HOST = re.compile(r"[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.?|[0-9a-f:.]+", re.I)
+
+
+def plain_host(url: str) -> str:
+    """The host, or "" when a browser could read another host in this address: it takes ``\\`` as ``/``, Python does not."""
+    try:
+        host = urlsplit(url.strip()).hostname or ""
+    except ValueError:
+        return ""
+    return host.lower() if _PLAIN_HOST.fullmatch(host) and "\\" not in url and not re.search(r"[\x00-\x20\x7f]", url.strip()) else ""
+
+
 def is_loopback(host: str) -> bool:
     host = host.lower().strip("[]")
     return host in LOOPBACK_HOSTS or host.endswith(".localhost")
@@ -99,6 +112,30 @@ def _addresses(host: str) -> set[str]:
         return {str(info[4][0]) for info in socket.getaddrinfo(host, None)}
     except (OSError, UnicodeError):
         return set()
+
+
+def is_public(address: str) -> bool:
+    """A normal internet address, also after any IPv4 address inside an IPv6 one is unpacked."""
+    ip = ipaddress.ip_address(address.split("%")[0])
+    if ip.version == 6:
+        inner = ip.ipv4_mapped or ip.sixtofour or (ip.teredo[1] if ip.teredo else None)
+        if ip in _NAT64:
+            inner = ipaddress.ip_address(int(ip) & 0xFFFFFFFF)
+        if inner is not None:
+            return not ip.teredo and is_public(str(inner))
+        if ip.is_site_local:
+            return False
+    return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_unspecified or ip.is_loopback or ip.is_link_local)
+
+
+def public_addresses(host: str) -> list[str]:
+    """The addresses of a host on the internet. One address that is not public refuses the host."""
+    found = sorted(_addresses(host))
+    if not found:
+        raise SafetyRefusal(f"cannot find the host {host}")
+    if not all(is_public(address) for address in found):
+        raise SafetyRefusal(f"{host} is not on the public internet; the browser does not open devices in the local network")
+    return found
 
 
 def is_this_machine(host: str) -> bool:
@@ -114,11 +151,14 @@ def is_this_machine(host: str) -> bool:
     return False
 
 
-def check_url(url: str, extra_origins: frozenset[str] = frozenset(), own_ports: frozenset[int] = APEX_PORTS) -> str:
+def check_url(url: str, extra_origins: frozenset[str] = frozenset(), own_ports: frozenset[int] = APEX_PORTS,
+              *, open_web: bool = False, by_page: bool = False) -> str:
     """Return the normalised origin or raise ``SafetyRefusal``.
 
     Loopback is allowed on any port that is not one of Apex's own; every
     other origin must have been added explicitly (``scheme://host[:port]``).
+    ``open_web``: the person turned on the browser of the app, so every public host is allowed too. ``by_page``: a page
+    of the open web asks for this address, not the agent; sites put their own session names in addresses.
     """
     if url.strip().lower() == "about:blank":
         return "about:blank"
@@ -132,16 +172,19 @@ def check_url(url: str, extra_origins: frozenset[str] = frozenset(), own_ports: 
         raise SafetyRefusal(f"scheme {scheme or '(none)'!r} is blocked; only http and https are allowed")
     if parts.username or parts.password or "@" in parts.netloc:
         raise SafetyRefusal("credential-bearing URL (user:pass@host) is blocked")
-    for key, _ in parse_qsl(parts.query, keep_blank_values=True):
+    for key, _ in parse_qsl("" if by_page else parts.query, keep_blank_values=True):
         if CREDENTIAL_PARAMS.match(key):
             raise SafetyRefusal(f"URL query parameter {key!r} looks like a credential; blocked")
-    host = (parts.hostname or "").lower()
+    host = plain_host(url)
     if not host:
-        raise SafetyRefusal("URL has no host")
+        raise SafetyRefusal("the URL has no host, or signs that a browser reads in another way (a backslash, a space, letters outside a-z)")
     origin = _origin(scheme, host, port)
     if is_loopback(host) or origin in extra_origins:
         if (port or DEFAULT_PORTS[scheme]) in own_ports and is_this_machine(host):
             raise SafetyRefusal(OWN_PAGE.format(origin=origin))
+        return origin
+    if open_web:
+        public_addresses(host)
         return origin
     raise SafetyRefusal(f"origin {origin} is not on the allowlist (loopback only by default); the user must add it explicitly")
 
@@ -191,7 +234,7 @@ def wrap_untrusted(text: str, source: str) -> str:
 
 def check_type_target(role: str, input_type: str, name: str, autocomplete: str, in_payment_form: bool) -> None:
     """Refuse to type into secrets or payment fields; those are the human's to fill."""
-    if input_type.lower() == "password":
+    if input_type.lower() == "password" or re.search(r"password|one-time-code", autocomplete, re.IGNORECASE):
         raise SafetyRefusal("refusing to type into a password field: the human must enter passwords themselves")
     if in_payment_form or autocomplete.lower().startswith("cc-") or PAYMENT_FIELD_RE.search(f"{name} {autocomplete}"):
         raise SafetyRefusal("refusing to type into a payment or identity-number field: the human must enter it themselves")

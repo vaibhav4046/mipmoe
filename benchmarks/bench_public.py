@@ -2,8 +2,12 @@
 
     python -u benchmarks/bench_public.py run   --label fast --tests gpqa aime ifbench lcb --n 40
     python -u benchmarks/bench_public.py run   --label fast --tests lcb --n 40 --arm agent
+    python -u benchmarks/bench_public.py run   --label fast --tests aime aime26 hmmt --n 0 --arm vote --candidates 3
+    python -u benchmarks/bench_public.py run   --label fast --tests ifbench --n 40 --arm recheck
+    python -u benchmarks/bench_public.py run   --label fast --tests medx legal omni --n 40 --arm openbook
     python -u benchmarks/bench_public.py score --label fast
 
+The openbook arm sends search queries to Wikipedia and arXiv. Its rows say "open book": it is another exam than the published one.
 `run` needs an OpenAI-compatible server and continues where it stopped. `score` needs no server. Raw answers stay in
 .apex_work/public, because the authors of GPQA ask people not to publish its questions; the result file holds ids and verdicts.
 """
@@ -20,6 +24,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
 from pathlib import Path
 
 import httpx
@@ -28,7 +33,10 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import public_tests as pt  # noqa: E402
 
 from apex_harness.agent.client import HttpChatClient  # noqa: E402
+from apex_harness.agent.openbook import openbook  # noqa: E402
+from apex_harness.agent.recheck import recheck  # noqa: E402
 from apex_harness.agent.solve import Limits, solve  # noqa: E402
+from apex_harness.agent.vote import vote  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / ".apex_work/public"
@@ -38,6 +46,8 @@ ANSWER_TOKENS = 4096
 AGENT_GOAL = ("Solve the problem below in Python. Write the solution to solution.py. `python -m pytest -q` tries the examples; fix the solution until they pass. "
               "Hidden tests check larger inputs too, so the solution must also be fast enough.")
 AGENT_SETTINGS = {"permissions": {"allow": ["bash(python -m pytest*)", "bash(pytest*)"]}}
+ARM_TESTS = {"model": TESTS, "agent": ("lcb",), "solve": ("lcb",), "vote": ("aime", "aime26", "hmmt"), "recheck": ("ifbench",),
+             "openbook": ("medx", "legal", "omni")}      # never gpqa: its authors ask that its questions are not put online
 
 
 def ask(item: dict, a: argparse.Namespace) -> dict:
@@ -50,7 +60,7 @@ def ask(item: dict, a: argparse.Namespace) -> dict:
     msg = d["choices"][0]["message"]
     calls = [{"name": c["function"]["name"], "arguments": json.loads(c["function"]["arguments"] or "{}")} for c in msg.get("tool_calls") or []]
     return {"answer": json.dumps(calls) if calls else msg.get("content") or "", "reasoning_chars": len(msg.get("reasoning_content") or ""), "finish": d["choices"][0]["finish_reason"],
-            "tokens": d["usage"]["completion_tokens"], "tok_s": d.get("timings", {}).get("predicted_per_second")}
+            "requests": 1, "tokens": d["usage"]["completion_tokens"], "prompt_tokens": d["usage"].get("prompt_tokens"), "tok_s":d.get("timings", {}).get("predicted_per_second")}
 
 
 def example_test(item: dict) -> str:
@@ -92,13 +102,32 @@ def ask_solve(item: dict, a: argparse.Namespace) -> dict:
         folder = Path(tmp)
         (folder / "test_examples.py").write_text(example_test(item), "utf-8")
         out = asyncio.run(solve(HttpChatClient(a.url + "/v1"), item["prompt"], "solution.py", f'"{sys.executable}" -m pytest -q -x -p no:cacheprovider', folder,
-                                limits=Limits(think=a.think, answer=ANSWER_TOKENS, seconds=a.agent_seconds)))
+                                limits=Limits(think=a.think, answer=ANSWER_TOKENS, seconds=a.agent_seconds, candidates=a.candidates, stress=a.stress)))
         if out.reason.startswith("model error"):
             raise RuntimeError(out.reason)      # a broken engine is no wrong answer
         solution = folder / "solution.py"
         code = solution.read_text("utf-8", errors="replace") if solution.exists() else ""
-        return {"answer": f"```python\n{code}\n```" if code else "", "finish": out.reason, "turns": out.requests, "tokens": out.tokens, "checks": out.checks,
-                "attempts": out.attempts, "rescued": out.rescued}
+        return {"answer": f"```python\n{code}\n```" if code else "", "finish": out.reason, "turns": out.requests, "requests": out.requests, "tokens": out.tokens, "checks": out.checks,
+                "attempts": out.attempts, "rescued": out.rescued, "stress": out.stress}
+
+
+def ask_vote(item: dict, a: argparse.Namespace) -> dict:
+    """Gets the prompt and nothing else of the item."""
+    out = asyncio.run(vote(HttpChatClient(a.url + "/v1"), item["prompt"], candidates=a.candidates, think=a.think, answer=ANSWER_TOKENS))
+    return asdict(out) | {"candidates": a.candidates}
+
+
+def ask_recheck(item: dict, a: argparse.Namespace) -> dict:
+    """Gets the prompt and nothing else of the item. The rules that score IFBench stay with the scorer."""
+    return asdict(asyncio.run(recheck(HttpChatClient(a.url + "/v1"), item["prompt"], think=a.think, answer=ANSWER_TOKENS)))
+
+
+def ask_openbook(item: dict, a: argparse.Namespace) -> dict:
+    """Gets the prompt and nothing else of the item. The model writes the search queries; the prompt is not sent to a search."""
+    out = asyncio.run(openbook(HttpChatClient(a.url + "/v1"), item["prompt"], think=a.think, answer=ANSWER_TOKENS))
+    if out.errors and not out.found:
+        raise RuntimeError(f"search failed: {out.errors[0]}")      # an answer without a search is no open book answer
+    return asdict(out) | {"book": "open book"}
 
 
 def raw_file(label: str, arm: str, test: str) -> Path:
@@ -111,8 +140,8 @@ def rows_of(p: Path) -> list[dict]:
 
 def run(a: argparse.Namespace) -> None:
     for test in a.tests:
-        if a.arm != "model" and test != "lcb":
-            raise SystemExit("this arm is for lcb only")
+        if test not in ARM_TESTS[a.arm]:
+            raise SystemExit(f"the {a.arm} arm is for {', '.join(ARM_TESTS[a.arm])} only")
         p = raw_file(a.label, a.arm, test)
         p.parent.mkdir(parents=True, exist_ok=True)
         done = {r["id"] for r in rows_of(p)}
@@ -121,7 +150,7 @@ def run(a: argparse.Namespace) -> None:
 
         def one(item: dict) -> dict:
             t = time.perf_counter()
-            return {"id": item["id"], "think": a.think, "streams": a.streams, **{"model": ask, "agent": ask_agent, "solve": ask_solve}[a.arm](item, a), "wall_s": round(time.perf_counter() - t, 1)}
+            return {"id": item["id"], "think": a.think, "streams": a.streams, **{"model": ask, "agent": ask_agent, "solve": ask_solve, "vote": ask_vote, "recheck": ask_recheck, "openbook": ask_openbook}[a.arm](item, a), "wall_s": round(time.perf_counter() - t, 1)}
 
         with ThreadPoolExecutor(a.streams) as ex, p.open("a", encoding="utf-8", newline="\n") as f:
             for row in ex.map(one, todo):
@@ -134,10 +163,16 @@ def run(a: argparse.Namespace) -> None:
 def summary(label: str, arm: str, test: str, rows: list[dict], verdicts: list[str]) -> dict:
     right, n = verdicts.count("pass"), len(rows)
     low, high = pt.interval(right, n)
+    asked = [r.get("requests", 1 if arm == "model" else r.get("turns") if arm == "solve" else None) for r in rows]      # older rows have no count
+    used = [r["tokens"] for r in rows if r.get("tokens") is not None]
     return {"at": datetime.datetime.now().isoformat(timespec="seconds"), "label": label, "arm": arm, "test": test, "right": right, "n": n, "score": round(100 * right / n, 1),
             "range_95": [round(100 * low, 1), round(100 * high, 1)], "cut_off": sum(r["finish"] in ("length", "timeout", "out of time") for r in rows), "think_limit": sorted({r["think"] for r in rows}),
             "median_tokens": statistics.median(t) if (t := [r["tokens"] for r in rows if r.get("tokens")]) else None, "median_wall_s": statistics.median(r["wall_s"] for r in rows),
-            "median_tok_s": round(statistics.median(s), 1) if (s := [r["tok_s"] for r in rows if r.get("tok_s")]) else None,
+            "requests": None if None in asked else sum(asked), "total_tokens": sum(used) if len(used) == n else None,
+            **({"candidates": sorted({r["candidates"] for r in rows})} if arm == "vote" else {}),
+            "book": "open book" if arm == "openbook" else "closed book",
+            **({"dropped_results": sum(r["dropped"] for r in rows), "refused_queries": sum(r["refused"] for r in rows), "without_pages": sum(not r["sources"] for r in rows)} if arm == "openbook" else {}),
+            "median_tok_s":round(statistics.median(s), 1) if (s := [r["tok_s"] for r in rows if r.get("tok_s")]) else None,
             "verdicts": {r["id"]: v for r, v in zip(rows, verdicts, strict=True)}}
 
 
@@ -172,9 +207,11 @@ def main() -> int:
     ap.add_argument("--label", required=True)
     ap.add_argument("--tests", nargs="+", choices=TESTS, default=list(TESTS))
     ap.add_argument("--n", type=int, default=40, help="questions per test, 0 = all")
-    ap.add_argument("--arm", choices=["model", "agent", "solve"], default="model")
+    ap.add_argument("--arm", choices=list(ARM_TESTS), default="model")
     ap.add_argument("--url", default="http://127.0.0.1:8080")
     ap.add_argument("--streams", type=int, default=1)
+    ap.add_argument("--candidates", type=int, default=1, help="solve arm: drafts asked at once; vote arm: independent attempts")
+    ap.add_argument("--stress", action="store_true", help="solve arm: compare with a slow solution on random inputs")
     ap.add_argument("--think", type=int, default=8192, help="reasoning limit in tokens, 0 = no reasoning")
     ap.add_argument("--agent-seconds", type=float, default=900)
     a = ap.parse_args()

@@ -36,12 +36,13 @@ CODE_TTL_S = 300
 SESSION_TTL_S = 12 * 3600
 MAX_FAILURES, FAILURE_WINDOW_S = 10, 60.0
 COOKIE = "apex_session"
-HOME_PAGE = "/ui/"
+HOME_PAGE = "/app"
 UI_PORT = 8088
 LOGIN_PATH = "/login"
 PUBLIC_PREFIX = "/ui/static/"
 SAFE_METHODS = frozenset({"GET", "HEAD"})
 REALM = 'Bearer realm="Apex"'
+PHONE = "apex.phone"                             # in the ASGI scope: this request came through the listener for phones (remote.py)
 SHOW_COMMAND = "apex auth show"
 LINK_COMMAND = "apex auth login-link"
 log = logging.getLogger(__name__)
@@ -279,7 +280,7 @@ def login_url(port: int, host: str = "127.0.0.1") -> str:
 
 
 _sessions: dict[str, tuple[float, str]] = {}     # hash of the cookie -> (end time, hash of the token it belongs to)
-_failures: dict[str, deque] = {"token": deque(), "code": deque()}
+_failures: dict[str, deque] = {"token": deque(), "code": deque(), "phone": deque()}
 
 
 def new_session() -> str:
@@ -308,6 +309,11 @@ def _failed(kind: str) -> bool:
 
 
 # --- the check in front of every route ----------------------------------------------------------------------------------
+
+
+def _through_proxy(headers: dict[str, list[str]]) -> bool:
+    """A proxy on this computer connects from 127.0.0.1 too. `tailscale serve` always adds headers of these names."""
+    return any(name == "forwarded" or name.startswith(("x-forwarded-", "tailscale-")) for name in headers)
 
 
 def _headers(scope: dict) -> dict[str, list[str]]:
@@ -364,8 +370,9 @@ def _page(title: str, text: str, port: int) -> bytes:
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         f'<title>{escape(title)} - Apex</title><link rel="stylesheet" href="{PUBLIC_PREFIX}control.css"></head>'
-        f"<body><main><h1>{escape(title)}</h1><p>{escape(text)}</p><p>Run this command in a terminal. It prints a link "
-        f"that works once, within 5 minutes:</p><pre><code>{command}</code></pre></main></body></html>").encode()
+        f"<body><main><h1>{escape(title)}</h1><p>{escape(text)}</p><p>Start Apex again (double-click Start-Apex.cmd). It opens "
+        "this page, signed in.</p><p>Or run this command in a terminal. It prints a link that works once, within 5 minutes:</p>"
+        f"<pre><code>{command}</code></pre></main></body></html>").encode()
 
 
 async def _refuse(send, status: int, message: str, page_port: int | None = None) -> None:
@@ -392,9 +399,13 @@ class AuthMiddleware:
                         "server. Remove APEX_AUTH to turn sign-in on.")
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "lifespan" or not enabled():
+        if scope["type"] == "lifespan" or PHONE in scope:      # remote.Gate checked the phone
             return await self.app(scope, receive, send)
         headers = _headers(scope)
+        if scope["type"] == "http" and _through_proxy(headers):
+            return await _refuse(send, 403, "This request came through a proxy. To use Apex from a phone, turn on phone access in Settings.")
+        if not enabled():
+            return await self.app(scope, receive, send)
         if scope["type"] != "http":
             allowed = self._key_ok(headers) or (_has_session(scope, headers) and _own_page(scope, headers))
             return await (self.app(scope, receive, send) if allowed else send({"type": "websocket.close", "code": 1008}))

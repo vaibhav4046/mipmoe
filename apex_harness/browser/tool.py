@@ -25,7 +25,7 @@ from . import safety
 from .driver import BrowserDriver, Element
 
 ACTIONS = {  # tool operation -> governance action (HIGH_RISK actions can never be allowed by policy)
-    "navigate": "read", "read": "read", "snapshot": "read", "find": "read", "screenshot": "read", "tabs": "read",
+    "navigate": "read", "read": "read", "snapshot": "read", "find": "read", "screenshot": "read", "tabs": "read", "search": "read",
     "click": "draft", "type": "draft", "download": "browser_download",
 }
 MAX_CHARS = 20000
@@ -76,7 +76,10 @@ class BrowserTool:
         blocked_ports: list[int] | tuple[int, ...] = (),
         approver: Approve | None = None,
         probe: Callable[[str], bool] = serves_apex,
+        open_web: bool = False,
     ) -> None:
+        self.open_web = open_web        # every public site, not only the allowlist: the browser of the app
+        self.max_chars = MAX_CHARS
         self._origins = safety.normalise_allowed(allowed_origins)
         self._own_ports = safety.APEX_PORTS | frozenset(blocked_ports)
         self._probe, self._probed = probe, {}
@@ -98,8 +101,8 @@ class BrowserTool:
     def allowed_origins(self) -> list[str]:
         return sorted(self._origins)
 
-    def _check(self, url: str) -> None:
-        origin = safety.check_url(url, self._origins, self._own_ports)
+    def _check(self, url: str, by_page: bool = False) -> None:
+        origin = safety.check_url(url, self._origins, self._own_ports, open_web=self.open_web, by_page=by_page and self.open_web)
         if origin == "about:blank" or not safety.is_this_machine(urlsplit(origin).hostname or ""):
             return
         when, own = self._probed.get(origin, (float("-inf"), False))
@@ -115,7 +118,7 @@ class BrowserTool:
 
     def _allows(self, url: str) -> bool:
         try:
-            self._check(url)
+            self._check(url, by_page=True)
             return True
         except safety.SafetyRefusal:
             return False
@@ -129,19 +132,23 @@ class BrowserTool:
                 if not playwright_available():
                     raise RuntimeError(f"playwright is not installed; {INSTALL_HINT}")
                 try:
-                    self._driver = PlaywrightDriver(self._allows)
+                    self._driver = PlaywrightDriver(self._allows, open_web=self.open_web)
                 except Exception as exc:
                     if "Executable doesn't exist" in str(exc):
-                        raise RuntimeError(f"the Chromium browser is not installed; {INSTALL_HINT}") from exc
+                        raise RuntimeError(f"no Edge, Chrome or Chromium was found; {INSTALL_HINT}") from exc
                     raise
             else:
                 self._driver = self._factory(self._allows)
         return self._driver
 
+    @property
+    def is_open(self) -> bool:
+        return self._driver is not None
+
     def close(self) -> None:
-        if self._driver is not None:
-            self._driver.close()
-            self._driver = None
+        driver, self._driver = self._driver, None
+        if driver is not None:
+            driver.close()
 
     # -- plumbing -----------------------------------------------------------
     def _run(self, op: str, args: dict, fn: Callable[[], dict]) -> dict:
@@ -170,7 +177,7 @@ class BrowserTool:
 
     def _page_result(self, op: str, text: str, **extra) -> dict:
         url = self.driver.url()
-        text = text[:MAX_CHARS]
+        text = text[:self.max_chars]
         return {
             "ok": True, "op": op, "untrusted": True, "data_tag": "untrusted_web_content", "notice": UNTRUSTED_NOTICE,
             "url": url, "injection_suspected": safety.injection_flags(text), "content": safety.wrap_untrusted(text, url),
@@ -181,7 +188,7 @@ class BrowserTool:
         """After goto/click the page may have been redirected; refuse and blank the tab if so."""
         final = self.driver.url()
         try:
-            self._check(final)
+            self._check(final, by_page=True)
         except safety.SafetyRefusal:
             self.driver.goto("about:blank")
             raise
@@ -203,6 +210,15 @@ class BrowserTool:
                     "notice": UNTRUSTED_NOTICE, "url": url_now,
                     "title": safety.wrap_untrusted(self.driver.title(), url_now)}
         return self._run("navigate", {"url": url}, go)
+
+    def search(self, url: str) -> dict:
+        """Open the result page of a search engine and give its links. Data for the program, not yet for the model."""
+        def look() -> dict:
+            self._check(url)
+            self.driver.goto(url)
+            self._guard_final_url()
+            return {"ok": True, "op": "search", "links": [(e.href, e.text or e.name) for e in self.driver.elements() if e.role == "link" and e.href]}
+        return self._run("search", {"url": url}, look)
 
     def read(self) -> dict:
         return self._run("read", {}, lambda: self._page_result("read", self.driver.text(), title=self.driver.title()))

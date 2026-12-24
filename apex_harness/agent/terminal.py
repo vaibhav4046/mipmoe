@@ -14,7 +14,7 @@ DIM, RED, GREEN, YELLOW, RESET = "\033[2m", "\033[31m", "\033[32m", "\033[33m", 
 
 
 # Control characters, text direction marks and invisible characters: with them a text can hide or repaint what is on screen.
-_HIDDEN = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\xad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\U000e0000-\U000e007f]")
+_HIDDEN = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\xad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\u200c\u200d\ufe0f\u3164\u180e\U000e0000-\U000e007f]")
 
 
 def printable(text: str) -> str:
@@ -49,6 +49,7 @@ def change_lines(tool: str, args: dict) -> list[str]:
 
 class Terminal:
     def __init__(self, out: TextIO | None = None) -> None:
+        self.read = None        # set when another thread owns the keyboard
         self.out = out or sys.stdout
         self.color = self.out.isatty() and "NO_COLOR" not in os.environ
         self._open_line = self._streamed = False
@@ -68,6 +69,8 @@ class Terminal:
 
     def stream(self, kind: str, text: str) -> None:
         """Live output of the reply in progress: its text, or the name of a tool whose arguments are being written."""
+        if kind == "think":      # long, and not the answer
+            return
         if kind == "tool":
             self.line(f"  {text} ...", DIM)
             return
@@ -98,6 +101,6 @@ class Terminal:
         self.out.write("approve? [y/N] ")
         self.out.flush()
         try:
-            return input().strip().lower() in ("y", "yes")
+            return (self.read or input)().strip().lower() in ("y", "yes")
         except EOFError:
             return False

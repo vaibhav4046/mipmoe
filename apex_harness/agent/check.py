@@ -4,7 +4,9 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
+
 from .shellenv import shell_env
+from .tools import offline_refusal
 
 CHECK_TIMEOUT_S = 600
 CHECK_CHARS = 6_000
@@ -17,6 +19,8 @@ def without_times(text: str) -> str:
 
 
 def run_check(command: str, folder: str | Path) -> tuple[bool, str]:
+    if why := offline_refusal(command):
+        return False, why
     try:
         done = subprocess.run(command, shell=True, cwd=folder, capture_output=True, text=True, errors="replace",  # noqa: S602 - the user wrote this command
                               timeout=CHECK_TIMEOUT_S, stdin=subprocess.DEVNULL, check=False, env=shell_env())

@@ -552,7 +552,7 @@ def test_chat_shows_only_numbers_that_the_engine_reported() -> None:
 @needs_node
 def test_chat_failure_text_names_the_command() -> None:
     down = run_js("failureText(503, {error: {type: 'apex_backend_unreachable', message: 'No inference backend reachable'}})")
-    assert down["command"] == "apex serve --mode fast --run" and "No engine runs" in down["text"]
+    assert down["command"] == "apex start" and "No engine runs" in down["text"]
     loading = run_js("failureText(503, {error: {type: 'unavailable_error', message: 'Loading model'}})")
     assert loading["command"] is None and "loads the model" in loading["text"]
     signed_out = run_js("failureText(401, {error: {type: 'authentication_error', message: 'Missing or wrong key.'}})")

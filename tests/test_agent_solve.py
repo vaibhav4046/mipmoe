@@ -105,3 +105,49 @@ def test_the_last_complete_block_is_the_file():
     assert file_in("```\na\n```\nand\n```py\nb\n```") == "b\n"
     assert file_in("```py\na\n") is None and file_in("```py\n\n```") is None and file_in("a ```b``` c") is None
     assert file_in("```py\ns = '''\n  ```\n'''\n```") == "s = '''\n  ```\n'''\n"      # an indented fence is content
+
+
+def test_a_swarm_of_drafts_keeps_the_first_that_passes(check, folder):
+    model = Model(block(BAD), block(GOOD), block(WORSE))
+    out = go(model, check, folder, candidates=3)
+    assert out.passed and out.requests == 3 and out.attempts == 1 and (folder / "a.py").read_text("utf-8") == GOOD
+    assert len({p["seed"] for p in model.asked}) == 3 and all(len(p["messages"]) == 1 for p in model.asked)
+
+
+def test_a_swarm_without_a_winner_repairs_from_one_draft(check, folder):
+    model = Model(block(BAD), block(WORSE), block(GOOD))
+    out = go(model, check, folder, candidates=2, attempts=1, repairs=1)
+    assert out.passed and out.requests == 3 and out.checks == [False, False, True]
+    assert "got" in model.asked[2]["messages"][-1]["content"]
+
+
+HALF = "x = int(input())\nprint(x * 2 if x < 5 else 0)\n"          # right for the example only
+DOUBLE = "x = int(input())\nprint(x * 2)\n"
+SLOW = "x = int(input())\nprint(sum(2 for _ in range(x)))\n"
+COMPARE = ("import subprocess, sys\nrun = lambda f, x: subprocess.run([sys.executable, f], input=str(x), capture_output=True, text=True).stdout\n"
+           "for x in (1, 7):\n    a, b = run('a.py', x), run('slow_a.py', x)\n    if a != b:\n        print('input', x, 'solution', a, 'slow', b)\n        sys.exit(1)\n")
+
+
+@pytest.fixture
+def example(tmp_path) -> str:
+    script = tmp_path / "example.py"
+    script.write_text("import subprocess, sys\nout = subprocess.run([sys.executable, 'a.py'], input='3', capture_output=True, text=True).stdout.strip()\nprint(out)\nsys.exit(out != '6')\n", "utf-8")
+    return f'"{sys.executable}" "{script}"'
+
+
+def test_random_inputs_find_a_fault_that_the_example_misses(example, folder):
+    model = Model(block(HALF), block(SLOW), block(COMPARE), block(DOUBLE))
+    out = go(model, example, folder, stress=True)
+    assert out.passed and out.stress == "agrees" and out.requests == 4 and (folder / "a.py").read_text("utf-8") == DOUBLE
+    assert "input 7" in model.asked[3]["messages"][-1]["content"] and sorted(p.name for p in folder.iterdir()) == ["a.py"]
+
+
+def test_a_draft_that_passed_the_check_is_kept_when_no_repair_agrees(example, folder):
+    out = go(Model(block(HALF), block(SLOW), block(COMPARE), block(BAD)), example, folder, stress=True, attempts=1, repairs=1)
+    assert out.passed and out.stress == "disagrees" and (folder / "a.py").read_text("utf-8") == HALF
+
+
+@pytest.mark.parametrize("replies", [[BAD, WORSE], [SLOW, "import sys\nsys.exit(1)\n"] * 2])
+def test_an_untrusted_comparison_is_not_used(example, folder, replies):
+    out = go(Model(block(DOUBLE), *map(block, replies)), example, folder, stress=True)
+    assert out.passed and out.stress == "none" and (folder / "a.py").read_text("utf-8") == DOUBLE

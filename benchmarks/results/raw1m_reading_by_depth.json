@@ -1,0 +1,131 @@
+{
+ "at": "2026-12-23T20:54",
+ "model": "Qwen4-35B-A3B-UD-IQ2_XXS",
+ "mode": "raw-1m",
+ "ctx": 1048576,
+ "cpu_expert_layers": 30,
+ "kv_tier_mib": 64,
+ "note": "run stopped on purpose: reading slows as the window fills, one run",
+ "steps": [
+  {
+   "tokens_read": 2061,
+   "interval_tok_s": 141.8
+  },
+  {
+   "tokens_read": 3085,
+   "interval_tok_s": 136.0
+  },
+  {
+   "tokens_read": 4109,
+   "interval_tok_s": 147.6
+  },
+  {
+   "tokens_read": 5133,
+   "interval_tok_s": 127.7
+  },
+  {
+   "tokens_read": 6157,
+   "interval_tok_s": 95.8
+  },
+  {
+   "tokens_read": 7181,
+   "interval_tok_s": 66.7
+  },
+  {
+   "tokens_read": 8205,
+   "interval_tok_s": 65.1
+  },
+  {
+   "tokens_read": 9229,
+   "interval_tok_s": 66.8
+  },
+  {
+   "tokens_read": 10253,
+   "interval_tok_s": 76.4
+  },
+  {
+   "tokens_read": 11277,
+   "interval_tok_s": 64.4
+  },
+  {
+   "tokens_read": 12301,
+   "interval_tok_s": 63.6
+  },
+  {
+   "tokens_read": 13325,
+   "interval_tok_s": 73.1
+  },
+  {
+   "tokens_read": 14349,
+   "interval_tok_s": 55.6
+  },
+  {
+   "tokens_read": 15373,
+   "interval_tok_s": 59.8
+  },
+  {
+   "tokens_read": 16397,
+   "interval_tok_s": 56.6
+  },
+  {
+   "tokens_read": 17421,
+   "interval_tok_s": 53.7
+  },
+  {
+   "tokens_read": 18445,
+   "interval_tok_s": 48.4
+  },
+  {
+   "tokens_read": 19469,
+   "interval_tok_s": 56.9
+  },
+  {
+   "tokens_read": 20493,
+   "interval_tok_s": 42.8
+  },
+  {
+   "tokens_read": 21517,
+   "interval_tok_s": 41.3
+  },
+  {
+   "tokens_read": 22541,
+   "interval_tok_s": 42.9
+  },
+  {
+   "tokens_read": 23565,
+   "interval_tok_s": 38.1
+  },
+  {
+   "tokens_read": 24589,
+   "interval_tok_s": 36.9
+  },
+  {
+   "tokens_read": 25613,
+   "interval_tok_s": 38.9
+  },
+  {
+   "tokens_read": 26637,
+   "interval_tok_s": 40.7
+  },
+  {
+   "tokens_read": 27661,
+   "interval_tok_s": 39.1
+  },
+  {
+   "tokens_read": 28685,
+   "interval_tok_s": 34.9
+  },
+  {
+   "tokens_read": 29709,
+   "interval_tok_s": 35.7
+  },
+  {
+   "tokens_read": 30733,
+   "interval_tok_s": 31.7
+  },
+  {
+   "tokens_read": 31757,
+   "interval_tok_s": 33.1
+  }
+ ]
+}

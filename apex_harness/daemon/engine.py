@@ -75,3 +75,17 @@ class EngineSwitch:
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
+
+
+class RunningEngine(EngineSwitch):
+    """The engine that the chat uses already. A team shares it: the card has room for one. It never starts or stops it."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__()
+        self.url = url.rstrip("/")
+
+    def use(self, mode: str) -> None:
+        self.mode = mode
+
+    def stop(self) -> None:
+        self.mode = None

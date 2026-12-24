@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import queue
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -26,11 +27,13 @@ from apex_harness import router
 from apex_harness.workflows.checkpoint import Checkpointer, LoopState
 from apex_harness.workflows.shield import shield_message, stabilize_request
 
+from .jobs import Jobs
 from .check import run_check, without_times
-from .client import ChatClient, ChatError, extract_json, reply_message
+from .client import ChatClient, ChatError, extract_json, repeats_itself, reply_message
 from .commands import CommandRegistry
 from .compaction import compact_with_model, drop_old_outputs
 from .hooks import HookRegistry
+from .longmemory import SAFE_TOOLS, USER, MemoryStore, folder_scope, memory_tool, recall_block
 from .memory import Instructions, load_instructions
 from .permissions import READ, Approver, PermissionEngine, Risk, ToolRefused
 from .skills import SkillStore, extra_skill_dirs_from_env
@@ -49,6 +52,16 @@ MAX_RESTARTS = 2        # fresh attempts after the model got stuck, only when th
 MAX_REPEATS = 3         # the same calls with the same results, this many times after the first
 REPEAT_NOTE = ("\n\n[You already made exactly this call and got exactly this result. Repeating it changes nothing. "
                "Use what you know to take a different step: edit a file, run another check, or give your answer.]")
+SEEN_NOTE = ("\n\n[You have all of these lines of this file already, from earlier reads. Reading them again adds nothing. "
+             "Use another file or another search, or give your answer now.]")
+LAST_ANSWER = ("[No more tool calls: the run {why}. Give your final reply now, from what you found above. Say what is not "
+               "certain. Follow the reply format that the request asks for.]")
+FORMAT_NOTE = ("Your reply does not follow the format that the request asks for: \"{sentence}\" "
+               "Send your whole final reply again in that format.")
+# "End your reply with one line: `TOTAL:`": the only kind of format that a program can check without a guess
+_FORMAT = re.compile(
+    r"(?:\b(?:end|finish|start|begin)\s+(?:your|the|each|every)\s+(?:final\s+)?(?:reply|answer|response|report|message)\s+with\b"
+    r"|\b(?:end|finish|reply|respond|answer)\s+with\s+(?:a|one|the)\s+line\b)[^`\n]{0,40}`([^`\n]{1,40})`", re.I)
 MIN_THINK_TOKENS = 1024     # what a reply may still use when the reasoning of this attempt is spent
 # `cat > file << 'EOF'`: how models trained on shell work write a file. Without quotes the shell would change $ and `.
 _HEREDOC = re.compile(r"\s*cat\s*>\s*([^\s<>|;&'\"]+)\s*<<\s*(['\"]?)(\w+)\2[ \t]*\n(.*?\n)\3[ \t]*(?:\n(.*))?", re.S)
@@ -67,6 +80,41 @@ class AgentConfig:
     act_params: dict = field(default_factory=dict)      # added to a request after a repeated call: act on the reasoning that is there
     think: int | None = None                            # reasoning tokens for one attempt, not for one reply
     check: str = ""                                     # a command that must pass before "done" counts
+
+
+def missed_format(request: str, reply: str) -> str | None:
+    """The sentence of the request that names a marker for the reply, when the reply lacks that marker.
+
+    ponytail: only a marker in backticks; "answer as JSON" or "in a table" is not checked.
+    """
+    for found in _FORMAT.finditer(request):
+        marker = found[1].split("<")[0].strip()      # `TOTAL: <number>` asks for "TOTAL:"
+        if marker and marker.lower() not in reply.lower():
+            return found[0].strip()
+    return None
+
+
+def _read_path(call: dict) -> str | None:
+    try:
+        return str(json.loads(call["function"]["arguments"])["path"]) if call["function"]["name"] == "read_file" else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _seen(messages: list[dict], call: dict, output: str) -> bool:
+    """A read that shows no line which an earlier read of the same file does not still show in the context."""
+    path = _read_path(call)
+    if path is None:
+        return False
+    earlier = {c["id"] for m in messages for c in m.get("tool_calls") or [] if c is not call and _read_path(c) == path}
+    shown = {line for m in messages if m.get("role") == "tool" and m.get("tool_call_id") in earlier for line in m["content"].split("\n")}
+    return set(output.split("\n")) <= shown
+
+
+def _tried(messages: list[dict]) -> str:
+    """The last different calls, so that "another way" has a meaning."""
+    calls = dict.fromkeys(f"{c['function']['name']} {c['function']['arguments'][:100]}" for m in messages for c in m.get("tool_calls") or [])
+    return "\n".join(list(calls)[-8:])
 
 
 def _call(name: str, args: Any, call_id: str) -> dict:
@@ -98,6 +146,7 @@ class Agent:
         system: str = BASE_SYSTEM,
         depth: int = 0,
         threaded_tools: bool = False,
+        memory: MemoryStore | None = None,
     ) -> None:
         self.client, self.workspace = client, Path(workspace).resolve()
         self.config, self.depth, self.system = config or AgentConfig(), depth, system
@@ -112,10 +161,49 @@ class Agent:
         self.commands = CommandRegistry(self.workspace, self.skills)
         self.events: list[dict] = []
         self._emit_to = emit
+        self.inbox: queue.Queue[str] = queue.Queue()    # messages from the user and from background commands
+        self.jobs = Jobs(self.tell)
+        self.registry.background = lambda command, seconds: self.jobs.start(command, self.workspace, seconds)
         self.session_id = session_id
         self.checkpointer = Checkpointer(session_dir, session_id) if session_dir else None
         if self.subagents and depth < self.config.max_subagent_depth and "task" not in self.registry.tools:
             self.registry.register(self._task_tool())
+        # Long-term memory. ``said`` and ``outside`` are what learning needs at the end of the chat.
+        self.memory, self.scope = memory, folder_scope(self.workspace)
+        self.said: list[tuple[str, str]] = []
+        self.outside = False                        # the model saw text that is neither the person's nor its own
+        self._recalled: list[str] | None = None     # ids of the notes for this chat
+        if memory and memory.on() and memory.visible(self.scope):    # an empty memory costs no tokens
+            self.registry.register(memory_tool(memory, self.scope, self._saw))
+
+    # -- long-term memory ---------------------------------------------------
+    def _saw(self, entries: list[dict]) -> None:
+        self.outside = self.outside or any(e["source"] != USER for e in entries)
+
+    def _with_memory(self, messages: list[dict]) -> list[dict]:
+        """The notes go into the request, not into the transcript, so that a deleted note is gone."""
+        if not self._recalled or not self.memory.on():
+            return messages
+        current = {e["id"]: e for e in self.memory.visible(self.scope) if not e["replaced_at"]}
+        entries = [current[i] for i in self._recalled if i in current]
+        block = recall_block(entries)
+        first = next((n for n, m in enumerate(messages) if m["role"] == "user"), None)
+        if not block or first is None:
+            return messages
+        self._saw(entries)
+        return [*messages[:first], {**messages[first], "content": f"{block}\n\n{messages[first]['content']}"}, *messages[first + 1:]]
+
+    def tell(self, text: str) -> None:
+        """Give the agent a message while it works. It reads it before its next request. Safe from any thread."""
+        self.inbox.put(text)
+
+    def _read_inbox(self, state: LoopState) -> None:
+        while not self.inbox.empty():
+            text = self.inbox.get()
+            state.messages.append({"role": "user", "content": text})
+            if not text.startswith("[background "):
+                self.said.append(("user", text))
+            self.emit({"type": "user_message", "text": text})
 
     # -- events -------------------------------------------------------------
     def emit(self, event: dict) -> None:
@@ -177,7 +265,8 @@ class Agent:
             subagents=self.subagents, depth=self.depth + 1)
         result = await child.run(prompt)
         if result["is_error"]:
-            raise ToolError(f"subagent {spec.name} failed: {result['subtype']}")
+            found = f". {SUBAGENT_LABEL}{result['answer']}" if result.get("answer") else ""
+            raise ToolError(f"subagent {spec.name} failed: {result['subtype']}{found}")
         return SUBAGENT_LABEL + result["result"]
 
     # -- model I/O ----------------------------------------------------------
@@ -199,7 +288,7 @@ class Agent:
                 return await asyncio.to_thread(self.registry.call, name, args), False
             return self.registry.call(name, args), False
         except ToolRefused as exc:
-            if name == "bash" and (written := self._file_from_shell(args)):
+            if name == "bash" and not str(exc).endswith("approval refused") and (written := self._file_from_shell(args)):     # a person's no is final
                 return written
             self.emit({"type": "permission_denied", "tool": name, "reason": str(exc)})
             return f"REFUSED: {exc}", True
@@ -228,8 +317,10 @@ class Agent:
         if self.checkpointer:
             self.checkpointer.save(state)
 
-    def _result(self, subtype: str, text: str, turns: int) -> dict:
-        result = {
+    def _result(self, subtype: str, text: str, turns: int, answer: str = "") -> dict:
+        if answer:
+            text = f"{text}\n\nBest answer from what was found:\n{answer}"
+        result = {**({"answer": answer} if answer else {}),
             "type": "result", "subtype": subtype, "is_error": subtype != "success", "result": text,
             "num_turns": turns, "session_id": self.session_id, "mode": self.engine.mode,
             "permission_denials": list(self.engine.denials), "hook_errors": list(self.hooks.errors),
@@ -282,22 +373,49 @@ class Agent:
         # reasoning belongs to the tool loop it was written in; the finished ones only fill the window
         state.messages = [{k: v for k, v in m.items() if k != "reasoning_content"} for m in state.messages]
         state.messages.append(user)
+        self.said.append(("user", prompt))
+        if self.memory and self.depth == 0 and self._recalled is None and self.memory.on():
+            first = next(m["content"] for m in state.messages if m["role"] == "user")
+            self._recalled = [e["id"] for e in self.memory.recall(first, self.scope)]
         self.emit({"type": "system", "subtype": "init", "session_id": self.session_id, "mode": self.engine.mode,
                    "tools": self.registry.names(), "memory_files": list(self.instructions.files),
                    "resumed": saved is not None})
-        outcome = await self._loop(state)
+        try:
+            outcome = await self._loop(state, text)
+        finally:
+            self.jobs.close()
         self.hooks.run("Stop", {"result": outcome["result"]})
         return outcome
 
-    async def _loop(self, state: LoopState) -> dict:
+    async def _last_answer(self, state: LoopState, why: str) -> str:
+        """One more request when the run has to stop, so that what was found is not lost. No tool is run."""
+        await self.compact_now(state)
+        state.messages.append({"role": "user", "content": LAST_ANSWER.format(why=why)})
+        specs = self.registry.specs()       # they stay in the request: without them the engine reads the whole prompt again
+        body = {"messages": state.messages, **self.config.params, **self.config.act_params, **({"tools": specs, "tool_choice": "none"} if specs else {})}
+        try:
+            message = reply_message(await self.client(stabilize_request(body)))
+        except ChatError:
+            message = {}
+        content = message.get("content")
+        answer = content.strip() if isinstance(content, str) and not repeats_itself(content) else ""
+        state.messages.append({"role": "assistant", "content": answer or "(no answer)"})
+        self._save(state)
+        return answer
+
+    async def _loop(self, state: LoopState, request: str) -> dict:
         bad_streak, turns, repeats, last_step = 0, 0, 0, []
+        format_asked, looped = False, False
         start, restarts, last_failure, thought = list(state.messages), 0, None, 0
         while turns < self.config.max_turns:
             turns += 1
+            self._read_inbox(state)
             await self.compact_now(state)
             specs = self.registry.specs()
             budget = {"thinking_budget_tokens": max(MIN_THINK_TOKENS, self.config.think - thought)} if self.config.think else {}
-            body = {"messages": state.messages, **self.config.params, **budget, **(self.config.act_params if repeats else {}), **({"tools": specs} if specs else {})}
+            if looped:      # a long thought is where a reply starts to go in circles
+                budget, looped = {"thinking_budget_tokens": MIN_THINK_TOKENS}, False
+            body = {"messages": self._with_memory(state.messages), **self.config.params, **budget, **(self.config.act_params if repeats else {}), **({"tools": specs} if specs else {})}
             try:
                 message = reply_message(await self.client(stabilize_request(body)))
             except ChatError as exc:
@@ -310,7 +428,11 @@ class Agent:
             message = shield_message(message, specs, False, notes)
             calls = [dict(c, id=c.get("id") or f"call_{turns}_{i}") for i, c in enumerate(message.get("tool_calls") or [])]
             calls = calls or self._text_call(message)
-            reply = {"role": "assistant", "content": message.get("content") or "", **({"tool_calls": calls} if calls else {})}
+            content = message.get("content") or ""
+            if not calls and (message.get("repeating") or repeats_itself(content)):
+                looped, content = True, content[:600] + "\n[stopped: the reply repeated itself]"
+                notes.append("the reply repeated the same lines again and again; think briefly and say it once")
+            reply = {"role": "assistant", "content": content, **({"tool_calls": calls} if calls else {})}
             if calls and message.get("reasoning_content"):      # without it the model forgets why it made the call, and repeats it
                 reply["reasoning_content"] = message["reasoning_content"]
             state.messages.append(reply)
@@ -320,10 +442,13 @@ class Agent:
                 bad_streak = 0
                 step = []
                 for call in calls:
+                    self.outside = self.outside or call["function"]["name"] not in SAFE_TOOLS
                     output, failed = await self._execute(call)
                     step.append((call["function"]["name"], call["function"]["arguments"], without_times(output)))
                     if step[-1] in last_step:
-                        output += REPEAT_NOTE
+                        output += f"{REPEAT_NOTE}\n[Calls made so far, do not send one of them again:\n{_tried(state.messages)}]"
+                    elif not failed and _seen(state.messages, call, output):
+                        output += SEEN_NOTE
                     try:
                         shown = json.loads(call["function"]["arguments"] or "{}")
                     except ValueError:
@@ -342,7 +467,19 @@ class Agent:
             else:
                 failure = await self._check_failure()
                 if failure is None:
+                    if not format_asked and turns < self.config.max_turns and (sentence := missed_format(request, content)):
+                        format_asked = True
+                        state.messages.append({"role": "user", "content": FORMAT_NOTE.format(sentence=sentence)})
+                        self._save(state)
+                        continue
+                    # wait for a command to end, or for the user. No thread blocks on the inbox, so that a run can be cancelled
+                    while self.jobs.running and self.inbox.empty():
+                        await asyncio.sleep(0.1)
+                    if not self.inbox.empty():
+                        self._save(state)
+                        continue
                     state.done = True
+                    self.said.append(("assistant", reply["content"]))
                     self._save(state)
                     return self._result("success", reply["content"], turns)
                 stuck, last_failure = without_times(failure) == last_failure, without_times(failure)      # "done" again, and nothing got better
@@ -352,11 +489,13 @@ class Agent:
                 continue
             why = (f"{calls[0]['function']['name']} was called {repeats + 1} times with the same result" if calls else "the check still fails in the same way")
             if not self.config.check or restarts >= MAX_RESTARTS:
-                return await self._stopped("repeated_call" if calls else "check_failed", f"stopped: {why}", turns)
+                answer = await self._last_answer(state, f"is stopped, because {why}") if calls else ""
+                return await self._stopped("repeated_call" if calls else "check_failed", f"stopped: {why}", turns, answer)
             restarts, repeats, bad_streak, last_step, last_failure, thought = restarts + 1, 0, 0, [], None, 0
             state.messages = self._fresh_start(start, await self._check_failure())
             self.emit({"type": "system", "subtype": "restart", "reason": why})
-        return await self._stopped("max_turns", f"stopped after {self.config.max_turns} turns", turns)
+        answer = await self._last_answer(state, f"used all of its {self.config.max_turns} turns")
+        return await self._stopped("max_turns", f"stopped after {self.config.max_turns} turns", turns, answer)
 
     async def _check_failure(self) -> str | None:
         """The end of the check's output when it fails; None when it passes or when there is no check."""
@@ -366,11 +505,11 @@ class Agent:
         self.emit({"type": "check", "passed": passed, "output": output[-2000:]})
         return None if passed else output
 
-    async def _stopped(self, subtype: str, text: str, turns: int) -> dict:
+    async def _stopped(self, subtype: str, text: str, turns: int, answer: str = "") -> dict:
         """The model did not finish by itself, but the check decides whether the work is good."""
         if self.config.check and await self._check_failure() is None:
-            return self._result("success", f"the check passes ({text})", turns)
-        return self._result(subtype, text, turns)
+            return self._result("success", f"the check passes ({text})", turns, answer)
+        return self._result(subtype, text, turns, answer)
 
     def _fresh_start(self, start: list[dict], failure: str | None) -> list[dict]:
         """The first request again, without the history in which the model went in circles."""

@@ -11,11 +11,12 @@ import pytest
 
 from apex_harness.agent import McpStdioClient, PermissionEngine, ToolError, ToolRegistry, attach_mcp_tools
 from apex_harness.agent.entry import human_approval
-from apex_harness.browser import BrowserTool, Element, FakeDriver, FakePage, playwright_available, safety
+from apex_harness.browser import BrowserTool, Element, FakeDriver, FakePage, safety
 from apex_harness.browser import mcp as browser_mcp
 from apex_harness.browser.safety import SafetyRefusal, check_url, normalise_allowed
 from apex_harness.browser.tool import serves_apex
 from apex_harness.governance import PolicyStore, ProvenanceLog
+from tests.conftest import real_browser
 
 SITE = "http://localhost:3000/"
 CENTER = "http://127.0.0.1:9999/ui/"
@@ -277,7 +278,7 @@ def two_servers():
         httpd.shutdown()
 
 
-@pytest.mark.skipif(not playwright_available(), reason="playwright not importable")
+@pytest.mark.skipif(not real_browser(), reason="set APEX_TEST_BROWSER=1 to start a real browser")
 def test_real_browser_never_requests_the_control_center(two_servers, tmp_path):
     site, center, hits = two_servers
     tool = BrowserTool(store=PolicyStore(tmp_path / "g"), log=ProvenanceLog(tmp_path / "g" / "p.jsonl"), work_dir=tmp_path / "b", approver=lambda *a: True)
@@ -362,7 +363,7 @@ def web(tmp_path):
             httpd.shutdown()
 
 
-needs_playwright = pytest.mark.skipif(not playwright_available(), reason="playwright not importable")
+needs_playwright = pytest.mark.skipif(not real_browser(), reason="set APEX_TEST_BROWSER=1 to start a real browser")
 READ = "([url, init]) => fetch(url, init).then(r => r.text(), () => 'failed')"
 
 

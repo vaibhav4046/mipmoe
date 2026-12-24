@@ -59,7 +59,7 @@ def test_streamed_pieces_become_one_message(server):
     assert message["reasoning_content"] == "I must read x"
     assert message["content"] == "Looking \u2192" and bodies[0]["stream"] is True
     assert [(c["id"], c["function"]["arguments"]) for c in message["tool_calls"]] == [("a", '{"path": "x"}'), ("b", "{}")]
-    assert seen == [("text", "Look"), ("text", "ing \u2192"), ("tool", "read_file"), ("tool", "read_file")]
+    assert seen == [("think", "I must "), ("think", "read x"), ("text", "Look"), ("text", "ing \u2192"), ("tool", "read_file"), ("tool", "read_file")]
 
 
 @pytest.mark.parametrize("reply, match", [

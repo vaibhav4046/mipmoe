@@ -612,6 +612,39 @@
    "finish_reason": "stop",
    "reasoning_chars": 0,
    "answer": "harbour: The storage code of the harbour is 7319 weeks.\n\norchard: The storage code of the orchard is 2864.\n\nlighthouse: The storage code of the lighthouse is 5507.\n\nThe text describes memory bandwidth measurements on a specific hardware setup. It reports achieved GB/s rates for various kernels and configurations, such as scalar implementations versus optimized AVX2 and CUDA versions. The measurements show that optimized kernels can significantly increase throughput compared to baseline implementations, with some reaching 20-27 times the speed of scalar versions. The system tracks different memory access patterns including L3-warm and RAM-cold scenarios, with bandwidth varying based on working set size and access patterns. These measurements are used to evaluate physical decode ceilings and compare against theoretical limits based on bytes read per token and available bandwidth."
+  },
+  {
+   "at": "2026-12-24T01:31:13",
+   "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+   "mode": "fast",
+   "flags": [
+    "--cache-type-k",
+    "q8_0",
+    "--cache-type-v",
+    "q8_0"
+   ],
+   "thinking": false,
+   "marked": true,
+   "metric": "single_stream",
+   "ctx": 1048576,
+   "cpu_expert_layers": 52,
+   "kv_tier_mib": 0,
+   "prompt_tokens": 1040122,
+   "found": 3,
+   "of": 3,
+   "prompt_tok_s": 64.9,
+   "decode_tok_s": 3.2,
+   "decode_tokens": 137,
+   "drafted_tokens": 0,
+   "wall_s": 16078.0,
+   "vram_mib": 5935,
+   "shared_gpu_mib": 2678.7,
+   "free_ram_gib": 0.49,
+   "pagefile_delta_mib": 5164,
+   "finish_reason": "stop",
+   "reasoning_chars": 0,
+   "answer": "The three storage codes are:\n\n- **Harbour:** `7319`\n- **Orchard:** `2864`\n- **Lighthouse:** `5507`\n\nIn about 120 words, the text describes memory bandwidth limits on this laptop: dedicated VRAM is capped at 6 GiB, host RAM provides about 15.7 GiB, PCIe offers 12.9 GB/s, and NVMe delivers roughly 1.65\u20131.88 GB/s. The bandwidth-bound decode ceiling keeps single-stream throughput well below 100 tok/s, so the open goal remains out of reach.",
+   "note": "one run; the engine was frozen for about 29 minutes during this run for the owner, so wall_s and prompt_tok_s include that pause"
   }
  ]
 }

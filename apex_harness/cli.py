@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -13,7 +14,7 @@ import time
 import webbrowser
 from pathlib import Path
 
-from apex_harness import auth, connectors, engine_release, registry
+from apex_harness import auth, connectors, engine_release, offline, registry
 from apex_harness.daemon import profiles as serve_profiles
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,8 +162,17 @@ def list_runtime_artifacts() -> None:
     print(f"INFO artifacts: {found}/{len(RUNTIME_ARTIFACTS)} runtime artifacts found")
 
 
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as data:
+        while block := data.read(2**22):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def cmd_pull(args: argparse.Namespace) -> int:
-    entries = {e["id"]: e for e in load_registry()}
+    data = registry.load(REGISTRY)
+    entries = {e["id"]: e for e in [*data["models"], *registry.library(data)]}
     entry = entries.get(args.model_id)
     if entry is None:
         print(f"error: unknown model id: {args.model_id}", file=sys.stderr)
@@ -177,7 +187,7 @@ def cmd_pull(args: argparse.Namespace) -> int:
         print(f"error: {args.model_id} has no downloadable variant", file=sys.stderr)
         return 1
     variant = variants[0]  # without --variant: the first one listed is the one the presets use
-    out_dir = resolve_path(args.dir)
+    out_dir = registry.entry_dir(entry, data["models"], resolve_path(args.dir))
     if registry.is_local(variant, out_dir):
         print(f"already local: {variant['name']}")
         return 0
@@ -188,13 +198,21 @@ def cmd_pull(args: argparse.Namespace) -> int:
         print(f"error: {variant['name']} is {total_gib:.1f} GiB in {len(pending)} files; "
               f"a download over {PULL_CONFIRM_GIB:.0f} GiB needs --allow-large", file=sys.stderr)
         return 1
+    if offline.on():
+        print(f"error: {offline.REFUSED.format('huggingface.co')} No model was downloaded.", file=sys.stderr)
+        return 1
     from huggingface_hub import hf_hub_download
 
     for file in pending:
-        got = Path(hf_hub_download(repo_id=entry["repo"], filename=file["path"], local_dir=str(out_dir)))
+        pinned = {"revision": entry["revision"]} if entry.get("revision") else {}
+        got = Path(hf_hub_download(repo_id=entry["repo"], filename=file["path"], local_dir=str(out_dir), **pinned))
         target = registry.local_path(file, out_dir)
         if got != target:
             got.replace(target)  # the repository keeps shards in a subfolder; serve looks in the models folder
+        if file.get("sha256") and _sha256(target) != file["sha256"]:
+            target.replace(target.with_name(target.name + ".bad"))    # kept for a look, never used
+            print(f"error: {target.name} does not match its SHA-256; it is now {target.name}.bad", file=sys.stderr)
+            return 1
         print(f"pulled {variant['name']}: {target}")
     return 0
 
@@ -485,6 +503,8 @@ def run_servers(host: str, ports: list[int], open_port: int | None = None) -> in
 
     import uvicorn
 
+    from apex_harness import library_scout
+    from apex_harness.server import remote_api, schedule_api
     from apex_harness.server.app import app
 
     if auth.enabled():
@@ -493,6 +513,10 @@ def run_servers(host: str, ports: list[int], open_port: int | None = None) -> in
     if open_port:
         threading.Thread(target=_open_page, args=(open_port, servers[open_port]), daemon=True).start()
 
+    schedule_api.start(open_port or ports[0])      # scheduled tasks run only while a server runs
+    remote_api.start(open_port or ports[0])
+    library_scout.start()      # the weekly library search, only if the person turned it on
+
     async def serve_all() -> None:
         await asyncio.gather(*(server.serve() for server in servers.values()))
 
@@ -500,6 +524,8 @@ def run_servers(host: str, ports: list[int], open_port: int | None = None) -> in
         asyncio.run(serve_all())
     except KeyboardInterrupt:
         pass
+    finally:
+        remote_api.phones.close()
     return 0
 
 
@@ -527,6 +553,12 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 
 def cmd_ui(args: argparse.Namespace) -> int:
+    if args.workspace:
+        folder = Path(args.workspace).expanduser().resolve()
+        if not folder.is_dir():
+            print(f"error: not a folder: {folder}", file=sys.stderr)
+            return 2
+        os.environ["APEX_WORKSPACE"] = str(folder)
     print(f"apex UI on http://{args.host}:{args.port}/ui/")
     if auth.enabled():
         print(f"To sign in from another browser, run: {auth.LINK_COMMAND} --port {args.port}")
@@ -734,6 +766,7 @@ def build_parser() -> argparse.ArgumentParser:
     from apex_harness.governance.cli import register as register_governance
     from apex_harness.setup_wizard import register as register_setup
     from apex_harness.agent.entry import register as register_agent
+    from apex_harness.agent.openbook import register as register_openbook
     from apex_harness.agent.solve import register as register_solve
     from apex_harness.model3d import register as register_model3d
     from apex_harness.mcp_tools.jobs.cli import register as register_jobs
@@ -745,7 +778,7 @@ def build_parser() -> argparse.ArgumentParser:
     from apex_harness.workflows.cli import register as register_workflow
 
     for register in (
-        register_governance, register_vault, register_jobs, register_workflow, register_pool, register_agent, register_solve, register_model3d,
+        register_governance, register_vault, register_jobs, register_workflow, register_pool, register_agent, register_solve, register_openbook, register_model3d,
         register_research, register_swarm, register_team, auth.register, register_setup,
     ):
         register(sub)
@@ -873,6 +906,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_ui.add_argument("--host", default="127.0.0.1", help="bind host")
     p_ui.add_argument("--port", type=int, default=8088, help="bind port")
     p_ui.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    p_ui.add_argument("--workspace", help="folder that the agent on the Chat page works in (default: APEX_WORKSPACE; "
+                      "without a folder the page is a plain chat)")
     p_ui.set_defaults(func=cmd_ui)
 
     p_mcp = sub.add_parser(

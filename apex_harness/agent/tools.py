@@ -17,13 +17,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .. import offline
+from ..vault.text import DOCUMENT_SUFFIXES, MARKS, NO_PAGE_TEXT, UNREADABLE, DocumentError, document_text
 from .hooks import HookRegistry
 from .paths import PathEscape, resolve_inside
 from .permissions import (
     DESTRUCTIVE, EXEC, MCP_ACTION, READ, WRITE, PermissionEngine, Risk, ToolRefused,
 )
-from .skills import SkillError, SkillStore
 from .shellenv import git_runs_programs, shell_env
+from .skills import SkillError, SkillStore
 
 OUTPUT_CHARS = 20_000
 BASH_TIMEOUT_S = 120.0
@@ -35,7 +37,12 @@ _GIT_FLAGS = frozenset({  # git accepts any unique prefix of an option (--out wr
     "--staged", "--graph", "--all", "--no-color", "--abbrev-ref", "--show-toplevel", "--branch"})
 _SHORT_FLAG = re.compile(r"-[A-Za-z0-9]+", re.ASCII)
 _PLAIN_PATH = re.compile(r"[\w@][\w./@~+-]*|\.[\w/][\w./@~+-]*|\.", re.ASCII)
-_PUSH = re.compile(r"\bgit\s+push\b|\bgh\s+(pr|release|repo)\b|\bdocker\s+push\b|\bnpm\s+publish\b", re.I)
+_EXE = r"(?:\.(?:exe|cmd|bat|ps1))?"
+_GIT = rf"\bgit{_EXE}[\"']?(?:\s+-[^\s;&|]+(?:\s+[^\s;&|-][^\s;&|]*)??)*\s+"      # git -C folder push, git.exe push
+_PUSH = re.compile(
+    rf"{_GIT}(?:push|send-email|send-pack)\b|\bgh{_EXE}\s+(?!(?:auth\s+status|--version|help)\b)\w+|\b(?:docker|podman){_EXE}\s+(?:push|login)\b"
+    rf"|\b(?:npm|pnpm|yarn|bun|cargo|poetry|uv|flit|hatch|gem|dotnet|nuget){_EXE}\s+(?:nuget\s+)?(?:publish|push|upload|unpublish)\b|\btwine\b"
+    rf"|\b(?:vercel|netlify|wrangler|firebase|flyctl|fly|heroku|surge|convex){_EXE}\b", re.I)
 _DELETE = re.compile(
     r"\b(rm|rmdir|del|erase|rd|remove-item|shred|mkfs|format-volume|dd|truncate)\b"
     # the disk command: `format` where a command starts, or before a drive letter; not `ruff format` or `--format=`
@@ -43,8 +50,10 @@ _DELETE = re.compile(
     r"|(?<![\w-])format(?:\.com|\.exe)?\s+(?:/\S+\s+)*[\"']?[a-z]:(?=$|[\s\"'&|;)]|/[a-z])"
     r"|\bgit\s+(clean|reset\s+--hard|branch\s+-D)\b|--basetemp\b", re.I)  # pytest empties its --basetemp folder
 _NETWORK = re.compile(
-    r"\b(curl|wget|invoke-webrequest|iwr|invoke-restmethod|irm|nc|ncat|ssh|scp|sftp|ftp|telnet)\b"
-    r"|\b(pip3?|npm|pnpm|yarn|cargo|go)\s+(install|i|add|get)\b|\bgit\s+(clone|fetch|pull|remote)\b", re.I)
+    r"\b(curl|wget|invoke-webrequest|iwr|invoke-restmethod|irm|nc|ncat|ssh|scp|sftp|ftp|telnet|rsync|rclone|certutil|bitsadmin|start-bitstransfer"
+    r"|mshta|winget|choco|scoop|npx|bunx|uvx|pipx|nslookup|dig|net\s+use|webclient|httpclient|tcpclient|socket|urllib|urlopen|http\.server|smtplib|requests)\b"
+    rf"|\b(?:pip3?|npm|pnpm|yarn|bun|cargo|go|uv|poetry|gem|dotnet|conda|mamba){_EXE}\s+(?:install|i|ci|add|get|update|upgrade|download|sync|restore|pip|exec|dlx)\b"
+    rf"|{_GIT}(?:clone|fetch|pull|remote|ls-remote|submodule|archive\s+--remote)\b", re.I)
 
 
 class ToolError(ValueError):
@@ -98,16 +107,38 @@ def _is_plain_argument(arg: str, name: str, is_git: bool) -> bool:
     return bool(_PLAIN_PATH.fullmatch(arg)) and not any(len(p) > 1 and not p.strip(".") for p in parts)
 
 
+MAX_COMMAND = 8191      # the limit of cmd.exe; it also bounds the time of the patterns
+
+
 def classify_bash(command: str) -> Risk:
-    if _PUSH.search(command):
+    if len(command) > MAX_COMMAND:
+        return Risk(DESTRUCTIVE, "is too long to check", "submit_external")
+    forms = (command, re.sub(r"[\^\"'`]", "", command))      # the shell removes these signs, so a word can hide behind them
+
+    def found(pattern: re.Pattern) -> bool:
+        return any(pattern.search(form) for form in forms)
+
+    if found(_PUSH):
         return Risk(DESTRUCTIVE, "pushes or publishes outside the machine", "submit_external")
-    if _DELETE.search(command):
+    if found(_DELETE):
         return Risk(DESTRUCTIVE, "deletes or overwrites data", "delete_weights")
-    if _NETWORK.search(command):
+    if found(_NETWORK):
         return Risk(DESTRUCTIVE, "uses the network", "submit_external")
     if _is_plain_read(command):
         return Risk(READ, "read-only command", "read")
     return Risk(EXEC, "runs a shell command", "bench")
+
+
+def offline_refusal(command: str) -> str:
+    """Why private mode does not run this command, or "". It knows the usual network programs, not every program."""
+    if offline.on() and (_NETWORK.search(command) or _PUSH.search(command)):
+        return "private mode is on (APEX_OFFLINE or setup.json): this command uses the network, so Apex does not run it."
+    return ""
+
+
+def _text_only(target: Path) -> None:
+    if target.suffix.lower() in DOCUMENT_SUFFIXES or target.suffix.lower() in UNREADABLE:
+        raise ToolError(f"Apex cannot write {target.suffix} files. Write a new .md, .txt or .csv file instead.")
 
 
 def _schema(**props: dict) -> dict:
@@ -135,6 +166,7 @@ class ToolRegistry:
         self.tools: dict[str, Tool] = {}
         self.snapshots: list[tuple[Path, str | None]] = []
         self.todos: list[dict] = []
+        self.background: Callable[[str, float], str] | None = None      # set by the agent that owns this registry
         self.output_chars = OUTPUT_CHARS
         self._register_builtins()
 
@@ -221,16 +253,33 @@ class ToolRegistry:
         target = self._inside(str(args.get("path", "")), protect=False)
         if not target.is_file():
             raise ToolError(f"not a file: {args.get('path')}")
-        lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = self._lines_of(target)
         start = max(0, int(args.get("offset") or 0))
         stop = start + int(args["limit"]) if args.get("limit") else len(lines)
-        return "\n".join(f"{i + 1}\t{line}" for i, line in enumerate(lines[start:stop], start))
+        shown = [f"{i + 1}\t{line}" for i, line in enumerate(lines[start:stop], start)]
+        mark = MARKS.get(target.suffix.lower())
+        if mark and shown and not mark.fullmatch(lines[start]):
+            if before := next((m[1] for line in reversed(lines[:start]) if (m := mark.fullmatch(line))), None):
+                shown.insert(0, f"(this part starts on {before})")
+        return "\n".join(shown)
+
+    def _lines_of(self, target: Path) -> list[str]:
+        suffix = target.suffix.lower()
+        if suffix in UNREADABLE:
+            raise ToolError(f"{target.name} cannot be read: it is {UNREADABLE[suffix]}.")
+        if suffix not in DOCUMENT_SUFFIXES:
+            return target.read_text(encoding="utf-8", errors="replace").splitlines()
+        try:
+            return document_text(target).splitlines()
+        except DocumentError as exc:
+            raise ToolError(f"{target.name} cannot be read: {exc}.") from exc
 
     def _write_file(self, args: dict) -> str:
         target, inside = self._locate(str(args.get("path", "")))
         content = args.get("content")
         if not isinstance(content, str):
             raise ToolError("write_file needs a string 'content'")
+        _text_only(target)
         self._snapshot(target)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8", newline="")
@@ -243,6 +292,7 @@ class ToolRegistry:
             raise ToolError("edit_file needs non-empty string 'old' and string 'new'")
         if not target.is_file():
             raise ToolError(f"not a file: {args.get('path')}")
+        _text_only(target)
         text = target.read_text(encoding="utf-8", errors="replace")
         count = text.count(old)
         if count == 0:
@@ -273,19 +323,32 @@ class ToolRegistry:
         root = self._inside(str(args.get("path") or "."), protect=False)
         pattern = self._relative_pattern(args.get("glob") or "**/*")
         files = [root] if root.is_file() else sorted(root.glob(pattern))
-        out = []
+        out, unread = [], []        # unread: "no matches" must not be read as "not in the documents"
         for path in files:
             if not path.is_file() or ".git" in path.relative_to(self.workspace).parts or not path.resolve().is_relative_to(self.workspace):
                 continue        # a link that leads out of the folder is not followed
+            name, suffix, page = path.relative_to(self.workspace).as_posix(), path.suffix.lower(), ""
             try:
-                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                    if rx.search(line):
-                        out.append(f"{path.relative_to(self.workspace).as_posix()}:{number}:{line[:300]}")
+                if suffix in DOCUMENT_SUFFIXES or suffix in UNREADABLE:
+                    lines = self._lines_of(path)
+                    if scanned := lines.count(NO_PAGE_TEXT):
+                        unread.append(f"{name}: {scanned} scanned or empty page(s)")
+                else:
+                    lines = path.read_text(encoding="utf-8").splitlines()
+            except ToolError as exc:
+                unread.append(str(exc))
+                continue
             except (OSError, UnicodeDecodeError):
                 continue
+            for number, line in enumerate(lines, 1):
+                if suffix in MARKS and (mark := MARKS[suffix].fullmatch(line)):
+                    page = f"[{mark[1]}] "
+                elif rx.search(line):
+                    out.append(f"{name}:{number}:{page}{line[:300]}")
             if len(out) >= MAX_MATCHES:
                 break
-        return "\n".join(out[:MAX_MATCHES]) or "no matches"
+        found = "\n".join(out[:MAX_MATCHES]) or "no matches"
+        return found + ("\n(not searched: " + "; ".join(unread[:20]) + ")" if unread else "")
 
     def _bash_risk(self, args: dict) -> Risk:
         command = str(args.get("command", ""))
@@ -298,6 +361,10 @@ class ToolRegistry:
         command = args.get("command")
         if not isinstance(command, str) or not command.strip():
             raise ToolError("bash needs a non-empty 'command'")
+        if why := offline_refusal(command):
+            raise ToolError(why)
+        if args.get("background") is True and self.background:
+            return self.background(command, float(args.get("timeout") or 3600))
         timeout = min(float(args.get("timeout") or BASH_TIMEOUT_S), BASH_TIMEOUT_S)
         try:
             done = subprocess.run(  # noqa: S602 - gated by the permission engine; see classify_bash
@@ -330,8 +397,9 @@ class ToolRegistry:
         internal = lambda _a: Risk(READ)  # noqa: E731
         path_of = lambda a: str(a.get("path", ""))  # noqa: E731
         for tool in (
-            Tool("read_file", "Read a file in the workspace with line numbers.",
-                 _schema(path=_s("relative path"), offset={"type": "integer", "optional": True},
+            Tool("read_file", "Read a file in the workspace with line numbers. PDF, Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files are read "
+                 "as text, with [page N], [sheet NAME] or [slide N] lines: cite the file and that part. Scanned pages are not read.",
+                 _schema(path=_s("relative path"), offset={"type": "integer", "optional": True, "description": "lines to skip: offset 100 starts at line 101"},
                          limit={"type": "integer", "optional": True}), self._read_file, read, path_of),
             Tool("write_file", "Create or overwrite a file with the given content.",
                  _schema(path=_s("path"), content=_s("full file content")), self._write_file, self._write_risk, path_of),
@@ -340,11 +408,11 @@ class ToolRegistry:
                          replace_all={"type": "boolean", "optional": True}), self._edit_file, self._write_risk, path_of),
             Tool("glob", "List workspace files matching a glob such as src/**/*.py.",
                  _schema(pattern=_s("glob pattern")), self._glob, search, lambda a: str(a.get("pattern", ""))),
-            Tool("grep", "Search file contents with a regex.",
+            Tool("grep", "Search file contents with a regex, also inside PDF, .docx, .xlsx and .pptx files. A match shows its page, sheet or slide.",
                  _schema(pattern=_s("regex"), path=_s("file or directory", optional=True),
                          glob=_s("file glob", optional=True)), self._grep, search, path_of),
-            Tool("bash", f"Run one shell command in the workspace ({'cmd.exe' if os.name == 'nt' else 'sh'} syntax). It starts in the workspace folder and returns stdout and stderr, so do not use cd, &&, pipes or 2>&1.",
-                 _schema(command=_s("command line"), timeout={"type": "number", "optional": True}),
+            Tool("bash", f"Run one shell command in the workspace ({'cmd.exe' if os.name == 'nt' else 'sh'} syntax). It starts in the workspace folder and returns stdout and stderr, so do not use cd, &&, pipes or 2>&1. Set background to true for a long command: you get its result as a message when it ends.",
+                 _schema(command=_s("command line"), timeout={"type": "number", "optional": True}, background={"type": "boolean", "optional": True}),
                  self._bash, self._bash_risk, lambda a: str(a.get("command", ""))),
             Tool("todo_write", "Replace the task list. Each item: {content, status}.",
                  _schema(todos={"type": "array", "items": {"type": "object"}}), self._todo_write, internal),

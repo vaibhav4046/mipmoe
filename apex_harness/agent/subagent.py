@@ -20,7 +20,7 @@ from .permissions import MODES
 from .skills import SkillError, parse_skill_md
 
 DEFAULT_MAX_TURNS = 12
-NEVER_FOR_SUBAGENTS = frozenset({"exit_plan_mode"})
+NEVER_FOR_SUBAGENTS = frozenset({"exit_plan_mode", "ask_cloud"})      # only the main agent speaks with the person
 
 
 @dataclass(frozen=True)

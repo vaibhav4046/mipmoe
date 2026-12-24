@@ -27,8 +27,11 @@ SERVER_NAME = "llama-server.exe" if sys.platform == "win32" else "llama-server"
 
 @pytest.fixture(autouse=True)
 def home(tmp_path: Path, monkeypatch) -> Path:
+    # as before the first release, so that no test can fetch the real file; the tests that need a file set their own
+    monkeypatch.setattr(engine_release, "ASSETS", {key: Asset(item.file) for key, item in engine_release.ASSETS.items()})
     monkeypatch.setenv("APEX_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setenv("APEX_WORKSPACE", "")        # `start` sets it, and the change must not stay
     return tmp_path / "home" / ".apex"
 
 
@@ -401,8 +404,77 @@ def test_another_llama_server_on_the_path_is_not_taken_for_our_engine(flow, caps
     assert "is not used" in capsys.readouterr().out and flow.calls == []
 
 
-def test_start_before_setup_names_setup(flow, capsys) -> None:
-    assert run("start") == 1 and "apex setup" in capsys.readouterr().err
+def test_start_before_setup_runs_setup_and_says_what_is_missing(flow, capsys) -> None:
+    assert run("start") == 1                                            # nobody can answer the download question
+    said = capsys.readouterr()
+    assert "Not on this computer yet: a model" in said.out and "double-click Start-Apex.cmd" in said.err
+    assert flow.calls == []
+
+
+def test_one_step_from_nothing_and_then_no_questions(flow, home: Path, monkeypatch, tmp_path: Path) -> None:
+    asked: list[str] = []
+    monkeypatch.setattr(setup_wizard, "_interactive", lambda: True)
+    monkeypatch.setattr(setup_wizard, "_make_shortcut", lambda args: None)
+    monkeypatch.setattr("builtins.input", lambda q: asked.append(q) or ("y" if "[y/N]" in q else ""))
+    assert run("start") == 0
+    folder = tmp_path / "home" / "Apex"
+    assert folder.is_dir() and os.environ["APEX_WORKSPACE"] == str(folder.resolve())
+    assert "Drag a folder" in asked[0] and "8.5 GiB" in asked[-1]
+    assert flow.calls[0][0] == "pull" and flow.calls[1][0] == "serve" and flow.calls[-1] == ("ui", [8088, 8081], 8088)
+    flow.calls.clear()
+    flow.state["answers"].clear()
+    os.environ["APEX_WORKSPACE"] = ""
+    monkeypatch.setattr("builtins.input", lambda q: pytest.fail(q))
+    assert run("start") == 0                                            # the double click is enough
+    assert [c[0] for c in flow.calls] == ["serve", "ui"] and os.environ["APEX_WORKSPACE"] == str(folder.resolve())
+
+
+def test_start_takes_a_folder_and_keeps_it(flow, home: Path, tmp_path: Path) -> None:
+    flow.model.parent.mkdir()
+    flow.model.write_bytes(b"gguf")
+    setup_wizard._save(model=str(flow.model), vram_gib=6.0)
+    work = tmp_path / "my work"
+    work.mkdir()
+    assert run("start", str(work)) == 0
+    assert setup_wizard._read_saved()["folder"] == str(work.resolve()) and os.environ["APEX_WORKSPACE"] == str(work.resolve())
+    assert setup_wizard._saved_model() == (flow.model, 6.0)             # the choice of the folder keeps the model
+
+
+@pytest.mark.parametrize("folder", ["home", "home/.apex", ".", "no such folder", "home/.apex/setup.json"])
+def test_start_refuses_a_folder_that_holds_the_key_or_is_not_one(flow, home: Path, tmp_path: Path, capsys, folder: str) -> None:
+    setup_wizard._save(model="x", vram_gib=6.0)
+    assert run("start", str(tmp_path / folder)) == 1
+    assert "Start-Apex.cmd" in capsys.readouterr().err and flow.calls == [] and not os.environ["APEX_WORKSPACE"]
+
+
+def test_start_without_an_engine_says_that_none_can_be_downloaded(flow, capsys) -> None:
+    flow.state["engine"] = None
+    assert run("start") == 1
+    said = capsys.readouterr()
+    assert "the engine (the program that runs the model) and a model" in said.out
+    assert "cannot download it" in said.err and "README.md" in said.err and "start-apex" in said.err.lower()
+    assert flow.calls == []
+
+
+ROOT_CMD = Path(__file__).resolve().parents[1] / "Start-Apex.cmd"
+
+
+def test_the_double_click_file_has_windows_line_ends() -> None:
+    data = ROOT_CMD.read_bytes()
+    assert data.count(b"\r\n") == data.count(b"\n") > 20 and b"-m apex_harness start %*" in data
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe")
+def test_the_double_click_file_starts_apex_and_keeps_a_failure_on_screen(tmp_path: Path) -> None:
+    pytest.importorskip("pypdf")        # without it the file installs packages from the internet
+    pytest.importorskip("huggingface_hub")
+    env = {**os.environ, "USERPROFILE": str(tmp_path), "PATH": os.path.dirname(sys.executable) + os.pathsep + os.environ["PATH"]}
+    call = lambda *a: subprocess.run(["cmd", "/c", str(ROOT_CMD), *a], env=env, capture_output=True, text=True,  # noqa: E731
+                                     stdin=subprocess.DEVNULL, timeout=60, check=False)
+    done = call(str(tmp_path), "--help")
+    assert done.returncode == 0 and "the folder that the agent works in" in done.stdout, done.stdout + done.stderr
+    failed = call("--no-such-option")
+    assert failed.returncode == 1 and "press a key to close" in failed.stdout and not (tmp_path / ".apex").exists()
 
 
 def test_an_empty_answer_fails_the_health_check(monkeypatch, capsys) -> None:

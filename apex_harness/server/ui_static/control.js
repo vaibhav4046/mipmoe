@@ -2,7 +2,7 @@
 "use strict";
 
 const NODATA = "-";
-const SIGNED_OUT = "Your session ended. Run `apex auth login-link` in a terminal, then open the link that it prints.";
+const SIGNED_OUT = "Your session ended. Start Apex again (double-click Start-Apex.cmd): it opens a new page. Or run `apex auth login-link` in a terminal and open its link.";
 
 // Show the user's home directory as ~ so pages and screenshots carry no machine-specific path.
 function tilde(text) {

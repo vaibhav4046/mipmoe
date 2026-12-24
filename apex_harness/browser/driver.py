@@ -11,15 +11,21 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 from urllib.parse import urljoin, urlsplit
 
-from .safety import WEBRTC_BLOCK_ARGS, WEBRTC_DISABLE_JS, SafetyRefusal
+from .. import offline
+from .proxy import CheckedProxy
+from .safety import WEBRTC_BLOCK_ARGS, WEBRTC_DISABLE_JS, SafetyRefusal, is_loopback
 
-INSTALL_HINT = "run: pip install -e .[browser]   and then: playwright install chromium"
+INSTALL_HINT = "run: pip install -e .[browser]   and then, without Edge or Chrome: playwright install chromium"
+CHANNELS = ("msedge", "chrome", None)       # a browser that is here already, then Playwright's own Chromium
+MAX_TABS = 8
+VIEW = {"width": 1100, "height": 720}
 PROBLEM = "x-apex-problem"
 MAX_REDIRECTS = 10
 PAGE_TIMEOUT_MS = 15000
@@ -58,6 +64,18 @@ class BrowserDriver(ABC):
     def type_text(self, ref: str, text: str) -> None: ...
     @abstractmethod
     def screenshot(self) -> bytes: ...
+    @abstractmethod
+    def picture(self) -> bytes:
+        """A small JPEG of the visible part, for the live view."""
+    @abstractmethod
+    def idle(self, ms: int) -> None:
+        """Let the page run for a moment."""
+    @abstractmethod
+    def show(self) -> None:
+        """Go on in a window that a person can see and use."""
+    @abstractmethod
+    def alive(self) -> bool:
+        """False after the person closed the window."""
     @abstractmethod
     def tabs(self) -> list[dict]: ...
     @abstractmethod
@@ -126,6 +144,18 @@ class FakeDriver(BrowserDriver):
         self.calls.append(("screenshot",))
         return b"\x89PNG\r\n\x1a\nfake"
 
+    def picture(self) -> bytes:
+        return b"\xff\xd8" + self.url().encode()
+
+    def idle(self, ms: int) -> None:
+        time.sleep(ms / 1000)
+
+    def show(self) -> None:
+        self.calls.append(("show",))
+
+    def alive(self) -> bool:
+        return True
+
     def tabs(self) -> list[dict]:
         return [{**t, "active": t["id"] == self._active} for t in self._tabs]
 
@@ -181,9 +211,11 @@ _ENGINE_JS = """(() => {
     const forms = new Set([el.closest('form'), ...pressed.map(e => e.form)].filter(Boolean));
     const inPay = [...forms].some(form => [...form.elements].some(i =>
       (i.autocomplete || '').startsWith('cc-') || pay.test(i.name + ' ' + i.id + ' ' + (i.autocomplete || ''))));
+    // what a person typed into a secret field stays between the person and the page
+    const hidden = inPay || el.type === 'password' || /password|one-time-code/.test(el.autocomplete || '');
     const role = el.getAttribute('role') || ({A:'link', BUTTON:'button', INPUT:(['submit','button'].includes(el.type)?'button':'textbox'),
       SELECT:'combobox', TEXTAREA:'textbox'}[el.tagName] || el.tagName.toLowerCase());
-    return {ref: refs.get(el), role, name: (el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder || el.name || '').trim().slice(0, 120),
+    return {ref: refs.get(el), role, name: (el.getAttribute('aria-label') || el.innerText || (hidden && !isButton(el) ? '' : el.value) || el.placeholder || el.name || '').trim().slice(0, 120),
       input_type: el.type || '', autocomplete: el.autocomplete || '', in_payment_form: inPay,
       href: ctl.href && typeof ctl.href === 'string' ? ctl.href : '',
       submits: pressed.some(e => isButton(e) && ['submit', 'image'].includes(e.type) && !!e.form),
@@ -230,22 +262,43 @@ def _page_headers(request, headers: dict[str, str]) -> dict[str, str]:
 
 
 class PlaywrightDriver(BrowserDriver):
-    """Headless Chromium via Playwright (sync API). Downloads are disabled in the context."""
+    """Edge, Chrome or Chromium via Playwright (sync API), always with a new empty profile. Downloads are disabled in the context.
 
-    def __init__(self, allow: Callable[[str], bool], headless: bool = True) -> None:
+    ``open_web``: the browser may open every public site. Its connections then go through ``CheckedProxy``, and a page
+    of the internet cannot reach a server on this computer.
+    """
+
+    def __init__(self, allow: Callable[[str], bool], headless: bool = True, open_web: bool = False) -> None:
         from playwright.sync_api import sync_playwright  # raises ImportError if absent; never installed here
 
+        if offline.on():
+            raise offline.OfflineError("private mode is on (APEX_OFFLINE or setup.json): Apex starts no browser.")
+        self._allow, self._headless, self._asked = allow, headless, ""
         self._pw = sync_playwright().start()
+        self._proxy = CheckedProxy(allow) if open_web else None
         try:
-            self._browser = self._pw.chromium.launch(headless=headless, args=list(WEBRTC_BLOCK_ARGS))
+            self._browser = self._launch()
         except Exception:      # no browser installed: a driver left running keeps an event loop open in this thread
-            self._pw.stop()
+            self._stop()
             raise
         self._pw.selectors.register("mm", script=_ENGINE_JS, content_script=True)
+        self._start()
+
+    def _launch(self):
+        options = {"headless": self._headless, "args": list(WEBRTC_BLOCK_ARGS)}
+        if self._proxy:
+            options["proxy"] = {"server": self._proxy.address}
+        for channel in CHANNELS:
+            try:
+                return self._pw.chromium.launch(**options, **({"channel": channel} if channel else {}))
+            except Exception as exc:  # noqa: BLE001 - Playwright has one error class for "not installed" and "did not start"
+                problem = exc
+        raise problem
+
+    def _start(self, state: dict | None = None) -> None:
         # a service worker's requests would not pass through the route below
-        self._context = self._browser.new_context(accept_downloads=False, service_workers="block")
+        self._context = self._browser.new_context(accept_downloads=False, service_workers="block", viewport=VIEW, storage_state=state)
         self._context.add_init_script(WEBRTC_DISABLE_JS)
-        self._allow = allow
         self._context.route("**/*", self._route)
         # WebSockets do not pass through the route above. A handler that does not call connect_to_server() keeps them off
         # the network (close() would deadlock in the sync API); NO_SOCKETS makes Chromium refuse them in workers too.
@@ -260,6 +313,8 @@ class PlaywrightDriver(BrowserDriver):
             return route.continue_()
         if not self._allow(url):
             return self._refuse(route, "blocked by the browser tool")
+        if self._proxy and self._from_outside(request, url):
+            return self._refuse(route, "a page of the internet asked for a server on this computer")
         if not request.is_navigation_request():
             origin_hdr = request.headers.get("origin")
             if origin_hdr and (origin_hdr.strip().lower() == "null" or not self._allow(origin_hdr)):
@@ -294,6 +349,18 @@ class PlaywrightDriver(BrowserDriver):
                 break       # the page would get another origin's answer under its own address
         return self._refuse(route, f"blocked redirect to {url}")
 
+    def _from_outside(self, request, url: str) -> bool:
+        """Whether a page of the internet asks for a server on this computer. The agent itself may open such a server."""
+        if not is_loopback(urlsplit(url).hostname or "") or (request.is_navigation_request() and _origin(url) == self._asked):
+            return False
+        try:
+            pages = [request.frame.page.url]
+        except Exception:  # noqa: BLE001 - a new window has no frame yet
+            pages = [""]
+        if urlsplit(pages[0]).scheme not in {"http", "https"}:      # an empty page can belong to any page that is open
+            pages = [page.url for page in self._context.pages]
+        return any(p.scheme in {"http", "https"} and not is_loopback(p.hostname or "") for p in map(urlsplit, pages))
+
     @staticmethod
     def _refuse(route, why: str) -> None:
         """Answer in place of the server. A page keeps the refused address, which ``BrowserTool`` then sees and refuses.
@@ -309,8 +376,31 @@ class PlaywrightDriver(BrowserDriver):
     def _page(self):
         return self._pages[self._active]
 
+    def _adopt(self, select: bool = False) -> None:
+        """Keep the list of tabs right: a page can open windows, and a person can close them."""
+        self._pages = {i: page for i, page in self._pages.items() if not page.is_closed()}
+        for page in self._context.pages:
+            if page in self._pages.values():
+                continue
+            if len(self._pages) >= MAX_TABS:
+                page.close()
+                continue
+            tab_id = f"t{self._next}"
+            self._next += 1
+            self._pages[tab_id] = page
+            if select:
+                self._active = tab_id
+        if not self._pages:
+            self._pages["t1"] = self._context.new_page()
+        if self._active not in self._pages:
+            self._active = next(iter(self._pages))
+
     def goto(self, url: str) -> None:
-        answer = self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
+        self._asked = _origin(url)
+        try:
+            answer = self._page.goto(url, wait_until="domcontentloaded", timeout=PAGE_TIMEOUT_MS)
+        finally:
+            self._asked = ""
         if answer and answer.headers.get(PROBLEM):
             raise RuntimeError(answer.headers[PROBLEM])
         self._page.wait_for_function("!document.documentElement.hasAttribute('data-mm-moving')", timeout=PAGE_TIMEOUT_MS)
@@ -328,7 +418,16 @@ class PlaywrightDriver(BrowserDriver):
         return [Element(**item) for item in json.loads(self._page.locator("mm=all").text_content(timeout=5000) or "[]")]
 
     def click(self, ref: str) -> None:
+        self._adopt()
         self._page.locator(f"mm={ref}").click(timeout=5000)
+        self._page.wait_for_timeout(150)        # a new window appears a moment later
+        before = self._active
+        self._adopt(select=True)
+        if self._active != before:
+            try:
+                self._page.wait_for_url(lambda url: url != "about:blank", wait_until="domcontentloaded", timeout=5000)
+            except Exception:  # noqa: BLE001 - it stays an empty window; the next step sees that
+                return
 
     def type_text(self, ref: str, text: str) -> None:
         self._page.locator(f"mm={ref}").fill(text, timeout=5000)
@@ -336,10 +435,34 @@ class PlaywrightDriver(BrowserDriver):
     def screenshot(self) -> bytes:
         return self._page.screenshot()
 
+    def picture(self) -> bytes:
+        return self._page.screenshot(type="jpeg", quality=45, scale="css", timeout=3000)
+
+    def idle(self, ms: int) -> None:
+        self._adopt()
+        self._page.wait_for_timeout(ms)
+
+    def show(self) -> None:
+        if not self._headless:
+            return self._page.bring_to_front()
+        state, url = self._context.storage_state(), self.url()      # in memory only
+        self._browser.close()
+        self._headless = False
+        self._browser = self._launch()
+        self._start(state)
+        if url != "about:blank":
+            self.goto(url)
+
+    def alive(self) -> bool:
+        return self._browser.is_connected() and bool(self._context.pages)
+
     def tabs(self) -> list[dict]:
+        self._adopt()
         return [{"id": i, "url": p.url, "title": p.title(), "active": i == self._active} for i, p in self._pages.items()]
 
     def new_tab(self, url: str | None = None) -> str:
+        if len(self._pages) >= MAX_TABS:
+            raise RuntimeError(f"{MAX_TABS} tabs are open; close one first")
         tab_id = f"t{self._next}"
         self._next += 1
         self._pages[tab_id] = self._context.new_page()
@@ -362,13 +485,14 @@ class PlaywrightDriver(BrowserDriver):
             self._active = next(iter(self._pages))
 
     def download(self, url: str, dest: Path) -> Path:
+        local = is_loopback(urlsplit(url).hostname or "")
         for _ in range(MAX_REDIRECTS):
             response = self._context.request.get(url, max_redirects=0, timeout=PAGE_TIMEOUT_MS)
             target = response.headers.get("location")
             if not (300 <= response.status < 400 and target):
                 break
             url = urljoin(url, target)
-            if not self._allow(url):
+            if not self._allow(url) or (self._proxy and not local and is_loopback(urlsplit(url).hostname or "")):
                 raise SafetyRefusal(f"the download leads to {url}, which the browser tool may not open")
         if response.status != 200:
             raise RuntimeError(f"download failed: HTTP {response.status}")
@@ -377,10 +501,16 @@ class PlaywrightDriver(BrowserDriver):
         path.write_bytes(response.body())
         return path
 
-    def close(self) -> None:
-        self._context.close()
-        self._browser.close()
+    def _stop(self) -> None:
         self._pw.stop()
+        if self._proxy:
+            self._proxy.close()
+
+    def close(self) -> None:
+        try:
+            self._browser.close()
+        finally:
+            self._stop()
 
 
 __all__ = ["BrowserDriver", "Element", "FakeDriver", "FakePage", "PlaywrightDriver", "playwright_available"]

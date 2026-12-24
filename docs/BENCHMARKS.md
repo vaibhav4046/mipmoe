@@ -7,15 +7,14 @@ of at least three runs, unless the text says otherwise. The tables measure diffe
 
 Cascade-3 30B at 2 bits, reasoning limit 8,192 tokens. The range is the 95% interval for the sample.
 
-| Test | Questions | Score | Range | Reference on Artificial Analysis, read 22 December 2026 |
+| Test | Questions | Score | Range | Cut off at the reasoning limit |
 |---|---|---|---|---|
-| IFBench, loose mode | 40 | 47.5% | 33 to 63 | Cascade 2 30B 80.4%, best listed 83.3% |
-| LiveCodeBench, release 6 | 40 | 25% | 14 to 40 | not comparable: the question set there is not stated |
-| Same model through `apex solve` | the first 20 of the 40 | 20% (bare model on these 20: 25%) | 8 to 42 | - |
+| IFBench, loose mode | 40 | 47.5% (19 right) | 33 to 63 | 9 |
+| LiveCodeBench, release 6 | 40 | 25% (10 right) | 14 to 40 | 18 |
+| Same model through `apex solve` | the first 20 of the 40 | 20% (bare model on these 20: 25%) | 8 to 42 | 8 |
 
-`apex solve` used about 2.6 times as long as the bare model and was not
-better. Evidence: `benchmarks/results/public_tests.json`, from `benchmarks/bench_public.py`. GPQA Diamond and AIME 2025
-are prepared and not yet run.
+Each score is one run. `apex solve` was not better and took longer. The result file does not record the context window.
+Evidence: `benchmarks/results/public_tests.json`, from `benchmarks/bench_public.py`.
 
 ## The fast model
 
@@ -33,10 +32,57 @@ Cascade-3 30B at 2 bits, no experts removed, `serve --mode fast`, 32K window.
 | Full 120K window | 9 of 9 facts, 17.3 tok/s (17.3, 21.7, 17.3) | same |
 | 240K tokens in a 256K window, 8-bit KV, one run, card throttled by heat | 3 of 3 facts, 2.5 tok/s, reads 91 tok/s | same |
 | 240K tokens in a 1M window, 4-bit KV, one run | 0 of 3 facts, 9.8 tok/s | same |
-| 8 project tasks, 3 runs | 21 of 24 | `agent_tasks.json` |
+| **Full 1M window**: 1,040,122 tokens, 8-bit KV, 52 expert layers in host RAM, one run | **3 of 3 facts**, 3.2 tok/s; about 4 hours to read | same |
+| 8 project tasks, 3 runs, before the later agent changes | 21 of 24 | `agent_tasks.json` |
+| Same, newest agent code (23 December) | 20 of 24 (7, 7 and 6 of 8) | same |
+| 4-bit version of this model (IQ4_NL), new text, median of 3 | 5.6 tok/s (5.6, 4.5, 6.1), free RAM near zero | `new_text_drafter.json` |
 
-Each edit run changes one name in 8 files; 6 of 8 came out exactly right and all of them parse. Free RAM fell close to
-zero during the edit runs. The draft length 192 was chosen after trying 64, 128 and 192.
+Each edit run changes one name in 8 files; 6 of 8 came out exactly right and all of them parse. The edit runs used up to
+5847 MiB of VRAM, the peak shared-GPU memory was 902 MiB, the pagefile grew by up to 687 MiB, and free RAM fell close to
+zero. The draft length 192 was chosen after trying 64, 128 and 192.
+
+The full 1M run had a wall time of 4 hours 28 minutes. A pause of 29 minutes is inside that time. It used 5935 MiB of VRAM
+and 2679 MiB of shared-GPU memory, the pagefile grew by 5164 MiB, and 0.49 GiB of RAM was free. Command:
+
+```sh
+python benchmarks/bench_filled_context.py --mode fast --no-think --marked --ctx 1048576 --cpu-layers 52 --fill 1040000 --extra --cache-type-k q8_0 --cache-type-v q8_0
+```
+
+The commands for new text and for file edits, with `M` as the model file:
+
+```sh
+M=tools/models/Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf
+python benchmarks/bench_new_text_drafter.py --model $M --label fast --ctx 32768 --max-tokens 256 --extra -ncmoe 26 -ctk q8_0 -ctv q8_0 -t 4
+python benchmarks/bench_resident_code_edit.py --model $M --modes ngram-mod --ctx 32768 --extra -ncmoe 26 -ub 256 --cache-type-k q8_0 --cache-type-v q8_0 --spec-ngram-mod-n-max 192
+```
+
+### Speed settings, drafter and AVX-VNNI
+
+Each row is 3 series of 4 prompts, new text, 32K window, on a cool laptop, on 24 December. The figure is the median of the
+3 series. Evidence: `benchmarks/results/new_text_drafter.json`.
+
+| Setting | Decode tok/s | Decision |
+|---|---|---|
+| 4 CPU threads | 45.7 | - |
+| 6 CPU threads | 47.2 | - |
+| 8 CPU threads | 48.7 | - |
+| 24 expert layers in host RAM instead of 26, micro-batch 128 | 47.8 | - |
+| AVX-VNNI CPU library | 45.5, against 45.9 for the usual library | rejected: no gain |
+| DFlash2 drafter, 4 drafted tokens | 30.6, against 44.7 without it | rejected: slower |
+| DFlash2 drafter, 7 drafted tokens | 21.4, against 44.7 without it | rejected: slower |
+
+The drafter runs kept 30 expert layers in host RAM, not 26, to make room for the drafter. These series used up to 5947 MiB
+of VRAM, the peak shared-GPU memory was 1965 MiB, the pagefile grew by up to 427 MiB, and free RAM fell to 0.79 GiB.
+
+## Not measured yet
+
+- Office, research, management and legal tasks (`benchmarks/bench_work.py`), on any model.
+- Questions over more than 1M tokens of files, through the agent (`benchmarks/bench_big_project.py`).
+- Instruction following with a self-check, against the model alone.
+- Qwen4 35B on the office tasks, the 1M-token files and IFBench.
+- A full 1M window with Qwen4 35B.
+- GPQA Diamond, AIME, HMMT, medical, legal and tool-call tests.
+- The web chat with a real engine in a browser.
 
 ## One agent or a team
 
@@ -75,8 +121,11 @@ With a short prompt the unpruned model writes new text at **24.6** tok/s (24.8, 
 | 1M allocated, Mantissa, 46-token prompt, 6992 MiB of shared-GPU memory | 8.6 (one run) | `benchmarks/results/backend_shootout.json` |
 | 128K, PolyStrata | 16.1 server, 15.8 client (median of 3) | `benchmarks/results/polystrata_fast_coding.json` |
 
-"1M allocated" means the server reserved a 1M window and the prompt was short (about 3K tokens for `raw-1m`). A full 1M fill has not been
-measured. The `raw-1m` run used up to 5991 MiB of VRAM and 1989 MiB of shared-GPU memory, and left 0.35 GiB of RAM free.
+"1M allocated" means the server reserved a 1M window and the prompt was short (about 3K tokens for `raw-1m`). The `raw-1m`
+run used up to 5991 MiB of VRAM and 1989 MiB of shared-GPU memory, and left 0.35 GiB of RAM free.
+
+A full 1M window has not been measured with this model. In one `raw-1m` run, stopped on purpose, reading fell from 142
+tok/s at 2,000 tokens to 33 tok/s at 32,000 tokens (`benchmarks/results/raw1m_reading_by_depth.json`).
 
 ### First answer after a cold start
 

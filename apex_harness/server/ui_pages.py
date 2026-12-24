@@ -24,6 +24,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from .. import offline
 from .. import registry as registry_file
 from ..connectors import core as conn_core
 from ..daemon import profiles as serve_profiles
@@ -41,7 +42,8 @@ STATIC_DIR = Path(__file__).resolve().parent / "ui_static"
 ICONS_PATH = STATIC_DIR / "icons.json"
 STATIC_TYPES = {
     "control.css": "text/css", "control.js": "text/javascript", "markdown.js": "text/javascript",
-    "chat.js": "text/javascript", "swarm.js": "text/javascript",
+    "chat.js": "text/javascript", "browser.js": "text/javascript", "swarm.js": "text/javascript",
+    "app.css": "text/css", "app.js": "text/javascript", "hub.js": "text/javascript", "theme.js": "text/javascript",
 }
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -454,8 +456,45 @@ def _needs_js(what: str) -> str:
     return f'<noscript><div class="empty"><div>{_e(what)}</div></div></noscript>'
 
 
+def workspace() -> Path | None:
+    """The folder that the agent on the Chat page works in. It comes from the computer, never from a request."""
+    text = os.environ.get("APEX_WORKSPACE", "").strip()
+    folder = Path(text).expanduser().resolve() if text else None
+    return folder if folder and folder.is_dir() else None
+
+
+def _render_agent(folder: Path, actions: str) -> str:
+    body = (
+        '<div class="chat" id="chat" data-agent="/ui/api/agent"><div class="stage">'
+        f'{_needs_js("The chat needs JavaScript.")}'
+        f'<p class="note small">The agent works in <span class="mono">{_e(display_path(folder))}</span>. '
+        'Each change and each command waits for your approval. '
+        f'{"Private mode is on: Apex connects to this computer only. " if offline.on() else ""}'
+        'It reads text, PDF, Word, Excel and PowerPoint files, not scanned pages. '
+        'Check each answer against the page that it cites. Answers are not legal advice.</p>'
+        '<div class="transcript" id="chat-log" role="region" aria-label="Conversation"></div>'
+        '<div id="chat-approve" aria-live="assertive"></div>'
+        '<p class="note small sr" id="chat-status" role="status"></p>'
+        '<form class="composer" id="chat-form"><label for="chat-input">Goal, or a message to the agent while it works</label>'
+        '<ul class="chips" id="chat-files" aria-label="Attached files"></ul><div class="field">'
+        f'<button type="button" id="chat-attach" title="Or drag files onto this page">{icon("plus")}Attach</button>'
+        '<input type="file" id="chat-file" multiple hidden>'
+        '<textarea id="chat-input" rows="1" placeholder="What do you want done? You can drag files here." autocomplete="off"></textarea>'
+        f'<button type="submit" class="primary" id="chat-send">{icon("send")}Send</button>'
+        f'<button type="button" class="danger" id="chat-stop" hidden>{icon("stop")}Stop</button></div>'
+        '<label for="chat-check">Check command (optional): it must pass before the work counts as done</label>'
+        '<input type="text" id="chat-check" placeholder="python -m pytest -q" autocomplete="off" spellcheck="false"></form></div>'
+        '<div class="side"><details class="saved" id="chat-saved" open><summary>Past chats</summary><ol></ol></details>'
+        '<details class="saved" open><summary>Tasks</summary><ol class="steps" id="chat-tasks"></ol></details></div></div>'
+    )
+    return layout("Chat", "chat", body, "Give the model on this computer a goal.", ("markdown.js", "chat.js"), actions, compact=True)
+
+
 def render_chat() -> str:
     actions = f'<button type="button" id="chat-new">{icon("plus")}New chat</button>'
+    folder = workspace()
+    if folder:
+        return _render_agent(folder, actions)
     body = (
         '<div class="chat" id="chat" data-endpoint="/v1/chat/completions"><div class="stage">'
         f'{_needs_js("The chat needs JavaScript. The same model answers at /v1/chat/completions.")}'
@@ -469,7 +508,8 @@ def render_chat() -> str:
         '<p class="note small">Chats are kept only in this browser, on this computer.</p>'
         f'<button type="button" class="quiet" id="chat-clear">{icon("trash")}Clear all chats</button><div class="out"></div></details></div>'
     )
-    return layout("Chat", "chat", body, "Talk to the model that runs on this computer.", ("markdown.js", "chat.js"), actions, compact=True)
+    lede = "Talk to the model on this computer. To let it work on your files, start with Start-Apex.cmd (or apex ui --workspace FOLDER)."
+    return layout("Chat", "chat", body, lede, ("markdown.js", "chat.js"), actions, compact=True)
 
 
 def _mode_select(ident: str, label: str) -> str:
@@ -786,7 +826,7 @@ def render_connectors(apps: list[dict]) -> str:
 
 
 def _page(markup: str) -> HTMLResponse:
-    return HTMLResponse(markup, headers={"Cache-Control": "no-store"})
+    return HTMLResponse(markup, headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'"})
 
 
 @router.get("/ui/static/{name}")

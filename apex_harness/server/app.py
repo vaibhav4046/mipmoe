@@ -45,7 +45,7 @@ from .. import router as workload_router
 from ..daemon.sampling import apply_sampling_defaults
 from ..governance import install as install_governance
 from ..tokenomics import install as install_tokenomics
-from . import swarm_api, ui_pages
+from . import agent_api, browser_api, library_api, models_api, remote_api, schedule_api, shell, swarm_api, ui_pages
 
 # llama-server listens on 8080 by default. 8088 is `apex ui`, i.e. this app.
 DEFAULT_BACKEND_URL = "http://127.0.0.1:8080"
@@ -91,6 +91,13 @@ app.add_middleware(auth.AuthMiddleware)  # before the two above, so nothing read
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[
     "127.0.0.1", "localhost", *filter(None, os.environ.get("APEX_ALLOWED_HOSTS", "").split(","))])
 app.include_router(swarm_api.router)  # the team behind /ui/swarm
+app.include_router(agent_api.router)  # the agent behind /ui/chat
+app.include_router(shell.router)  # the app: /app
+app.include_router(schedule_api.router)  # tasks that start the agent at a time
+app.include_router(models_api.router)  # /ui/api/machine and /ui/api/models
+app.include_router(remote_api.router)  # phone access: /ui/api/remote
+app.include_router(library_api.router)  # skills and connectors
+app.include_router(browser_api.router)  # the browser and the web search of the chat
 app.include_router(ui_pages.router)  # Control Center pages, static assets and /ui/api/* panels
 logger = logging.getLogger(__name__)
 ROUTE_DISABLED = "0"
@@ -1316,11 +1323,6 @@ async def ui_telemetry(request: Request) -> HTMLResponse:
 @app.get("/ui/connectors", response_class=HTMLResponse)
 async def ui_connectors() -> HTMLResponse:
     return HTMLResponse(ui_pages.render_connectors(connectors.core.list_apps()))
-
-
-@app.get("/ui/api/models")
-async def ui_api_models() -> JSONResponse:
-    return JSONResponse({"models": _registry_models()})
 
 
 @app.get("/ui/api/telemetry")

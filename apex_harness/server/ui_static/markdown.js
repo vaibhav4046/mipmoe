@@ -1,10 +1,12 @@
-/* A small Markdown subset for model text: paragraphs, headings, lists, bold, inline code, fenced code.
+/* A small Markdown subset for model text: paragraphs, headings, lists, bold, inline code, fenced code, tables, quotes, web links.
    Parsed to plain objects, then built with DOM text nodes. Model text is never read as HTML. */
 "use strict";
 
 const FENCE = /^(\s*)(`{3,}|~{3,})\s*([\w+#.-]*)[^`]*$/;
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*$/;
 const LIST_ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+const TABLE_LINE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+const QUOTE = /^\s*>\s?/;
 const COPIED_MS = 1600;
 
 function readFence(lines, start) {
@@ -17,6 +19,23 @@ function readFence(lines, start) {
     body.push(lines[i].startsWith(indent) ? lines[i].slice(indent.length) : lines[i]);
   }
   return [{ type: "code", lang, text: body.join("\n") }, i];
+}
+
+const tableCells = (line) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, "|"));
+const startsTable = (lines, i) => lines[i].includes("|") && TABLE_LINE.test(lines[i + 1] || "") && tableCells(lines[i]).length === tableCells(lines[i + 1]).length;
+
+function readTable(lines, start) {
+  const head = tableCells(lines[start]);
+  const rows = [];
+  let i = start + 2;
+  for (; i < lines.length && lines[i].includes("|"); i++) rows.push(head.map((_, n) => tableCells(lines[i])[n] || ""));
+  return [{ type: "table", head, rows }, i];
+}
+
+function readQuote(lines, start) {
+  let i = start;
+  while (i < lines.length && QUOTE.test(lines[i])) i++;
+  return [{ type: "quote", text: lines.slice(start, i).map((line) => line.replace(QUOTE, "")).join("\n") }, i];
 }
 
 function readList(lines, start) {
@@ -51,7 +70,7 @@ function parseMarkdown(source) {
   };
   for (let i = 0; i < lines.length;) {
     const heading = HEADING.exec(lines[i]);
-    const reader = FENCE.test(lines[i]) ? readFence : LIST_ITEM.test(lines[i]) ? readList : null;
+    const reader = FENCE.test(lines[i]) ? readFence : LIST_ITEM.test(lines[i]) ? readList : startsTable(lines, i) ? readTable : QUOTE.test(lines[i]) ? readQuote : null;
     if (reader) {
       flush();
       const [block, next] = reader(lines, i);
@@ -70,21 +89,32 @@ function parseMarkdown(source) {
 
 function parseInline(text) {
   const parts = [];
-  const marks = /`([^`\n]+)`|\*\*(\S(?:[^\n]*?\S)?)\*\*/g;
+  const marks = /`([^`\n]+)`|\*\*(\S(?:[^\n]*?\S)?)\*\*|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()\[\]"'`]+[^\s<>()\[\]"'`.,;:!?])/g;
   let from = 0;
   for (const found of text.matchAll(marks)) {
     if (found.index > from) parts.push(["text", text.slice(from, found.index)]);
-    parts.push(found[1] !== undefined ? ["code", found[1]] : ["bold", parseInline(found[2])]);
+    parts.push(found[1] !== undefined ? ["code", found[1]] : found[2] !== undefined ? ["bold", parseInline(found[2])] : ["link", [found[3] || found[5], found[4] || found[5]]]);
     from = found.index + found[0].length;
   }
   if (from < text.length) parts.push(["text", text.slice(from)]);
   return parts;
 }
 
+// The model wrote this address, perhaps from a page that wants data: the real host is always on the page, and only a click opens it.
+function webLink(text, address) {
+  let host;
+  let shown = "";
+  try { host = new URL(address).host; } catch (_) { return [document.createTextNode(text)]; }
+  try { shown = new URL(text).host; } catch (_) { /* the text is not an address */ }
+  const link = el("a", { href: address, target: "_blank", rel: "noopener noreferrer", title: address, text });
+  return shown === host ? [link] : [link, el("small", { class: "quiet", text: " (" + host + ")" })];
+}
+
 function appendInline(node, parts) {
   for (const [kind, value] of parts) {
     if (kind === "text") node.append(document.createTextNode(value));
     else if (kind === "code") node.append(el("code", { text: value }));
+    else if (kind === "link") node.append(...webLink(...value));
     else node.append(appendInline(el("strong"), value));
   }
   return node;
@@ -123,6 +153,11 @@ function renderList(items) {
 }
 
 function renderBlock(block) {
+  if (block.type === "table") {
+    const row = (cells, tag) => el("tr", {}, ...cells.map((cell) => appendInline(el(tag), parseInline(cell))));
+    return el("div", { class: "scroll" }, el("table", {}, el("thead", {}, row(block.head, "th")), el("tbody", {}, ...block.rows.map((cells) => row(cells, "td")))));
+  }
+  if (block.type === "quote") return el("blockquote", {}, appendInline(el("p"), parseInline(block.text)));
   if (block.type === "code") {
     return el("div", { class: "codeblock" },
       el("header", {}, el("span", { text: block.lang || "code" }), copyButton(block.text, "Copy code")),

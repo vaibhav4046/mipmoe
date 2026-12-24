@@ -17,6 +17,8 @@ Exit code 0 on success, 1 when the run ended in an error.
 from __future__ import annotations
 
 import asyncio
+import queue
+import threading
 import json
 import os
 import sys
@@ -25,16 +27,19 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import apex_harness
+from apex_harness import offline
 from apex_harness.context_pager.slots import backend_context_tokens
 
 from .chart import chart_tool
 from .client import ChatClient, HttpChatClient, find_local_server
+from .cloud import ask_cloud_tool
 from .config import load_settings
 from .hooks import HookRegistry
+from .longmemory import MemoryStore, learn
 from .loop import Agent, AgentConfig
 from .mcp_client import McpStdioClient, attach_mcp_tools
 from .permissions import MODES, Approver, PermissionEngine, ToolRefused
-from .terminal import Terminal
+from .terminal import DIM, Terminal
 from .web import web_tools
 
 OUTPUT_FORMATS = ("text", "json", "stream-json")
@@ -45,6 +50,59 @@ BROWSER_TIMEOUT_S = 90.0        # the first call starts Chromium
 
 class BrowserUnavailable(RuntimeError):
     """The browser was asked for and is not installed."""
+
+
+class Console:
+    """One thread reads the keyboard, so that a line typed while the agent works reaches it as a message.
+
+    Piped input has no typing: with ``listen=False`` each line is read only when it is asked for.
+    """
+
+    def __init__(self, tell: Callable[[str], None], sent: Callable[[str], None], listen: bool = True) -> None:
+        self.busy, self._asking, self._tell, self._sent, self._listen = False, False, tell, sent, listen
+        self._lines: queue.Queue[str | None] = queue.Queue()
+        if listen:
+            threading.Thread(target=self._read, name="keyboard", daemon=True).start()
+
+    def _read(self) -> None:
+        while True:
+            try:
+                line = input().strip()
+            except (EOFError, OSError):
+                self._lines.put(None)
+                return
+            if self.busy and not self._asking:
+                if line:
+                    self._tell(line)
+                    self._sent(line)
+            else:
+                self._lines.put(line)
+
+    def prompt(self) -> str | None:
+        """The next line, or None at the end of the input."""
+        if not self._listen:
+            try:
+                return input().strip()
+            except EOFError:
+                return None
+        while True:
+            try:
+                return self._lines.get(timeout=0.2)         # with a limit, so that Ctrl+C works on Windows
+            except queue.Empty:
+                continue
+
+    def answer(self) -> str:
+        """A line typed after this call. Nothing typed earlier can approve anything."""
+        while not self._lines.empty():
+            self._lines.get()
+        self._asking = True
+        try:
+            line = self.prompt()
+        finally:
+            self._asking = False
+        if line is None:
+            raise EOFError
+        return line
 
 
 def human_approval(engine: PermissionEngine) -> Callable[[str], bool]:
@@ -70,7 +128,8 @@ def build_agent(
     client: ChatClient, workspace: str | Path, *, mode: str = "default", approver: Approver | None = None,
     trust_project: bool = False, emit: Callable[[dict], None] | None = None, session_id: str = "session",
     max_turns: int = 25, home: str | Path | None = None, context_tokens: int | None = None, browser: bool = False,
-    check: str = "", think: int | None = None,
+    check: str = "", think: int | None = None, session_dir: str | Path | None = None,
+    asker: Callable[[str, str], str | None] | None = None,
 ) -> tuple[Agent, list[McpStdioClient]]:
     """Agent wired from settings files; the caller closes the returned MCP clients.
 
@@ -78,6 +137,12 @@ def build_agent(
     eighth and one reply a third, so the tool schemas still fit.
     """
     settings = load_settings(workspace, home or Path.home(), trust_project)
+    if offline.on():    # programs that Apex cannot check are not started
+        if browser:
+            raise BrowserUnavailable("private mode is on (APEX_OFFLINE or setup.json): Apex starts no browser, because it cannot check what a browser sends.")
+        if settings.mcp_servers or settings.browser:
+            print("private mode is on: no MCP server and no browser from the settings is started", file=sys.stderr)
+        settings.mcp_servers, settings.browser = {}, False
     browser = browser or settings.browser
     if browser:
         from apex_harness.browser import driver
@@ -91,20 +156,26 @@ def build_agent(
         config.compact_tokens = min(config.compact_tokens, context_tokens // 2)
         config.act_params["thinking_budget_tokens"] = ACT_THINK_TOKENS
         config.params["max_tokens"] = context_tokens // 3      # a runaway reply must not fill the window
-    work = Path(os.environ.get("APEX_WORK_DIR", ".apex_work")) / "sessions"
+    work = session_dir or Path(os.environ.get("APEX_WORK_DIR", ".apex_work")) / "sessions"
     agent = Agent(
         client, workspace, mode=mode, approver=approver,
         allow=tuple(settings.allow), deny=tuple(settings.deny), ask=tuple(settings.ask), hooks=hooks,
-        config=config, emit=emit, session_dir=work, session_id=session_id)
+        config=config, emit=emit, session_dir=work, session_id=session_id,
+        memory=MemoryStore(Path(home) / ".apex" / "memory.json" if home else None))
     if context_tokens:
         agent.registry.output_chars = min(agent.registry.output_chars, context_tokens // 2)
-    for tool in (*web_tools(agent.registry), chart_tool(agent.registry)):
+    for tool in (*(() if offline.on() else web_tools(agent.registry)), chart_tool(agent.registry)):
         agent.registry.register(tool)
+    if asker and not offline.on():       # only where a person can read the question
+        agent.registry.register(ask_cloud_tool(agent.registry.workspace, asker))
+    from apex_harness import library
+
     servers = []
     for name, spec in settings.mcp_servers.items():
         server = McpStdioClient(spec["command"], cwd=workspace, env={**os.environ, **(spec.get("env") or {})}).start()
         servers.append(server)
         attach_mcp_tools(agent.registry, name, server, spec.get("read_only_tools") or ())
+    servers += library.attach(agent, home)     # the skills and connectors that are on
     if browser:
         server = _browser_server(agent, client).start()
         servers.append(server)
@@ -143,28 +214,45 @@ def run_repl(client: ChatClient, workspace: str | Path, *, mode: str = "default"
         client.on_stream = terminal.stream
     agent, servers = build_agent(client, workspace, mode=mode, approver=terminal.approve, trust_project=trust_project,
                                  emit=terminal.show, session_id=session_id, context_tokens=context_tokens, browser=browser)
+    console = Console(agent.tell, lambda _text: terminal.line("  (sent to the agent)", DIM), listen=sys.stdin.isatty())
+    terminal.read = console.answer
     try:
         resume = False
         while True:
             terminal.close_line()
-            try:
-                line = input("> ").strip()
-            except EOFError:
-                return 0
-            if line in ("exit", "quit", "/exit", "/quit"):
+            print("> ", end="", flush=True)
+            line = console.prompt()
+            if line is None or line in ("exit", "quit", "/exit", "/quit"):
                 return 0
             if line:
+                console.busy = True
                 try:
                     result = asyncio.run(agent.run(line, resume=resume))
                 except KeyboardInterrupt:
                     terminal.line("(stopped)")
                     continue
+                finally:
+                    console.busy = False
                 resume = True
                 if result["is_error"]:
                     terminal.line(f"[{result['subtype']}] {result['result']}")
     finally:
+        _remember(client, agent, terminal)
         for server in servers:
             server.close()
+
+
+def _remember(client: ChatClient, agent: Agent, terminal: Terminal) -> None:
+    """At the end of the chat: keep what is useful for later chats."""
+    if not agent.memory.on() or not any(role == "assistant" for role, _ in agent.said):
+        return
+    terminal.line("(saving memory; Ctrl+C skips)", DIM)
+    if isinstance(client, HttpChatClient):
+        client.on_stream = None
+    try:
+        asyncio.run(learn(client, agent.memory, agent.scope, agent.session_id, agent.said, agent.outside))
+    except (Exception, KeyboardInterrupt) as exc:  # noqa: BLE001 - leaving must always work
+        terminal.line(f"(memory not saved: {type(exc).__name__})", DIM)
 
 
 def register(subparsers) -> None:

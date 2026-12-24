@@ -76,8 +76,8 @@ def test_no_route_changes_a_connector_without_confirmation(client: TestClient, h
 
 
 def test_a_foreign_host_name_is_refused(home: Path) -> None:
-    assert TestClient(api.app, base_url="http://evil.example").get("/ui/api/models").status_code == 400
-    assert TestClient(api.app, base_url="http://127.0.0.1:8088").get("/ui/api/models").status_code == 200
+    assert TestClient(api.app, base_url="http://evil.example").get("/ui/api/connectors").status_code == 400
+    assert TestClient(api.app, base_url="http://127.0.0.1:8088").get("/ui/api/connectors").status_code == 200
 
 
 

@@ -48,7 +48,7 @@ class Asset:
 
 # After a release: copy the two values for each file from the summary of the workflow run.
 ASSETS = {
-    "windows-x64": Asset("apex-engine-windows-x64.zip"),
+    "windows-x64": Asset("apex-engine-windows-x64.zip", "6c742f68248444a403b68677d2965bc7ceec2d4fe6c9ab462626898c575f274b", 220688247),
     "linux-x64": Asset("apex-engine-linux-x64.zip"),
 }
 

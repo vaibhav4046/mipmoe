@@ -51,7 +51,10 @@ The kernels in `engine/kernels/` are standalone experiments. The serving engine 
 | Part | Code | What it does |
 |---|---|---|
 | Gateway | `apex_harness/server/app.py` | OpenAI Chat and Responses, Anthropic Messages and Ollama endpoints on one port. It repairs tool calls and returns 503 when no engine runs. `apex serve-api` starts it on port 8081. |
-| Agent | `apex_harness/agent/` | The coding agent: tools, permissions, plan mode, sub-agents, sessions, compaction. |
+| Agent | `apex_harness/agent/` | The coding agent: tools, permissions, plan mode, sub-agents, sessions, compaction. It takes messages while it works and runs background commands. |
+| Documents | `apex_harness/vault/text.py` | Reads PDF, Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files. It does not read scanned pages. |
+| Web chat | `apex_harness/server/agent_api.py` | The Chat page runs the agent in one folder, with approval and stop. `apex start` opens it. |
+| Cloud question | `apex_harness/agent/cloud.py` | Checks a question for a cloud model. A person sends it by hand. |
 | Web UI | `apex_harness/server/ui_pages.py` | Local pages for speed, models, connectors, approvals and the audit log. `apex ui` starts it on port 8088. |
 | Governance | `apex_harness/governance/` | Deny rules, an approval gate and a hash-chained log. The log shows tampering; it does not prevent it. |
 | Backends | `apex_harness/backends/` | One adapter for each engine. `apex doctor --deep` lists the engines that it finds. |

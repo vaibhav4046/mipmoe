@@ -1,0 +1,37 @@
+[package]
+name = "apex-desktop"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Apex desktop window"
+publish = false
+
+# No test harness in the binary: it links the common controls and a test exe has no manifest for them.
+[[bin]]
+name = "apex-desktop"
+path = "src/main.rs"
+test = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+# Not tauri-plugin-dialog: it replaces window.confirm in the page with a command that the page may not call.
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
+serde_json = "1"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4

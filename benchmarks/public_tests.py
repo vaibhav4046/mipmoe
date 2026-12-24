@@ -5,7 +5,6 @@ import list and runs in a child interpreter with a time limit: a guard rail for 
 """
 from __future__ import annotations
 
-import ast
 import base64
 import csv
 import difflib
@@ -13,6 +12,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import pickle
 import random
 import re
@@ -24,7 +24,11 @@ import zlib
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[1] / "tools/bench_data"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from apex_harness.agent.guard import blocked  # noqa: E402
+from apex_harness.agent.vote import boxed  # noqa: E402
+
+DATA = Path(os.environ.get("APEX_BENCH_DATA") or Path(__file__).resolve().parents[1] / "tools/bench_data")     # a git worktree has no data of its own
 FILES = {  # path: (first 16 digits of the SHA-256, source)
     "gpqa/gpqa_diamond.csv": ("41d1213cd7a49986", "https://openaipublic.blob.core.windows.net/simple-evals/gpqa_diamond.csv"),
     "aime/aime2025-I.jsonl": ("b91b3c96f05d9635", "https://huggingface.co/datasets/opencompass/AIME2025/resolve/main/aime2025-I.jsonl"),
@@ -42,9 +46,6 @@ FILES = {  # path: (first 16 digits of the SHA-256, source)
     "bfcl/possible_answer/BFCL_v3_multiple.json": ("244e00ce9395df94", "https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard"),
     "lcb/test6.jsonl": ("bb4c364f71921c44", "https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test6.jsonl"),
 }
-ALLOWED_IMPORTS = {"abc", "array", "bisect", "cmath", "collections", "copy", "dataclasses", "datetime", "decimal", "enum", "fractions", "functools",
-                   "heapq", "io", "itertools", "math", "operator", "queue", "random", "re", "statistics", "string", "sys", "time", "typing"}
-BANNED_NAMES = {"open", "exec", "eval", "__import__", "compile", "breakpoint", "globals", "getattr", "setattr", "vars"}
 PREAMBLE = ("import sys, re, math, heapq, bisect, random, string, itertools, functools, collections, operator\nfrom typing import *\nfrom collections import *\n"
             "from itertools import *\nfrom functools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom builtins import *\nsys.setrecursionlimit(50000)\n")
 CALLER = ("import json, sys\np = json.load(sys.stdin)\nns = {'__name__': 'solution'}\nexec(p['code'], ns)\nf = getattr(ns['Solution'](), p['func'])\n"
@@ -224,19 +225,6 @@ def boxed_integer(text: str) -> int | None:
     return int(m[1].replace(",", "")) if m else None
 
 
-def boxed(text: str) -> str | None:
-    """The content of the last \\boxed{...}, with its inner braces."""
-    start = text.rfind("\\boxed{")
-    if start < 0:
-        return None
-    depth = 1
-    for i in range(start + 7, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[i], 0)
-        if not depth:
-            return text[start + 7:i]
-    return None
-
-
 def _latex(value: str) -> str:
     return re.sub(r"\s|\\left|\\right|\\!|\\,|\$", "", value.replace("dfrac", "frac").replace("tfrac", "frac"))
 
@@ -290,17 +278,6 @@ def same_output(got: str, want: str) -> bool:
         return [[Decimal(x) for x in line] for line in a] == [[Decimal(x) for x in line] for line in b]
     except InvalidOperation:
         return False
-
-
-def blocked(code: str) -> bool:
-    """Raises SyntaxError when the code cannot be read."""
-    for node in ast.walk(ast.parse(code)):
-        mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else []
-        if any(m.split(".")[0] not in ALLOWED_IMPORTS for m in mods) or isinstance(node, ast.Name) and node.id in BANNED_NAMES:
-            return True
-        if isinstance(node, ast.Attribute) and (node.attr.startswith("__") and node.attr != "__init__" or node.attr == "modules"):
-            return True
-    return False
 
 
 def run_code(code: str, cases: list[dict], func: str | None, seconds: float = 6) -> str:

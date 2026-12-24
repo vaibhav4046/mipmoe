@@ -27,7 +27,7 @@ Module paths are under `apex_harness/`.
 
 | # | Capability | Status | Where, and limits |
 |---|---|---|---|
-| 1 | Read, glob, grep tools | HAVE | `agent/tools.py` |
+| 1 | Read, glob, grep tools | HAVE | `agent/tools.py`; `read_file` and `grep` also read PDF and .docx |
 | 2 | Write and edit tools | HAVE | `agent/tools.py`; edit needs a unique exact match unless `replace_all` |
 | 3 | Shell tool | HAVE | `agent/tools.py`; `classify_bash` sets the risk |
 | 4 | Web fetch and search | PARTIAL | `agent/web.py`; public addresses only; search covers Wikipedia and arXiv, not the general web |
@@ -53,10 +53,16 @@ Module paths are under `apex_harness/`.
 | 24 | Swarm: several prompts at once | HAVE | `apex swarm`, `swarm/scheduler.py`; prompts only, no tools |
 | 25 | Team: a planner and workers on private copies | HAVE | `apex team`, `swarm/team.py`; the project changes only when the result is applied |
 | 26 | Sign-in for the local servers | HAVE | `auth.py`, `apex auth`; it does not stop a program that runs as the same user |
-| 27 | Setup from a fresh install | HAVE | `apex setup` and `apex start`, `setup_wizard.py`; asks before each download |
+| 27 | Setup from a fresh install | PARTIAL | `apex start` and `apex setup`, `setup_wizard.py`; asks before each download; no engine release yet, so you build the engine once |
 | 28 | Chart tool | HAVE | `agent/chart.py`: line, bar or scatter chart as SVG |
+| 29 | Messages while the agent works | HAVE | `agent/loop.py`; terminal and web chat |
+| 30 | Background commands | HAVE | `agent/jobs.py`; each one reports its end; all stop when the run ends |
+| 31 | PDF and Word reading | HAVE | `vault/text.py`; no scanned pages, no .doc, Excel or PowerPoint |
+| 32 | Web chat that runs the agent | HAVE | `server/agent_api.py`; tested with a stand-in model only |
+| 33 | Question for a cloud model, sent by a person | HAVE | `agent/cloud.py`; web chat only; the check cannot find a name or a rephrased secret |
+| 34 | Scheduled tasks and notifications | MISSING | not built |
 
-Counts: 24 HAVE, 3 PARTIAL (rows 4, 13, 16), 1 MISSING (row 10).
+Counts: 28 HAVE, 4 PARTIAL (rows 4, 13, 16, 27), 2 MISSING (rows 10, 34).
 
 HAVE means the code exists. It does not say how well a local model uses it.
 
