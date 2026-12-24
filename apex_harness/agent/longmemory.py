@@ -40,11 +40,11 @@ SAFE_TOOLS = frozenset({"todo_write", "exit_plan_mode", "write_file", "edit_file
 _LOCK = threading.RLock()       # ponytail: one process; two processes writing at the same moment can lose one write
 
 _STOP = frozenset("a an and are as at be been but by can did do does for from had has have how i in is it its me my of on or "
-                  "our please should so that the their them then there these this to us use used was we were what when where "
+                  "our please s should so that the their them then there these this to us use used was we were what when where "
                   "which who why will with would you your".split())
 _WORD = re.compile(r"\w+")
 # Words that a model adds when it writes a note. They say nothing about who said it.
-_FILLER = frozenset("project person user prefers prefer wants want uses like likes all every new".split())
+_FILLER = frozenset("project person user prefers prefer wants want uses like likes all every new named called".split())
 
 _SECRET = re.compile(
     r"-----BEGIN[ A-Z]*PRIVATE KEY"
@@ -82,9 +82,13 @@ def _words(text: str) -> list[str]:
 
 def _said_by_person(text: str, said: str) -> bool:
     """Nearly all words of the note, and every number in it, are in what the person typed."""
-    stem = lambda words: {re.sub(r"(ing|ed|es|s)$", "", w) if len(w) > 3 else w for w in words if w not in _FILLER}  # noqa: E731
+    stem = lambda words: {re.sub(r"(ing|ed|es|s|e)$", "", w) if len(w) > 3 else w for w in words if w not in _FILLER}  # noqa: E731
     words, spoken = stem(_words(text)), stem(_words(said))
     return bool(words) and len(words & spoken) >= 0.75 * len(words) and set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", said))
+
+
+# "The user's cat is called Biscuit", "The user lives in Leeds": true in every folder, also when the model forgets to say so
+_ABOUT_PERSON = re.compile(r"(?:the )?(?:user|person)(?:'s (?!project|code|repo|folder|file|test|service|app\b)| (?:lives|prefers|likes|wants|speaks|studies|has an? |is an? |works (?:as|at|for)))", re.I)
 
 
 def folder_scope(workspace: str | Path) -> str:
@@ -346,7 +350,7 @@ async def learn(client: ChatClient, store: MemoryStore, scope: str, chat: str,
             continue
         number = item.get("replaces")
         target = old[number - 1] if type(number) is int and 0 < number <= len(old) else None
-        shared = item.get("about_user") is True and source == USER and item.get("kind") != "decision"
+        shared = (item.get("about_user") is True or _ABOUT_PERSON.match(item["text"]) is not None) and source == USER and item.get("kind") != "decision"
         about = item.get("about")
         where = USER if shared or (target and target["scope"] == USER and source == USER) else scope
         kept += store.add(kind=str(item.get("kind")), text=item["text"], scope=where, source=source, chat=chat,

@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from apex_harness.agent import longmemory
 from apex_harness.agent.entry import build_agent
 from apex_harness.agent.longmemory import RECALL_CHARS, MemoryStore, folder_scope, has_secret, learn, recall_block
 
@@ -204,3 +205,21 @@ def test_a_damaged_file_is_never_written_over(tmp_path):
     with pytest.raises(ValueError):
         store.add(kind="fact", text="x y", scope="s", source="user", chat="c")
     assert store.path.read_text() == "not json"
+
+
+@pytest.mark.parametrize(("text", "everywhere"), [
+    ("The user's cat is named Biscuit.", True), ("The user lives in Leeds.", True), ("The user prefers short answers.", True), ("The person is a lawyer.", True),
+    ("The user's project uses SQLite.", False), ("The billing service uses SQLite.", False), ("The user is working on a billing service.", False),
+])
+def test_facts_about_the_person_count_in_every_folder(text, everywhere):
+    from apex_harness.agent.longmemory import _ABOUT_PERSON
+
+    assert (_ABOUT_PERSON.match(text) is not None) is everywhere
+
+
+def test_a_reworded_fact_is_still_the_persons_own_words():
+    said = "My cat is called Biscuit and I live in Leeds. What is 17 * 23?"
+    assert longmemory._said_by_person("The user's cat is named Biscuit.", said)
+    assert longmemory._said_by_person("The user lives in Leeds.", said)
+    assert not longmemory._said_by_person("The user's cat is named Mallory.", said)
+    assert not longmemory._said_by_person("The user lives in Paris and owns a boat.", said)
