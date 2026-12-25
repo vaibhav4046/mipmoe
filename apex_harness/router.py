@@ -56,8 +56,8 @@ _SOFT_RESEARCH_TERMS = (
 
 _FILE_PATH_RE = re.compile(
     r"[A-Za-z]:\\[^\s:*?\"<>|]+"
-    r"|(?:[\w.-]+/)+[\w.-]+\.\w{1,8}"
-    r"|\b[\w-]+\.(?:py|ts|tsx|js|jsx|go|rs|java|kt|cs|cpp|cc|c|h|hpp"
+    r"|(?<![\w.-])(?<![\w.-]/)(?:[\w.-]+/)+[\w.-]+\.\w{1,8}"      # a match starts only where a name starts, else a long
+    r"|(?<![\w-])[\w-]+\.(?:py|ts|tsx|js|jsx|go|rs|java|kt|cs|cpp|cc|c|h|hpp"
     r"|json|ya?ml|toml|md|sh|ps1|sql|html|css)\b"
 )
 _DIFF_RE = re.compile(r"^(?:diff --git|@@|\+\+\+ |--- )", re.MULTILINE)

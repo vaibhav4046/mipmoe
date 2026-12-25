@@ -468,6 +468,8 @@ def _yaml_lines(text: str) -> list[str]:
 
 
 def _yaml_scalar(value) -> str:
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False)    # a JSON object is a YAML flow mapping
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
@@ -490,23 +492,29 @@ def yaml_emit(value: dict, indent: str, unit: str = "  ") -> list[str]:
     return lines
 
 
-def _yaml_parent(lines: list[str], parent: str) -> tuple[int, int, str] | None:
-    """(parent line, block end, child indent) for a top-level block mapping."""
-    for index, line in enumerate(lines):
-        if not re.match(rf"{re.escape(parent)}:", line):
-            continue
-        if not re.match(rf"{re.escape(parent)}:[ \t]*(#.*)?$", line.rstrip("\r\n")):
-            raise EditError(f"'{parent}:' uses an inline value; edit it by hand")
-        end = index + 1
-        while end < len(lines) and (not _is_content(lines[end]) or _indent(lines[end]) > 0):
-            end += 1
-        while end > index + 1 and not _is_content(lines[end - 1]):
-            end -= 1
-        first = next((ln for ln in lines[index + 1 : end] if _is_content(ln)), None)
-        if first is not None and first.lstrip().startswith("- "):
-            raise EditError(f"'{parent}:' is a list, expected a mapping")
-        return index, end, " " * (_indent(first) if first is not None else 2)
-    return None
+def _yaml_walk(lines: list[str], path: tuple) -> list[tuple[int, int, str]]:
+    """(key line, block end, child indent) for each key of ``path`` that is there as a block mapping, outer first."""
+    found: list[tuple[int, int, str]] = []
+    start, end, indent = 0, len(lines), ""
+    for key in path:
+        head = rf"{indent}{re.escape(key)}:"
+        index = next((i for i in range(start, end) if re.match(head, lines[i])), None)
+        if index is None:
+            break
+        if not re.match(head + r"[ \t]*(#.*)?$", lines[index].rstrip("\r\n")):
+            raise EditError(f"'{key}:' uses an inline value; edit it by hand")
+        stop = index + 1
+        while stop < end and (not _is_content(lines[stop]) or _indent(lines[stop]) > len(indent)):
+            stop += 1
+        while stop > index + 1 and not _is_content(lines[stop - 1]):
+            stop -= 1
+        after = next((ln for ln in lines[index + 1 : end] if _is_content(ln)), "")
+        if after.lstrip().startswith("- ") and _indent(after) >= len(indent):
+            raise EditError(f"'{key}:' is a list, expected a mapping")
+        below = " " * (_indent(after) if _indent(after) > len(indent) else len(indent) + 2)
+        found.append((index, stop, below))
+        start, end, indent = index + 1, stop, below
+    return found
 
 
 def _yaml_child(lines: list[str], start: int, end: int, indent: str, child: str) -> tuple[int, int] | None:
@@ -525,62 +533,83 @@ def _yaml_child(lines: list[str], start: int, end: int, indent: str, child: str)
     return None
 
 
-def _yaml_check(old, new_text: str, parent: str, child: str, value) -> None:
+def _yaml_without(doc: dict, path: tuple, child: str) -> tuple[dict, object]:
+    """(``doc`` without path.child and the mappings that this leaves empty, the value of path.child)."""
+    doc = copy.deepcopy(doc)
+    chain = [doc]
+    for key in path:
+        node = chain[-1].get(key)
+        chain[-1][key] = node = node if isinstance(node, dict) else {}
+        chain.append(node)
+    got = chain[-1].pop(child, None)
+    for depth in range(len(path), 0, -1):
+        if not chain[depth]:
+            del chain[depth - 1][path[depth - 1]]
+    return doc, got
+
+
+def _yaml_check(old, new_text: str, path: tuple, child: str, value) -> None:
     if old is None:
         return
-    new = _yaml_parse(new_text)
-    old_parent = dict(old.get(parent) or {})
-    new_parent = dict(new.get(parent) or {})
-    got = new_parent.pop(child, None)
-    old_parent.pop(child, None)
-    others_same = {k: v for k, v in old.items() if k != parent} == {
-        k: v for k, v in new.items() if k != parent
-    }
-    if not others_same or old_parent != new_parent or got != value:
+    rest, got = _yaml_without(_yaml_parse(new_text), path, child)
+    if rest != _yaml_without(old, path, child)[0] or got != value:
         raise EditError("edit would alter unrelated settings")
 
 
-def yaml_set_child(text: str, parent: str, child: str, value: dict) -> str:
-    """Add or replace ``parent.child`` as a marked block; all else untouched."""
+def yaml_set_child(text: str, parent: str | tuple, child: str, value: dict) -> str:
+    """Add or replace ``parent.child`` as a marked block; all else untouched.
+
+    ``parent`` is a top-level key, or a path of keys for a deeper mapping.
+    """
+    path = (parent,) if isinstance(parent, str) else parent
     old = _yaml_parse(text)
     lines = _yaml_lines(text)
     nl = newline_of(text)
-    found = _yaml_parent(lines, parent)
-    if found is None:
-        block = [SECTION_MARK, f"{parent}:", f"  {MARK}", f"  {child}:", *yaml_emit(value, "    ")]
+    found = _yaml_walk(lines, path)
+    indent = found[-1][2] if found else ""
+    block = []
+    for key in path[len(found):]:      # the levels that are not there yet, each marked for removal
+        block += [f"{indent}{SECTION_MARK}", f"{indent}{key}:"]
+        indent += "  "
+    block += [f"{indent}{MARK}", f"{indent}{child}:", *yaml_emit(value, indent + "  ")]
+    if not found:
         prefix = "" if not text.strip() else ("" if text.endswith("\n") else nl) + nl
         new = text + prefix + nl.join(block) + nl
     else:
-        index, end, indent = found
-        block = [f"{indent}{MARK}", f"{indent}{child}:", *yaml_emit(value, indent + "  ")]
-        rendered = [line + nl for line in block]
-        span = _yaml_child(lines, index + 1, end, indent, child)
+        index, end, below = found[-1]
+        span = _yaml_child(lines, index + 1, end, below, child) if len(found) == len(path) else None
         start, stop = span if span else (index + 1, index + 1)
+        rendered = [line + nl for line in block]
+        if not lines[start - 1].endswith("\n"):     # the file ends at the parent key, without a newline
+            rendered[0] = nl + rendered[0]
         new = "".join(lines[:start] + rendered + lines[stop:])
-    _yaml_check(old, new, parent, child, value)
+    _yaml_check(old, new, path, child, value)
     return new
 
 
-def yaml_remove_child(text: str, parent: str, child: str) -> str:
+def yaml_remove_child(text: str, parent: str | tuple, child: str) -> str:
+    path = (parent,) if isinstance(parent, str) else parent
     old = _yaml_parse(text)
     lines = _yaml_lines(text)
-    found = _yaml_parent(lines, parent)
-    if found is None:
+    found = _yaml_walk(lines, path)
+    if len(found) < len(path):
         return text
-    index, end, indent = found
+    index, end, indent = found[-1]
     span = _yaml_child(lines, index + 1, end, indent, child)
     if span is None:
         return text
     del lines[span[0] : span[1]]
-    end -= span[1] - span[0]
-    created_here = index > 0 and lines[index - 1].strip().startswith(SECTION_MARK)
-    if created_here and not any(_is_content(line) for line in lines[index + 1 : end]):
+    for depth in range(len(path), 0, -1):   # remove the levels that connect made and that are empty now
+        index, end, _ = _yaml_walk(lines, path[:depth])[-1]
+        created_here = index > 0 and lines[index - 1].strip().startswith(SECTION_MARK)
+        if not created_here or any(_is_content(line) for line in lines[index + 1 : end]):
+            break
         start = index - 1
-        if start > 0 and not lines[start - 1].strip():
-            start -= 1
+        if depth == 1 and start > 0 and not lines[start - 1].strip():
+            start -= 1      # the separator line that connect added
         del lines[start:end]
     new = "".join(lines)
-    _yaml_check(old, new, parent, child, None)
+    _yaml_check(old, new, path, child, None)
     return new
 
 

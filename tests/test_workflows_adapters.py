@@ -61,7 +61,7 @@ def test_the_local_qwen4_abliterated_variant_matches_the_stock_quant_layout() ->
 
 
 def test_registry_keeps_the_original_model_list() -> None:
-    assert REGISTRY["models"][0]["id"] == "qwen4-35b-a3b" and len(REGISTRY["models"]) == 9
+    assert REGISTRY["models"][0]["id"] == "qwen4-35b-a3b" and len(REGISTRY["models"]) == 10
 
 
 @pytest.mark.parametrize("adapter", REGISTRY["adapters"]["entries"], ids=lambda a: a["id"])

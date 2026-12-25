@@ -55,6 +55,7 @@ SOURCES = {
         "https://docs.openclaw.ai/gateway/config-extensions",
     ],
     "opencode": ["https://opencode.ai/docs/config/", "https://opencode.ai/config.json"],
+    "dsh": ["https://github.com/deepseek-ai/deepseek-harness"],  # keys read from the installed 0.1.1-rc.2 (MIT)
     "antigravity": ["https://antigravity.google/docs/mcp"],
     "cursor": ["https://docs.grok.com/build/agents-window/mcp"],
     "cline": [
@@ -159,7 +160,10 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
     """
     signed = key != LOCAL_KEY
     paste_key = f"the token that `{SHOW_COMMAND}` prints" if signed else LOCAL_KEY   # shown on screen, so never the token
-    context = max(MIN_CONTEXT_TOKENS, context)
+    # The true window goes into every tool. Hermes does not start below 64,000, so it alone gets the floor and a warning.
+    floored = max(MIN_CONTEXT_TOKENS, context)
+    output = min(MAX_OUTPUT_TOKENS, context // 4)
+    window = f"{context // 1_000_000}M" if context >= 1_000_000 else f"{context // 1024}K"
     zero_cost = {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}
 
     def env_path(name: str, default: Path) -> Path:
@@ -180,6 +184,7 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
     if not opencode_json.is_file() and (opencode_dir / "opencode.jsonc").is_file():
         opencode_json = opencode_dir / "opencode.jsonc"
     pi_dir = env_path("PI_CODING_AGENT_DIR", home / ".pi" / "agent")
+    dsh_yaml = env_path("DSH_HOME", home / ".dsh") / "settings.yaml"
     cline_dir = env_path("CLINE_DIR", home / ".cline")
     cline_mcp = cline_dir / "data" / "settings" / "cline_mcp_settings.json"
 
@@ -228,7 +233,7 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
 
     openai_values = {
         "Base URL": OPENAI_BASE, "API key": paste_key, "Model ID": model_id,
-        "Context window": context, "Max output tokens": MAX_OUTPUT_TOKENS,
+        "Context window": context, "Max output tokens": output,
     }
     openai_env = {
         "OPENAI_BASE_URL": OPENAI_BASE,
@@ -262,7 +267,7 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
     hermes_provider = {
         "name": "Apex Local", "api": OPENAI_BASE, "transport": "chat_completions", **({"api_key": key} if signed else {}),
         "default_model": model_id, "request_timeout_seconds": REQUEST_TIMEOUT_S,
-        "models": {model_id: {"context_length": context}},
+        "models": {model_id: {"context_length": floored}},
     }
     hermes_mcp = ("child", "mcp_servers", "apex", dict(MCP_ENTRY))
     claw_openai = {
@@ -270,7 +275,7 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
         "timeoutSeconds": REQUEST_TIMEOUT_S,
         "models": [{"id": model_id, "name": model_name, "reasoning": False, "input": ["text"],
                     "cost": zero_cost, "contextWindow": context, "contextTokens": context,
-                    "maxTokens": MAX_OUTPUT_TOKENS}],
+                    "maxTokens": output}],
     }
     claw_ollama = {
         "baseUrl": API_BASE, "apiKey": key, "api": "ollama",
@@ -280,13 +285,21 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
     opencode_provider = {
         "npm": "@ai-sdk/openai-compatible", "name": "Apex Local",
         "options": {"baseURL": OPENAI_BASE, **({"apiKey": f"{{file:{token_path().as_posix()}}}"} if signed else {}), "headerTimeout": 600000, "chunkTimeout": False},
-        "models": {model_id: {"name": f"{model_name} (1M context)",
-                              "limit": {"context": context, "output": MAX_OUTPUT_TOKENS}}},
+        "models": {model_id: {"name": f"{model_name} ({window} context)",
+                              "limit": {"context": context, "output": output}}},
+    }
+    # A provider of @deepseek-ai/dsh-llm-pi-ai. The key is a header: `apiKeyEnv` fails in a shell without the
+    # variable, and the file that can hold it (.credentials.yaml) is a credential store, which Apex never opens.
+    dsh_provider = {
+        "displayName": "Apex Local", "api": "openai-completions", "baseURL": OPENAI_BASE,
+        "headers": {"Authorization": f"Bearer {key}"},
+        "timeoutMs": REQUEST_TIMEOUT_S * 1000, "streamIdleTimeoutMs": REQUEST_TIMEOUT_S * 1000,
+        "models": [{"id": model_id, "name": model_name, "contextWindow": context, "maxTokens": output}],
     }
     pi_provider = {
         "baseUrl": OPENAI_BASE, "api": "openai-completions", "apiKey": key,
         "models": [{"id": model_id, "name": model_name, "reasoning": False, "input": ["text"],
-                    "contextWindow": context, "maxTokens": MAX_OUTPUT_TOKENS, "cost": zero_cost}],
+                    "contextWindow": context, "maxTokens": output, "cost": zero_cost}],
     }
 
     return {
@@ -355,6 +368,9 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
                                f"{REQUEST_TIMEOUT_S} s request timeout) and mcp_servers.apex to config.yaml.",
                     "edits": [{"path": hermes_yaml, "format": "yaml",
                                "ops": [("child", "providers", "apex", hermes_provider), hermes_mcp]}],
+                    "warnings": [] if context >= MIN_CONTEXT_TOKENS else [
+                        f"Hermes needs a window of 64,000 tokens or more. This model has {context:,}: a long chat will not fit. "
+                        "Start the engine with a larger window before you use Hermes."],
                     "next_steps": [
                         f"Select the model in Hermes with: /model custom:apex:{model_id}",
                         f"Optional, legacy: HERMES_API_TIMEOUT={REQUEST_TIMEOUT_S} in your shell "
@@ -406,6 +422,22 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
                 "mcp": _mcp_mode("MCP server only",
                                  [{"path": opencode_json, "format": "json", "ops": opencode_mcp_ops}]),
             },
+        },
+        "dsh": {
+            "title": "DeepSeek Harness", "frontier": False, "executables": ("dsh",),
+            "dirs": (dsh_yaml.parent,), "default_mode": "provider", "hybrid_mode": None,
+            "modes": {"provider": {
+                "title": "Provider 'apex'", "kind": "file", "protocol": "openai-chat", "subscription_safe": True,
+                "summary": f"Adds provider 'apex' (OpenAI-compatible, {OPENAI_BASE}) to the llm-pi-ai section of "
+                           "settings.yaml; your default model is untouched.",
+                "edits": [{"path": dsh_yaml, "format": "yaml",
+                           "ops": [("child", ("llm-pi-ai", "providers"), "apex", dsh_provider)]}],
+                "next_steps": [
+                    f"In `dsh web`, select the model {model_id} of 'Apex Local'.",
+                    "For `dsh --profile headless`, set the default model in settings.yaml: "
+                    f"agent-default-model: {{provider: apex, model: {json.dumps(model_id)}}}",
+                ],
+            }},
         },
         "antigravity": {
             "title": "Antigravity", "frontier": True, "executables": (),

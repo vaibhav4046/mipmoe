@@ -238,3 +238,43 @@ def test_no_unmeasured_speed_claim_in_any_preset_text():
     for p in {**profiles.MODES, **profiles.PROFILES}.values():
         text = " ".join(profiles.profile_notes(p))
         assert "100 tok/s" not in text and "40-70" not in text
+
+
+def test_light_mode_is_a_small_model_wholly_on_the_card_with_its_own_drafter(monkeypatch, tmp_path):
+    from apex_harness.backends.llama_backend import LlamaBackend
+
+    engine = LlamaBackend()
+    engine.binary = "llama-server"
+    monkeypatch.setattr(engine, "_require", lambda: None)
+    draft = tmp_path / "mtp.gguf"
+    draft.write_bytes(b"x")
+    prof = profiles.get("light")
+    assert prof.model == profiles.LIGHT and prof.drafter.endswith(".gguf")
+    opts = {**cli._profile_opts(prof), "drafter": str(draft)}
+    argv = list(engine.launch_command("m.gguf", prof.ctx, 8080, slots=prof.slots, **opts))
+    assert argv[argv.index("--spec-type") + 1] == "draft-mtp" and argv[argv.index("-md") + 1] == str(draft)
+    assert argv[argv.index("-ngl") + 1] == "99" and argv[argv.index("-c") + 1] == "32768"
+    assert "-ncmoe" not in argv and "--cpu-moe" not in argv and "ngram-mod" not in argv
+    with pytest.raises(ValueError, match="drafter"):
+        engine.launch_command("m.gguf", prof.ctx, 8080, **{**opts, "drafter": str(tmp_path / "no.gguf")})
+
+
+@pytest.mark.parametrize(("free_gib", "locked"), [(6.0, True), (4.0, False)])
+def test_fast_mode_locks_the_processor_experts_only_when_they_fit(monkeypatch, free_gib, locked):
+    """Without the lock Windows moves them to disk when other programs need memory: 26.9 against 50.2 tok/s (memory_lock.json)."""
+    from types import SimpleNamespace
+
+    from apex_harness.backends.base import LaunchCommand
+    from apex_harness.daemon import workingset
+
+    monkeypatch.setattr(workingset, "cpu_expert_ranges", lambda model, layers: [(model, 0, int(3.7 * 2**30))] if layers == 26 else [])
+    monkeypatch.setattr("psutil.virtual_memory", lambda: SimpleNamespace(available=int(free_gib * 2**30)))
+    argv = list(cli._apply_profile(LaunchCommand(["llama-server", "-m", "m.gguf", "--load-mode", "mmap", "--lazy-mode", "on"], cwd="engine"), profiles.get("fast")))
+    assert argv[argv.index("--load-mode") + 1] == ("mlock" if locked else "mmap")
+    assert argv[argv.index("--lazy-mode") + 1] == ("off" if locked else "on") and argv.count("--load-mode") == 1
+
+
+def test_a_profile_keeps_the_folder_that_the_engine_starts_in():
+    from apex_harness.backends.base import LaunchCommand
+
+    assert cli._apply_profile(LaunchCommand(["x"], cwd="engine"), profiles.get("fast")).cwd == "engine"

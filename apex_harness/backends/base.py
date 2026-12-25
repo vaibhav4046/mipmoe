@@ -37,11 +37,11 @@ class LaunchCommand(list):
     """An argv (a plain list) plus the environment additions it needs."""
 
     def __init__(self, argv: list[str], env: dict[str, str] | None = None,
-                 notes: tuple[str, ...] = ()) -> None:
+                 notes: tuple[str, ...] = (), cwd: str | None = None) -> None:
         super().__init__(argv)
         self.env: dict[str, str] = dict(env or {})
         self.notes: tuple[str, ...] = tuple(notes)
-        self.cwd: str | None = None      # None: the folder of the caller
+        self.cwd = cwd      # None: the folder of the caller
 
     def full_env(self, base: dict[str, str] | None = None) -> dict[str, str]:
         """The process environment to start the argv with."""

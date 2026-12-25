@@ -77,15 +77,15 @@ def _parse(path: Path) -> dict:
 def test_expected_apps_are_registered() -> None:
     assert set(connectors.APP_IDS) == {
         "claude", "codex", "hermes", "openclaw", "opencode", "antigravity",
-        "cursor", "cline", "roo", "pi", "ollama", "openai", "anthropic",
+        "cursor", "cline", "roo", "pi", "ollama", "openai", "anthropic", "dsh",
     }
-    assert ("codex", "profile") in FILE_MODES and ("claude", "mcp") in FILE_MODES
+    assert ("codex", "profile") in FILE_MODES and ("claude", "mcp") in FILE_MODES and ("dsh", "provider") in FILE_MODES
 
 
 @pytest.mark.parametrize(("app", "mode"), FILE_MODES)
 def test_every_path_stays_inside_the_injected_home(tmp_path: Path, monkeypatch, app: str, mode: str) -> None:
     for name in ("CODEX_HOME", "HERMES_HOME", "CLAUDE_CONFIG_DIR", "OPENCLAW_CONFIG_PATH",
-                 "PI_CODING_AGENT_DIR", "CLINE_DIR"):
+                 "PI_CODING_AGENT_DIR", "CLINE_DIR", "DSH_HOME"):
         monkeypatch.setenv(name, str(tmp_path.parent / "elsewhere"))
     for edit in _edits(tmp_path, app, mode):
         assert edit["path"].is_relative_to(tmp_path)
@@ -510,6 +510,124 @@ def test_every_app_lists_sources_and_unverified_keys_are_not_written(tmp_path: P
         assert dropped not in written
 
 
+# --- DeepSeek Harness: settings.yaml, section llm-pi-ai -----------------------
+
+DSH_USER = (
+    "# my dsh settings\n"
+    "agent-default-model:\n"
+    "  provider: deepseek-official\n"
+    "  model: deepseek-v4-flash\n"
+    "llm-pi-ai:\n"
+    "  providers:\n"
+    "    other:\n"
+    "      apiKeyEnv: OTHER_KEY  # keep me\n"
+    "ui:\n"
+    "  theme: dark\n"
+)
+
+
+def _dsh_file(home: Path, text: str) -> Path:
+    path = home / ".dsh" / "settings.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+    return path
+
+
+def test_dsh_provider_has_the_served_model_window_and_output_limit(tmp_path: Path, monkeypatch) -> None:
+    yaml = pytest.importorskip("yaml")
+    from apex_harness.connectors import core
+
+    monkeypatch.setattr(core, "served", lambda home=None: ("cascade3-30b-a3b", "Cascade 3", 8192))
+    path = _dsh_file(tmp_path, DSH_USER.replace("\n", "\r\n"))
+
+    result = connectors.connect_app("dsh", None, tmp_path)
+
+    raw = path.read_bytes()
+    assert result["config_path"] == str(path) and b"\n" not in raw.replace(b"\r\n", b"")
+    data = yaml.safe_load(raw.decode("utf-8"))
+    before = yaml.safe_load(DSH_USER)
+    assert data["agent-default-model"] == before["agent-default-model"] and data["ui"] == before["ui"]
+    assert data["llm-pi-ai"]["providers"]["other"] == {"apiKeyEnv": "OTHER_KEY"}
+    assert data["llm-pi-ai"]["providers"]["apex"] == {
+        "displayName": "Apex Local",
+        "api": "openai-completions",
+        "baseURL": "http://127.0.0.1:8081/v1",
+        "headers": {"Authorization": f"Bearer {app_table.LOCAL_KEY}"},
+        "timeoutMs": 1_800_000,
+        "streamIdleTimeoutMs": 1_800_000,
+        "models": [{"id": "cascade3-30b-a3b", "name": "Cascade 3", "contextWindow": 8192, "maxTokens": 2048}],
+    }
+    assert any("cascade3-30b-a3b" in step for step in result["next_steps"])
+    assert not (tmp_path / ".dsh" / ".credentials.yaml").exists()
+    assert connectors.connect_app("dsh", None, tmp_path)["changed"] is False
+
+    connectors.disconnect_app("dsh", None, tmp_path)
+    assert path.read_bytes() == DSH_USER.replace("\n", "\r\n").encode("utf-8")
+
+
+@pytest.mark.parametrize("original", [
+    "llm-pi-ai:\n",
+    "llm-pi-ai:\n  # nothing yet\nui:\n  theme: dark\n",
+    "llm-pi-ai:\n    other: 1\n",
+    "llm-pi-ai:\n  providers:\nui:\n  theme: dark\n",
+    "llm-pi-ai:\n  providers:",
+])
+def test_dsh_creates_only_the_levels_that_are_missing(tmp_path: Path, original: str) -> None:
+    yaml = pytest.importorskip("yaml")
+    path = _dsh_file(tmp_path, original)
+
+    connectors.connect_app("dsh", None, tmp_path)
+
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert data["llm-pi-ai"]["providers"]["apex"]["api"] == "openai-completions"
+    assert connectors.connect_app("dsh", None, tmp_path)["changed"] is False
+    connectors.disconnect_app("dsh", None, tmp_path)
+    after = path.read_text(encoding="utf-8")
+    assert after == original if original.endswith("\n") else after == original + "\n"
+
+
+def test_dsh_disconnect_keeps_a_provider_that_the_user_added_later(tmp_path: Path) -> None:
+    yaml = pytest.importorskip("yaml")
+    connectors.connect_app("dsh", None, tmp_path)
+    path = tmp_path / ".dsh" / "settings.yaml"
+    text = path.read_text(encoding="utf-8")
+    assert "  providers:\n" in text
+    path.write_text(text.replace("  providers:\n", "  providers:\n    mine:\n      api: x\n"), encoding="utf-8")
+
+    connectors.disconnect_app("dsh", None, tmp_path)
+
+    assert yaml.safe_load(path.read_text(encoding="utf-8")) == {"llm-pi-ai": {"providers": {"mine": {"api": "x"}}}}
+
+
+@pytest.mark.parametrize("original", [
+    "llm-pi-ai: {}\n",
+    "llm-pi-ai:\n  providers: {}\n",
+    "llm-pi-ai:\n  providers:\n  - a\n",
+])
+def test_dsh_refuses_a_shape_that_it_cannot_merge(tmp_path: Path, original: str) -> None:
+    path = _dsh_file(tmp_path, original)
+
+    with pytest.raises(connectors.ConnectorError, match="left untouched"):
+        connectors.connect_app("dsh", None, tmp_path)
+
+    assert path.read_text(encoding="utf-8") == original and len(list(path.parent.iterdir())) == 1
+
+
+def test_dsh_home_override_and_the_key_after_rotate(tmp_path: Path, monkeypatch) -> None:
+    from apex_harness.connectors import core
+
+    table = app_table.build(tmp_path, {"DSH_HOME": str(tmp_path / "elsewhere")}, "m", "M", 32768)
+    assert table["dsh"]["modes"]["provider"]["edits"][0]["path"] == tmp_path / "elsewhere" / "settings.yaml"
+
+    key = "apex-" + "k" * 43
+    monkeypatch.setattr(core, "_key", lambda: key)
+    result = connectors.connect_app("dsh", None, tmp_path)
+
+    assert key in (tmp_path / ".dsh" / "settings.yaml").read_text(encoding="utf-8")
+    assert key not in json.dumps(result) and key not in json.dumps(connectors.app_info("dsh", tmp_path))
+    assert connectors.apps_with_key(key, tmp_path) == ["connect dsh --mode provider"]
+
+
 # --- live probe (HTTP client and process spawn are injected) ----------------
 
 REPLIES = {
@@ -532,6 +650,7 @@ ROUTES = {
         ("codex", "profile", "openai-responses"),
         ("opencode", "provider", "openai-chat"),
         ("hermes", "provider", "openai-chat"),
+        ("dsh", "provider", "openai-chat"),
         ("claude", "base-url", "anthropic-messages"),
         ("anthropic", None, "anthropic-messages"),
         ("ollama", None, "ollama"),
@@ -600,3 +719,35 @@ def test_legacy_ids_are_frozen_and_new_apps_are_v2_only() -> None:
         connectors.connect("codex")
     with pytest.raises(connectors.ConnectorError, match="unknown mode"):
         connectors.connect_app("codex", "nope")
+
+
+def test_connect_writes_the_model_and_window_that_are_served(tmp_path: Path, monkeypatch) -> None:
+    """A tool that is told a larger window than the engine has sends requests that do not fit."""
+    from apex_harness.connectors import core
+
+    monkeypatch.setattr(core, "served", lambda home=None: ("cascade3-30b-a3b", "Nemotron-Labs-Cascade-3-30B-A3B", 32768))
+    table = connectors.specs(tmp_path)[1]
+
+    def value(app: str, key: str):
+        for edit in table[app]["modes"]["provider"]["edits"]:
+            for op in edit["ops"]:
+                if isinstance(op, tuple) and len(op) > 2 and isinstance(op[2], dict) and key in repr(op[2]):
+                    return op[2]
+        raise AssertionError(f"no {key} for {app}")
+
+    opencode = value("opencode", "limit")["models"]["cascade3-30b-a3b"]
+    assert opencode["limit"] == {"context": 32768, "output": 8192} and "(32K context)" in opencode["name"]
+    assert value("openclaw", "contextWindow")["models"][0]["contextWindow"] == 32768
+    hermes = table["hermes"]["modes"]["provider"]
+    assert any("64,000" in line for line in hermes.get("warnings", []))
+
+
+def test_the_served_model_comes_from_the_running_engine(monkeypatch) -> None:
+    from apex_harness.connectors import core
+
+    monkeypatch.delenv("APEX_HOME", raising=False)
+    monkeypatch.setattr(core, "running_engine", lambda: ("Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf", 16384))
+    assert core.served() == ("cascade3-30b-a3b", "Nemotron-Labs-Cascade-3-30B-A3B", 16384)
+    monkeypatch.setattr(core, "running_engine", lambda: ("my-own-model.gguf", 8192))
+    assert core.served() == ("my-own-model", "my-own-model", 8192)
+

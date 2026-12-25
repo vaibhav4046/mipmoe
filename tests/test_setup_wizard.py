@@ -583,3 +583,15 @@ def test_only_a_llama_server_counts_as_the_engine(monkeypatch, headers, engine) 
 
     monkeypatch.setattr(httpx, "get", get)
     assert setup_wizard._is_engine(8080) is engine
+
+
+def test_a_small_card_gets_the_small_model_first_and_a_normal_card_does_not(tmp_path: Path) -> None:
+    from apex_harness.daemon import profiles
+
+    small = [c.model_id for c in setup_wizard.choices(Machine(16.0, 200.0, "x", 4.0), tmp_path)]
+    assert small[0] == "neohorse-1-4b"
+    normal = [c.model_id for c in setup_wizard.choices(LAPTOP, tmp_path)]
+    assert normal[:2] == ["cascade3-30b-a3b", "qwen4-35b-a3b"] and "neohorse-1-4b" in normal[: setup_wizard.MAX_CHOICES]
+    path = cli.ROOT / profiles.LIGHT
+    for vram in (4.0, 6.0):
+        assert setup_wizard.serve_args(path, vram) == ["--mode", "light", "--model", str(path)]

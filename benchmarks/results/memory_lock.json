@@ -1,0 +1,406 @@
+{
+ "metric": "single_stream",
+ "model": "Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf",
+ "ctx": 32768,
+ "max_tokens": 128,
+ "what": "Writing speed of fast mode with the CPU experts mapped from the file (plain) or locked in RAM (locked). free: the laptop as it was. busy: another program took RAM until about 0.7 GB was free.",
+ "median_tok_s": {
+  "free-plain": 41.2,
+  "free-locked": 48.2,
+  "busy-plain": 26.9,
+  "busy-locked": 50.2
+ },
+ "rows": [
+  {
+   "at": "2026-12-25T01:56:11",
+   "label": "free-plain-1",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8"
+   ],
+   "decode_tok_s_median": 25.1,
+   "by_prompt": {
+    "code_lru": 24.28,
+    "code_csv": 21.78,
+    "prose_tcp": 26.01,
+    "math": 39.02
+   },
+   "same_text_as_first_run": null,
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 105.68,
+   "lowest_free_ram_gb": 0.125,
+   "pagefile_delta_mib": 1615.9
+  },
+  {
+   "at": "2026-12-25T01:57:11",
+   "label": "free-locked-1",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8",
+    "--load-mode",
+    "mlock",
+    "--lazy-mode",
+    "off"
+   ],
+   "decode_tok_s_median": 43.1,
+   "by_prompt": {
+    "code_lru": 20.65,
+    "code_csv": 42.05,
+    "prose_tcp": 44.08,
+    "math": 45.94
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 3886.5,
+   "lowest_free_ram_gb": 1.709,
+   "pagefile_delta_mib": 1504.6
+  },
+  {
+   "at": "2026-12-25T01:59:12",
+   "label": "busy-plain-1",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8"
+   ],
+   "decode_tok_s_median": 22.6,
+   "by_prompt": {
+    "code_lru": 17.29,
+    "code_csv": 27.87,
+    "prose_tcp": 33.11,
+    "math": 17.21
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 310.49,
+   "lowest_free_ram_gb": 0.001,
+   "pagefile_delta_mib": 682.5
+  },
+  {
+   "at": "2026-12-25T02:01:29",
+   "label": "busy-locked-1",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8",
+    "--load-mode",
+    "mlock",
+    "--lazy-mode",
+    "off"
+   ],
+   "decode_tok_s_median": 27.9,
+   "by_prompt": {
+    "code_lru": 36.41,
+    "code_csv": 19.41,
+    "prose_tcp": 16.77,
+    "math": 36.47
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5808.0,
+   "shared_gpu_growth_mib": 3809.79,
+   "lowest_free_ram_gb": 0.001,
+   "pagefile_delta_mib": -350.5
+  },
+  {
+   "at": "2026-12-25T02:02:34",
+   "label": "free-plain-2",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8"
+   ],
+   "decode_tok_s_median": 43.3,
+   "by_prompt": {
+    "code_lru": 37.07,
+    "code_csv": 48.27,
+    "prose_tcp": 38.59,
+    "math": 47.92
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 105.51,
+   "lowest_free_ram_gb": 0.086,
+   "pagefile_delta_mib": 61.0
+  },
+  {
+   "at": "2026-12-25T02:03:31",
+   "label": "free-locked-2",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8",
+    "--load-mode",
+    "mlock",
+    "--lazy-mode",
+    "off"
+   ],
+   "decode_tok_s_median": 49.3,
+   "by_prompt": {
+    "code_lru": 48.5,
+    "code_csv": 50.05,
+    "prose_tcp": 49.58,
+    "math": 48.96
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 3884.67,
+   "lowest_free_ram_gb": 2.142,
+   "pagefile_delta_mib": 155.6
+  },
+  {
+   "at": "2026-12-25T02:04:52",
+   "label": "busy-plain-2",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8"
+   ],
+   "decode_tok_s_median": 43.5,
+   "by_prompt": {
+    "code_lru": 30.91,
+    "code_csv": 43.61,
+    "prose_tcp": 46.78,
+    "math": 43.36
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 239.77,
+   "lowest_free_ram_gb": 0.001,
+   "pagefile_delta_mib": 3698.4
+  },
+  {
+   "at": "2026-12-25T02:06:28",
+   "label": "busy-locked-2",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8",
+    "--load-mode",
+    "mlock",
+    "--lazy-mode",
+    "off"
+   ],
+   "decode_tok_s_median": 50.6,
+   "by_prompt": {
+    "code_lru": 50.41,
+    "code_csv": 48.57,
+    "prose_tcp": 50.71,
+    "math": 51.31
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 3890.47,
+   "lowest_free_ram_gb": 0.001,
+   "pagefile_delta_mib": 2165.3
+  },
+  {
+   "at": "2026-12-25T02:08:27",
+   "label": "free-plain-3",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8"
+   ],
+   "decode_tok_s_median": 41.2,
+   "by_prompt": {
+    "code_lru": 25.94,
+    "code_csv": 40.19,
+    "prose_tcp": 42.6,
+    "math": 42.18
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 261.76,
+   "lowest_free_ram_gb": 0.002,
+   "pagefile_delta_mib": -367.2
+  },
+  {
+   "at": "2026-12-25T02:09:20",
+   "label": "free-locked-3",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8",
+    "--load-mode",
+    "mlock",
+    "--lazy-mode",
+    "off"
+   ],
+   "decode_tok_s_median": 48.2,
+   "by_prompt": {
+    "code_lru": 49.15,
+    "code_csv": 48.68,
+    "prose_tcp": 47.63,
+    "math": 45.36
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 3885.07,
+   "lowest_free_ram_gb": 0.625,
+   "pagefile_delta_mib": -1503.4
+  },
+  {
+   "at": "2026-12-25T02:11:22",
+   "label": "busy-plain-3",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8"
+   ],
+   "decode_tok_s_median": 26.9,
+   "by_prompt": {
+    "code_lru": 17.72,
+    "code_csv": 17.01,
+    "prose_tcp": 36.02,
+    "math": 37.83
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 208.96,
+   "lowest_free_ram_gb": 0.001,
+   "pagefile_delta_mib": 2227.5
+  },
+  {
+   "at": "2026-12-25T02:12:33",
+   "label": "busy-locked-3",
+   "flags": [
+    "-ctk",
+    "q8_0",
+    "-ctv",
+    "q8_0",
+    "-ncmoe",
+    "26",
+    "-t",
+    "8",
+    "--load-mode",
+    "mlock",
+    "--lazy-mode",
+    "off"
+   ],
+   "decode_tok_s_median": 50.2,
+   "by_prompt": {
+    "code_lru": 49.44,
+    "code_csv": 49.95,
+    "prose_tcp": 50.45,
+    "math": 50.95
+   },
+   "same_text_as_first_run": {
+    "label": "free-plain-1",
+    "at": "2026-12-25T01:56:11",
+    "same": 4,
+    "of": 4
+   },
+   "vram_mib": 5797.0,
+   "shared_gpu_growth_mib": 3983.13,
+   "lowest_free_ram_gb": 0.001,
+   "pagefile_delta_mib": 2528.7
+  }
+ ]
+}

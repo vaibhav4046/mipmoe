@@ -33,10 +33,12 @@ class Profile:
     engine_overrides: tuple[tuple[str, str], ...] = ()   # llama-style flag -> value applied to the argv
     model: str | None = None        # repo-relative GGUF the profile is sized for; --model overrides it
     resident_cpu_moe_layers: int | None = None   # llama only: keep experts in VRAM except this many layers
+    lock_experts: bool = False      # llama only: keep the experts on the CPU locked in RAM when they fit
     ubatch: int | None = None   # llama only: tokens read in one step. Larger reads faster and takes more video memory
     kv_in_host: bool = False   # resident layout with K/V in host RAM, where the host KV tier keeps it
     ngram_rollback: bool = True     # llama only: keep 64 copies of the recurrent state; too large for Mamba layers
-    drafter: str | None = None      # llama only: repo-relative DFlash2 GGUF that drafts new text
+    drafter: str | None = None      # llama only: repo-relative GGUF of a small model that drafts new text
+    draft_type: str = "draft-dflash2"    # llama only: "draft-mtp" runs a small dense model wholly on the card
     pager_mode: str | None = None   # context pager mode that supplies the long context
     hot_window_tokens: int | None = None
     ram_keep_gib: float = 4.0
@@ -53,6 +55,8 @@ class Profile:
 KV_TIER_ENV = (("MIPMOE_KV_TIER", "1"),)
 CASCADE = "tools/models/Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-Q2_0.gguf"
 CASCADE_IQ4 = "tools/models/Nemotron-Labs-Cascade-3-30B-A3B-LayerFit-IQ4_NL.gguf"
+LIGHT = "tools/models/model-Paretrix-Mini-30pc.gguf"       # NeoHorse 4B, apache-2.0
+LIGHT_DRAFT = "tools/models/mtp-lite32K-Paretrix-Balanced.gguf"
 
 PROFILES: dict[str, Profile] = {
     "6gb-vram": Profile(
@@ -105,7 +109,7 @@ MODES: dict[str, Profile] = {
     "fast": Profile(
         name="fast", description="Cascade-3 30B at 2 bits, 32K window, about half of the experts in VRAM, one stream",
         backend="llama", ctx=32768, kv="q8_0", slots=1, vram_cap_mib=6144, min_free_ram_gib=5.0, recommended_free_ram_gib=7.0,
-        model=CASCADE, resident_cpu_moe_layers=26, ubatch=1024, ngram_rollback=False, verified=False,
+        model=CASCADE, resident_cpu_moe_layers=26, lock_experts=True, ubatch=1024, ngram_rollback=False, verified=False,
         # at 2 bits this model sometimes reasons in circles; the limit makes it act
         engine_overrides=(("--reasoning-budget", "4096"), ("--reasoning-budget-message", " I have reasoned enough and act now."),
                           ("--spec-ngram-mod-n-max", "192")),     # file edits: 110 tok/s against 89 with 64 (resident_code_edit.json)
@@ -128,6 +132,13 @@ MODES: dict[str, Profile] = {
         notes=("pruned model (128 of 256 experts per layer): 21 of 24 small functions pass, the unpruned model passes 24; check its output",
                "the speed comes from output that repeats the prompt (renames, small edits); for new text use resident-write",
                "not for `apex agent`: this pruned model breaks its tool calls (3 of 24 agent tasks, against 23 for resident-full)")),
+    "light": Profile(
+        name="light", description="NeoHorse 4B with its drafter, wholly on the card: quick, and for small graphics cards",
+        backend="llama", ctx=32768, kv="q8_0", slots=1, vram_cap_mib=4096, min_free_ram_gib=4.0, recommended_free_ram_gib=6.0,
+        model=LIGHT, drafter=LIGHT_DRAFT, draft_type="draft-mtp", verified=False, evidence=("benchmarks/results/workers.json",),
+        notes=("a small model: quick, and weaker than the 30B model on long or hard work",
+               "new code 111 tok/s, one stream, 16K window, median of 3 (workers.json); not measured at this 32K window",
+               "get the model with: apex pull neohorse-1-4b")),
     "resident-write": Profile(
         name="resident-write", description="REAP128 pruned model held in VRAM with a DFlash2 drafter, for writing new code and prose",
         backend="llama", ctx=4096, slots=1, vram_cap_mib=6144, min_free_ram_gib=6.0, recommended_free_ram_gib=8.0,

@@ -277,3 +277,16 @@ def test_messages_route_header(mock_server, monkeypatch: pytest.MonkeyPatch) -> 
     plan = json.loads(response.headers["x-apex-route"])
     assert plan["workload"] == "chat"
     assert "x-apex-cache-control" in response.headers
+
+
+def test_a_long_text_without_spaces_does_not_stop_the_server() -> None:
+    import time
+
+    from apex_harness.router import _FILE_PATH_RE
+
+    started = time.perf_counter()
+    for text in ("a" * 300_000, "a-" * 150_000, "a/" * 150_000, "a." * 150_000):
+        _FILE_PATH_RE.findall(text)
+    assert time.perf_counter() - started < 3
+    found = _FILE_PATH_RE.findall(r"see src/app/main.py and C:\\work\\notes.txt, ./run.sh, config.toml, /etc/x/site.yaml")
+    assert [name.replace("\\", "/").rsplit("/", 1)[-1] for name in found] == ["main.py", "notes.txt,", "run.sh", "config.toml", "site.yaml"]

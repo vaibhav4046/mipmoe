@@ -631,14 +631,40 @@ def test_thinking_blocks_in_history_are_accepted(upstream: FakeUpstream, monkeyp
     assert stabilised["reasoning_content"] == "Need the tool."  # the tool loop still runs, so the model keeps its reason
     assert stabilised["content"] == "Checking."
 
+    # A later request only appends: the engine has read the old reasoning, so a changed turn would be read again with all
+    # that follows it. Claude Code also puts text next to a tool result, which is a new user message here.
     later = history_with_thinking()
+    later["messages"][-1]["content"].append({"type": "text", "text": "<system-reminder>date</system-reminder>"})
     later["messages"] = [*later["messages"], {"role": "assistant", "content": "Sunny."}, {"role": "user", "content": "And tomorrow?"}]
     assert client().post("/v1/messages", json=later).status_code == 200
-    assert "reasoning_content" not in upstream.chat_bodies()[1]["messages"][2]  # finished turns keep one shape
+    first, second = (body["messages"] for body in upstream.chat_bodies())
+    assert second[: len(first)] == first
 
     monkeypatch.setenv("APEX_MIDDLEWARE", "0")
     assert client().post("/v1/messages", json=history_with_thinking()).status_code == 200
     assert upstream.chat_bodies()[2]["messages"][2]["reasoning_content"] == "Need the tool."
+
+
+def test_the_changing_claude_code_header_is_not_part_of_the_prompt(upstream: FakeUpstream):
+    def request(cch: str, as_blocks: bool) -> dict:
+        header = f"x-anthropic-billing-header: cc_version=2.1.101.e51; cc_entrypoint=cli; cch={cch};"
+        body = anthropic_body(cached=True)
+        body["system"] = ([{"type": "text", "text": header}, {"type": "text", "text": "You are Claude Code.", "cache_control": {"type": "ephemeral"}}]
+                          if as_blocks else header + "You are Claude Code.")
+        return body
+
+    for as_blocks in (True, False):
+        upstream.reset()
+        for cch in ("a5145", "0b7c2", "ffe01", "12abc"):
+            assert client().post("/v1/messages", json=request(cch, as_blocks)).status_code == 200
+        sent = upstream.chat_bodies()
+        assert {body["messages"][0]["content"] for body in sent} == {"You are Claude Code."}
+        assert len({body["id_slot"] for body in sent}) == 1      # the slot is chosen from the system prompt
+
+    only_header = {**anthropic_body(), "system": "x-anthropic-billing-header: cc_version=2; cch=00000;"}
+    assert api.anthropic_to_openai(only_header)["messages"][0]["role"] == "user"
+    quoted = {**anthropic_body(), "system": "Explain the x-anthropic-billing-header: cch=1; line."}
+    assert api.anthropic_to_openai(quoted)["messages"][0]["content"] == quoted["system"]
 
 
 # ---------------------------------------------------------------------------
@@ -838,19 +864,21 @@ def test_tool_definitions_reach_the_backend_in_one_canonical_form(upstream: Fake
     assert snapshot["canonicalisations_applied"] == 2
 
 
-def test_assistant_history_is_normalised_on_every_path(upstream: FakeUpstream):
+def test_assistant_history_reaches_the_backend_as_sent(upstream: FakeUpstream):
     history = [
         {"role": "system", "content": "  keep  me \n"},
         {"role": "user", "content": "hi"},
-        {"role": "assistant", "content": "<think>hmm</think>\n\nHello."},
+        {"role": "assistant", "content": "", "reasoning_content": "look first", "tool_calls": [tool_call("get_time", "{}")]},
+        {"role": "tool", "tool_call_id": "call_1", "content": "noon"},
+        {"role": "assistant", "content": "<think>hmm</think>\n\nHello.", "reasoning_content": "greet"},
         {"role": "user", "content": "again"},
     ]
     client().post("/v1/chat/completions", json={"model": "m", "messages": history})
-    client().post("/api/chat", json={"model": "m", "messages": history, "stream": False})
-    for sent in upstream.chat_bodies():
-        assert sent["messages"][0] == {"role": "system", "content": "  keep  me \n"}
-        assert sent["messages"][2] == {"role": "assistant", "content": "Hello."}
-    assert metrics()["canonicalisations_applied"] == 2
+    client().post("/api/chat", json={"model": "m", "messages": history[:2] + history[-2:], "stream": False})
+    first, second = upstream.chat_bodies()
+    assert first["messages"] == history
+    assert second["messages"][2]["content"] == history[4]["content"]
+    assert metrics()["canonicalisations_applied"] == 0
 
 
 def test_chat_completion_tool_call_is_repaired(upstream: FakeUpstream):

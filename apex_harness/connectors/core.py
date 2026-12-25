@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import urllib.error
@@ -28,7 +29,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from .. import auth
+from .. import auth, registry
 from . import apps, textedit
 from .textedit import EditError
 
@@ -83,6 +84,48 @@ def context_length() -> int:
         return CONTEXT_LENGTH
 
 
+def running_engine() -> tuple[str, int] | None:
+    """(model file, window of one request) of the engine that answers now, or None."""
+    import httpx
+
+    url = os.environ.get("APEX_BACKEND_URL", "http://127.0.0.1:8080").rstrip("/")
+    try:
+        props = httpx.get(url + "/props", timeout=2.0, **auth.client_options(url)).json()
+        return re.split(r"[\\/]", str(props["model_path"]))[-1], int(props["default_generation_settings"]["n_ctx"])
+    except (httpx.HTTPError, auth.AuthError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _chosen_model() -> tuple[str, int] | None:
+    """The same, for the model that setup chose, when no engine runs."""
+    from ..daemon import profiles
+    from ..setup_wizard import _saved_model, serve_args
+
+    saved = _saved_model()
+    if not saved:
+        return None
+    path, vram = saved
+    args = serve_args(path, vram)
+    option = dict(zip(args[::2], args[1::2]))
+    return path.name, int(option["--ctx"]) if "--ctx" in option else profiles.get(option.get("--mode") or option["--profile"]).ctx
+
+
+def served(home: str | Path | None = None) -> tuple[str, str, int]:
+    """(id, name, window) of the model that a connected tool reaches: the engine that runs, else the one that setup
+    chose, else the first model of the list. An explicit or test home looks at nothing outside it."""
+    found = None
+    if home is None and not os.environ.get("APEX_HOME"):
+        found = running_engine() or _chosen_model()
+    if found is None:
+        return model_id(), str(_model_entry().get("name") or "Qwen4-35B-A3B"), context_length()
+    file, window = found
+    for entry in registry.load().get("models", []):
+        if any(Path(f["path"]).name == file for v in entry.get("variants") or [] for f in registry.variant_files(v)):
+            return str(entry["id"]), str(entry["name"]), window
+    stem = Path(file).stem
+    return stem, stem, window
+
+
 def _key() -> str:
     try:
         return (auth.peek() if auth.enabled() else None) or apps.LOCAL_KEY
@@ -92,8 +135,8 @@ def _key() -> str:
 
 def specs(home: str | Path | None = None, key: str | None = None) -> tuple[Path, dict]:
     root, env = _root(home)
-    name = str(_model_entry().get("name") or "Qwen4-35B-A3B")
-    return root, apps.build(root, env, model_id(), name, context_length(), key or _key())
+    ident, name, window = served(home)
+    return root, apps.build(root, env, ident, name, window, key or _key())
 
 
 def _holds(path: Path, key: str) -> bool:

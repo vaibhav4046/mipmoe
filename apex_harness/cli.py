@@ -388,6 +388,8 @@ def _profile_opts(prof) -> dict:
         opts["ngram_rollback"] = False
     if prof.drafter is not None:
         opts["drafter"] = str(ROOT / prof.drafter)
+    if prof.draft_type != "draft-dflash2":
+        opts["draft_type"] = prof.draft_type
     if prof.backend == "polystrata":
         saved = sorted(WORK_DIR.glob("poly_cfg_*.json"))
         if saved:
@@ -400,17 +402,20 @@ def _with_key(cmd):
     """The launch command with the sign-in key in its environment. Engines that do not know the variable ignore it."""
     from apex_harness.backends.base import LaunchCommand
 
-    return LaunchCommand(list(cmd), env={**cmd.env, **auth.engine_env()}, notes=cmd.notes)
+    return LaunchCommand(list(cmd), env={**cmd.env, **auth.engine_env()}, notes=cmd.notes, cwd=cmd.cwd)
 
 
 def _apply_profile(cmd, prof):
     """The launch command with the profile's flag overrides, its environment and the sign-in key."""
     from apex_harness.backends.base import LaunchCommand, set_arg
+    from apex_harness.daemon import workingset
 
-    argv = list(cmd)
-    for flag, value in prof.engine_overrides:
+    argv, overrides = list(cmd), prof.engine_overrides
+    if prof.lock_experts and "-m" in argv and workingset.lock_fits(Path(argv[argv.index("-m") + 1]), prof.resident_cpu_moe_layers or 0):
+        overrides = (*overrides, ("--load-mode", "mlock"), ("--lazy-mode", "off"))
+    for flag, value in overrides:
         argv = set_arg(argv, flag, value)
-    return _with_key(LaunchCommand(argv, env={**cmd.env, **prof.env_dict()}, notes=cmd.notes))
+    return _with_key(LaunchCommand(argv, env={**cmd.env, **prof.env_dict()}, notes=cmd.notes, cwd=cmd.cwd))
 
 
 def _print_profile(prof, ctx: int) -> None:
@@ -774,6 +779,7 @@ def build_parser() -> argparse.ArgumentParser:
     from apex_harness.mcp_tools.jobs.cli import register as register_jobs
     from apex_harness.pool import register as register_pool
     from apex_harness.research import add_parser as register_research
+    from apex_harness.sites import register as register_sites
     from apex_harness.swarm.cli import add_parser as register_swarm
     from apex_harness.swarm.team_cli import add_parser as register_team
     from apex_harness.vault.cli import register as register_vault
@@ -781,7 +787,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     for register in (
         register_governance, register_vault, register_jobs, register_workflow, register_pool, register_agent, register_solve, register_openbook, register_model3d,
-        register_research, register_swarm, register_team, auth.register, register_setup,
+        register_research, register_swarm, register_team, auth.register, register_sites, register_setup,
     ):
         register(sub)
 

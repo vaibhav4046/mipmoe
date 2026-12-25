@@ -21,6 +21,7 @@ from apex_harness.gguf import Reader
 PROCESS_QUERY_INFORMATION = 0x0400
 PROCESS_SET_QUOTA = 0x0100
 READ_BYTES = 8 << 20
+LOCK_MARGIN = 1 << 30      # left for everything else on the computer
 
 
 def trim_working_set(pid: int) -> bool:
@@ -54,6 +55,17 @@ def cpu_expert_ranges(model: Path, cpu_layers: int) -> list[tuple[Path, int, int
             if block and int(block[1]) < cpu_layers:
                 ranges.append((shard, reader.data_offset + tensor["offset"], end - tensor["offset"]))
     return ranges
+
+
+def lock_fits(model: Path, cpu_layers: int) -> bool:
+    """Whether the experts on the CPU can be locked in RAM. Locked, other programs cannot push them out to the disk."""
+    import psutil
+
+    try:
+        need = sum(size for _, _, size in cpu_expert_ranges(model, cpu_layers))
+    except (OSError, ValueError, EOFError):
+        return False
+    return 0 < need <= psutil.virtual_memory().available - LOCK_MARGIN
 
 
 def read_cpu_experts(model: Path, cpu_layers: int) -> int:

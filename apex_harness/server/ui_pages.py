@@ -44,6 +44,7 @@ STATIC_TYPES = {
     "control.css": "text/css", "control.js": "text/javascript", "markdown.js": "text/javascript",
     "chat.js": "text/javascript", "browser.js": "text/javascript", "swarm.js": "text/javascript",
     "app.css": "text/css", "app.js": "text/javascript", "hub.js": "text/javascript", "theme.js": "text/javascript",
+    "sites.js": "text/javascript", "apex-connect.js": "text/javascript",
 }
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -68,7 +69,7 @@ CARD_ALIAS = {"openai": "openai-ide"}
 APP_ICONS = {
     "claude": "app-claude", "codex": "app-codex", "hermes": "app-hermes", "openclaw": "app-openclaw", "opencode": "app-opencode",
     "antigravity": "app-antigravity", "cursor": "app-cursor", "cline": "app-cline", "roo": "app-roo", "pi": "app-pi",
-    "ollama": "app-ollama", "openai": "app-openai", "anthropic": "app-anthropic",
+    "ollama": "app-ollama", "openai": "app-openai", "anthropic": "app-anthropic", "dsh": "plug",
 }
 PRIMARY_APPS = ("claude", "codex", "hermes", "openclaw", "opencode", "antigravity", "cursor", "cline", "ollama")
 HIGH_RISK_NOTE = "delete_weights, submit_external and spend can never be allowed by a manifest."

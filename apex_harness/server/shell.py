@@ -238,8 +238,16 @@ def render_settings() -> str:
             '<input name="address" type="url" placeholder="http://127.0.0.1:8888" aria-label="Address of your SearXNG server" hidden>'
             '<input name="key" type="password" autocomplete="off" placeholder="Your key" aria-label="Your key" hidden>'
             f'<button type="submit">{icon("check")}Save</button></form><p class="note" id="web-source-note" role="status"></p></section>'
+            '<section id="sites"><h2>Websites</h2><p>Let a website use the model on this computer in place of a paid key. It gets a key that works only from its own address. '
+            'It cannot see your chats, files, memory or tools. When you use the model, its answer stops.</p>'
+            '<form class="line" id="site-form"><label class="sr" for="site-address">Address of the website</label>'
+            '<input id="site-address" required maxlength="300" placeholder="https://example.com" autocomplete="off" autocapitalize="none" spellcheck="false">'
+            f'<button type="submit">{icon("plus")}Allow it</button></form><p class="note" id="site-status" role="status"></p>'
+            '<div id="site-key" hidden><label>Provider URL<input class="mono" id="site-url" readonly></label><label>Key<input class="mono" id="site-secret" readonly autocomplete="off"></label>'
+            '<label>Model<input class="mono" id="site-model" readonly></label></div>'
+            '<p class="quiet" id="site-none">No website may use the model.</p><ol class="rows" id="site-list"></ol></section>'
             f'<section><h2>Engine room</h2><ul class="rooms">{rooms}</ul></section></div>')
-    return frame("Settings", "settings", body, ("browser.js",))
+    return frame("Settings", "settings", body, ("browser.js", "sites.js"))
 
 
 def render_setup() -> str:

@@ -61,6 +61,31 @@ def test_llama_launch_command_passes_ctx(monkeypatch, ctx):
     assert cmd[cmd.index("-c") + 1] == str(ctx)
 
 
+@pytest.mark.parametrize(("free", "asked", "cram"), [(9000, None, "1024"), (2000, None, "0"), (2000, "2048", "2048"), (9000, "0", "0")])
+def test_the_ram_prompt_cache_is_bounded_and_needs_free_ram(monkeypatch, tmp_path, free, asked, cram):
+    from apex_harness.backends import llama_backend
+
+    monkeypatch.setattr(llama_backend, "_ram_free_mib", lambda: free)
+    monkeypatch.delenv("APEX_CACHE_RAM_MIB", raising=False)
+    if asked is not None:
+        monkeypatch.setenv("APEX_CACHE_RAM_MIB", asked)
+    b = _ready(monkeypatch, LlamaBackend())
+    drafter = tmp_path / "mtp.gguf"
+    drafter.write_bytes(b"x")
+    paths = ({}, {"resident_cpu_moe_layers": 26}, {"draft_type": "draft-mtp", "drafter": str(drafter)})
+    for opts in paths:
+        cmd = b.launch_command("model.gguf", 32768, 8088, **opts)
+        assert cmd.count("-cram") == 1 and cmd[cmd.index("-cram") + 1] == cram
+        # one saved state holds its checkpoints: with the default of 32 it would pass the limit and be skipped
+        assert ("--ctx-checkpoints" in cmd) == (cram != "0")
+
+
+def test_a_wrong_cache_size_is_refused(monkeypatch):
+    monkeypatch.setenv("APEX_CACHE_RAM_MIB", "lots")
+    with pytest.raises(ValueError, match="APEX_CACHE_RAM_MIB"):
+        _ready(monkeypatch, LlamaBackend()).launch_command("model.gguf", 4096, 8088)
+
+
 def test_polystrata_launch_command_flags(monkeypatch):
     b = _ready(monkeypatch, PolyStrataBackend())
     cmd = b.launch_command("model.gguf", 4096, 8088)

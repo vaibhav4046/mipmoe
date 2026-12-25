@@ -118,7 +118,7 @@ def test_find_binary_prefers_the_env_override_then_candidates(monkeypatch, tmp_p
 
 LLAMA_FLAGS = {"-m", "--host", "--port", "-c", "-t", "--cache-type-k", "--cache-type-v",
                "--cpu-moe", "--moe-cache-mib", "--moe-cache-cpu-share", "-b", "-ub",
-               "--flash-attn", "-np", "-nkvo"}
+               "--flash-attn", "-np", "-nkvo", "-cram", "--ctx-checkpoints"}
 POLY_ENGINE_FLAGS = {"--model", "--max-context", "--kv", "--batch", "--serve"}
 POLY_SERVER_FLAGS = {"--engine", "--config", "--host", "--port", "--parallel"}
 PITHOS_FLAGS = {"-m", "--server", "--host", "--port", "-c"}

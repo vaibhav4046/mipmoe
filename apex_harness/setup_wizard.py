@@ -144,7 +144,9 @@ def choices(machine: Machine, models_dir: Path = registry.MODELS_DIR, path: Path
         if registry.variant_files(variant):
             found.append(Choice(model.id, model.name, variant["name"], variant["size_gib"], model.tok_s, bool(variant["local"]),
                                 registry.local_path(registry.variant_files(variant)[0], models_dir), tuple(registry.variant_files(variant))))
-    return sorted(found, key=lambda c: (c.tok_s is None, -(c.tok_s or 0), c.size_gib))
+    # A small model is the quickest, but weaker: it comes first only where the card is too small for the others.
+    later = {name for name, entry in raw.items() if entry.get("light") and vram >= SMALL_VRAM_GIB}
+    return sorted(found, key=lambda c: (c.tok_s is None, c.model_id in later, -(c.tok_s or 0), c.size_gib))
 
 
 # --- steps --------------------------------------------------------------------------------------------------------------
@@ -253,7 +255,7 @@ def serve_args(path: Path, vram_gib: float) -> list[str]:
     if not own and path.name in _library_files():
         # the longer list and added models: the engine fits the layers to the card, the tuned presets would not
         return ["--ctx", "16384", "--model", str(path)]
-    preset = ["--profile", "4gb-vram"] if vram_gib < SMALL_VRAM_GIB else ["--mode", own or "resident-full"]
+    preset = ["--profile", "4gb-vram"] if vram_gib < SMALL_VRAM_GIB and own != "light" else ["--mode", own or "resident-full"]
     return [*preset, *([] if path == cli.DEFAULT_MODEL else ["--model", str(path)])]
 
 

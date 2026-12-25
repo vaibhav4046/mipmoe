@@ -845,6 +845,74 @@
           }
         }
       ]
+    },
+    {
+      "id": "neohorse-1-4b",
+      "name": "NeoHorse-1-4B",
+      "repo": "Soulfate24/NeoHorse-1-4B-MTP-Paretrix-GGUF",
+      "revision": "3c7835c6d365e1ba48ce85a96517ee5e6dd794de",
+      "license": "apache-2.0",
+      "context_length": 262144,
+      "light": true,
+      "variants": [
+        {
+          "name": "Mini-30pc",
+          "quant": "Mini-30pc",
+          "file": "model-Paretrix-Mini-30pc.gguf",
+          "files": [
+            {
+              "path": "model-Paretrix-Mini-30pc.gguf",
+              "size_bytes": 2602992160,
+              "sha256": "3a93f39d8ae78608a91b1bb58f66ba0a31cc46898ee21f97d8f9cedf0cafca56"
+            },
+            {
+              "path": "mtp-lite32K-Paretrix-Balanced.gguf",
+              "size_bytes": 685399648,
+              "sha256": "3a16daa56f38f19fe0d116cc199aeb377a14b6065df28c63e9ca8abb73a84326"
+            }
+          ],
+          "size_bytes": 3288391808,
+          "size_gib": 3.06,
+          "verified": {
+            "status": "verified",
+            "source": "https://huggingface.co/Soulfate24/NeoHorse-1-4B-MTP-Paretrix-GGUF/tree/main",
+            "checked": "2026-12-25",
+            "note": "downloaded; the SHA-256 of both files matches the one the repository states"
+          },
+          "fit": {
+            "4gb": {
+              "class": "full-gpu",
+              "basis": "estimate"
+            },
+            "6gb": {
+              "class": "full-gpu",
+              "basis": "estimate"
+            },
+            "8gb": {
+              "class": "full-gpu",
+              "basis": "estimate"
+            }
+          }
+        }
+      ],
+      "speed": {
+        "measured": true,
+        "tok_s": 111.5,
+        "source": "benchmarks/results/workers.json",
+        "note": "with its MTP drafter, one stream, writing new code, thinking off, 16K window, median of 3"
+      },
+      "architecture": "dense",
+      "active_params_b": 4.0,
+      "verified": {
+        "status": "verified",
+        "source": "https://huggingface.co/TokenRhythm/NeoHorse-1-4B",
+        "checked": "2026-12-25"
+      },
+      "recommended_for_6gb": false,
+      "fit_6gb_speed": {
+        "tok_s": 111.5,
+        "source": "benchmarks/results/workers.json"
+      }
     }
   ],
   "candidates": {
@@ -2127,7 +2195,7 @@
   },
   "more": {
     "note": "Models for the app, checked on huggingface.co on 2026-12-24: files, sizes, SHA-256, licence, architecture. Nothing downloaded, no speed measured.",
-    "about": {"qwen4-35b-a3b": {"kind": "code", "why": "The model that Apex is tested with most: chat, code and agent work."}, "cascade3-30b-a3b": {"kind": "chat", "why": "Faster than Qwen4 on a 6 GB card, for chat and drafts."}, "qwen3.6-35b-a3b": {"kind": "code", "why": "Qwen model for coding agents and general work."}, "ornith-1.5-35b-a3b": {"kind": "code", "why": "Model made for coding agents."}, "qwen3.5-35b-a3b": {"kind": "chat", "why": "General Qwen model for chat and writing."}, "qwen3-coder-30b-a3b": {"kind": "code", "why": "For writing and editing code with tools."}, "gemma4-26b-a4b": {"kind": "languages", "why": "Google model for writing and reasoning in many languages."}, "muse-glimmer-1.5-30b": {"kind": "chat", "why": "Uses all of itself for each word, so it is slow on small cards."}, "inkling-2-mini": {"kind": "chat", "why": "Experimental design that needs its own engine."}, "huihui-qwen4-35b-a3b-abliterated": {"kind": "code", "why": "Qwen4 with most refusals removed. You are responsible for its use."}, "huihui-qwen3.6-35b-a3b-abliterated": {"kind": "code", "why": "Qwen3.6 with most refusals removed. You are responsible for its use."}, "huihui-qwen3-coder-30b-a3b-abliterated": {"kind": "code", "why": "Qwen3 Coder with most refusals removed. You are responsible for its use."}, "huihui-qwen3.5-35b-a3b-abliterated": {"kind": "chat", "why": "Qwen3.5 with most refusals removed. You are responsible for its use."}},
+    "about": {"neohorse-1-4b": {"kind": "chat", "why": "Small and quick with its drafter, for a light computer and short answers."}, "qwen4-35b-a3b": {"kind": "code", "why": "The model that Apex is tested with most: chat, code and agent work."}, "cascade3-30b-a3b": {"kind": "chat", "why": "Faster than Qwen4 on a 6 GB card, for chat and drafts."}, "qwen3.6-35b-a3b": {"kind": "code", "why": "Qwen model for coding agents and general work."}, "ornith-1.5-35b-a3b": {"kind": "code", "why": "Model made for coding agents."}, "qwen3.5-35b-a3b": {"kind": "chat", "why": "General Qwen model for chat and writing."}, "qwen3-coder-30b-a3b": {"kind": "code", "why": "For writing and editing code with tools."}, "gemma4-26b-a4b": {"kind": "languages", "why": "Google model for writing and reasoning in many languages."}, "muse-glimmer-1.5-30b": {"kind": "chat", "why": "Uses all of itself for each word, so it is slow on small cards."}, "inkling-2-mini": {"kind": "chat", "why": "Experimental design that needs its own engine."}, "huihui-qwen4-35b-a3b-abliterated": {"kind": "code", "why": "Qwen4 with most refusals removed. You are responsible for its use."}, "huihui-qwen3.6-35b-a3b-abliterated": {"kind": "code", "why": "Qwen3.6 with most refusals removed. You are responsible for its use."}, "huihui-qwen3-coder-30b-a3b-abliterated": {"kind": "code", "why": "Qwen3 Coder with most refusals removed. You are responsible for its use."}, "huihui-qwen3.5-35b-a3b-abliterated": {"kind": "chat", "why": "Qwen3.5 with most refusals removed. You are responsible for its use."}},
     "entries": [
       {"id": "qwen3-0.6b", "name": "Qwen3-0.6B", "kind": "chat", "why": "Smallest Qwen3, for very weak computers and quick simple questions.", "repo": "Qwen/Qwen3-0.6B-GGUF", "revision": "23749fefcc72300e3a2ad315e1317431b06b590a", "licence": "apache-2.0", "arch": "qwen3", "context_length": 40960, "params_b": 0.6, "variants": [{"name": "Q8_0", "files": [{"path": "Qwen3-0.6B-Q8_0.gguf", "size_bytes": 639446688, "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"}], "size_bytes": 639446688}]},
       {"id": "gemma3-1b", "name": "Gemma3-1B", "kind": "chat", "why": "Very small Google model for short chats and summaries on any computer.", "repo": "unsloth/gemma-3-1b-it-GGUF", "revision": "f0b45be0aac41bd6a100a4b5734cad5f67255bfb", "licence": "gemma", "arch": "gemma3", "context_length": 32768, "params_b": 1.0, "variants": [{"name": "Q4_K_M", "files": [{"path": "gemma-3-1b-it-Q4_K_M.gguf", "size_bytes": 806058272, "sha256": "8270790f3ab69fdfe860b7b64008d9a19986d8df7e407bb018184caa08798ebd"}], "size_bytes": 806058272}]},

@@ -44,7 +44,7 @@ def test_schema_the_existing_readers_depend_on() -> None:
 def test_target_model_list_is_present() -> None:
     assert set(MODELS) == {
         "qwen4-35b-a3b", "cascade3-30b-a3b", "inkling-2-mini", "qwen3.6-35b-a3b", "ornith-1.5-35b-a3b",
-        "qwen3.5-35b-a3b", "qwen3-coder-30b-a3b", "gemma4-26b-a4b", "muse-glimmer-1.5-30b",
+        "qwen3.5-35b-a3b", "qwen3-coder-30b-a3b", "gemma4-26b-a4b", "muse-glimmer-1.5-30b", "neohorse-1-4b",
     }
     assert [v["name"] for v in MODELS["qwen4-35b-a3b"]["variants"]] == ["UD-IQ2_XXS", "IQ1_M", "Q3_K_XL"]
     assert [v["name"] for v in MODELS["inkling-2-mini"]["variants"]] == ["UD-Q2_K_XL"]
@@ -114,7 +114,7 @@ def test_speed_numbers_exist_only_with_a_matching_artifact() -> None:
         assert speed["source"].startswith("benchmarks/results/") and artifact.is_file()
         assert speed["tok_s"] in _numbers(json.loads(artifact.read_text(encoding="utf-8")))
         assert entry["fit_6gb_speed"] == {"tok_s": speed["tok_s"], "source": speed["source"]}
-    assert [entry["id"] for entry in REGISTRY["models"] if entry["speed"]["measured"]] == ["qwen4-35b-a3b", "cascade3-30b-a3b"]
+    assert [entry["id"] for entry in REGISTRY["models"] if entry["speed"]["measured"]] == ["qwen4-35b-a3b", "cascade3-30b-a3b", "neohorse-1-4b"]
 
 
 def test_muse_glimmer_is_flagged_dense_and_not_recommended_for_6gb() -> None:
@@ -146,3 +146,10 @@ def test_local_weights_match_the_recorded_sizes() -> None:
         pytest.skip("local weights are not on this machine")
     for path, item in zip(paths, files):
         assert path.stat().st_size == item["size_bytes"]
+
+
+def test_the_small_model_is_pinned_to_one_revision_with_checked_files() -> None:
+    entry = MODELS["neohorse-1-4b"]
+    files = entry["variants"][0]["files"]
+    assert len(entry["revision"]) == 40 and len(files) == 2 and entry["light"] is True
+    assert all(len(item["sha256"]) == 64 for item in files)

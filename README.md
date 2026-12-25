@@ -57,6 +57,8 @@ unless a row names another model. Speeds change by about 20% between runs. All f
 |---|---|---|---|---|
 | New text, cool laptop | 45 to 49 tok/s | 32K | medians of 3, over several settings | `new_text_drafter.json` |
 | New text, warm laptop (84 to 85 °C) | 43 tok/s | 32K | median of 3 | same |
+| New code, NeoHorse 4B with its drafter (the light mode model), thinking off, 3.7 GB of video memory | 111 tok/s | 16K | median of 3 | `workers.json` |
+| New text while other programs fill the memory: experts locked in RAM, against not locked | 50 against 27 tok/s; 48 against 41 with memory as it was | 32K | medians of 3 | `memory_lock.json` |
 | Reading a prompt (about 3,000 tokens) | 900 tok/s with the batch of 1024; 339 tok/s with the old batch of 256 | 32K | medians of 3 | `prompt_read.json` |
 | The app's own engine start, other programs open | ready in 26 s, first short answer 1.7 s, new text 43 tok/s | 32K | medians of 3 | `app_speed.json` |
 | File edits (the old file supplies the drafts) | 110 tok/s for file edits; 83 with prompt reading; 6 of 8 files exact | 32K | median of 3 | `resident_code_edit.json` |
@@ -108,13 +110,20 @@ Both tests wrote new text in a 32K window. Each figure is a median of 3, from `n
 **Control**
 
 - **Models that fit.** Apex looks at your card and memory and shows where each model runs and how fast it should be. Each download is checked by its size, and by SHA-256 where the model list has one.
+- **Small cards.** On a card below 5.5 GB, setup offers a 4B model first. `apex serve --mode light --run` starts it. It is
+  quick, and weaker than the 30B model on long or hard work.
 - **Private.** Chats, memory and instructions are encrypted for your Windows account. Private mode closes the internet for Apex. A test blocks
   every outside connection, then uses the pages, a chat, a code task and memory: the app tries none
   (`tests/test_private_by_default.py`). Web search, phone access, downloads and the cloud question send data out, and only
   when you turn them on or say yes.
 - **From your phone.** Scan a code, then read, write and approve from there. Off until you turn it on.
+- **Your model on a website.** `apex site allow <address>` gives one website a key for the model on your computer, for sites that run
+  their own agents in the browser. The site gets answers from the model and nothing else: no files, tools, chats or memory. It has a daily
+  limit, and you can remove it. Tested with a page on this computer and a real model, not yet from a public website.
 - **A clean question for a cloud model.** A check refuses keys, paths and copied text. You read the question and send it yourself.
 - **No limit.** Settings shows the tokens that your computer read and wrote.
+
+`apex connect` sets up Claude Code, Codex, OpenCode, Hermes, DeepSeek Harness and other tools to use your local model.
 
 The command line has the same agent: `apex agent`, `apex team`, `apex research` and more. See [docs/USAGE.md](docs/USAGE.md).
 

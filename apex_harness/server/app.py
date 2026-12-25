@@ -28,6 +28,7 @@ import json
 import logging
 import os
 import platform
+import re
 import shutil
 import time
 import uuid
@@ -45,7 +46,7 @@ from .. import router as workload_router
 from ..daemon.sampling import apply_sampling_defaults
 from ..governance import install as install_governance
 from ..tokenomics import install as install_tokenomics
-from . import agent_api, browser_api, library_api, models_api, remote_api, schedule_api, shell, swarm_api, ui_pages
+from . import agent_api, browser_api, library_api, models_api, remote_api, schedule_api, shell, site_gate, sites_api, swarm_api, ui_pages
 
 # llama-server listens on 8080 by default. 8088 is `apex ui`, i.e. this app.
 DEFAULT_BACKEND_URL = "http://127.0.0.1:8080"
@@ -85,7 +86,8 @@ THINKING_SIGNATURE = "apex-unsigned"
 app = FastAPI(title="Apex API Server", version="1.1.0")
 install_governance(app)  # agent policy + provenance; passthrough for anonymous traffic unless configured
 install_tokenomics(app)  # GET /metrics/tokenomics, fed by real response usage
-app.add_middleware(auth.AuthMiddleware)  # before the two above, so nothing reads a request that is not signed in
+# Before the two above, so nothing reads a request that is not signed in. It also answers other websites (sites.py).
+app.add_middleware(site_gate.AuthMiddleware)
 # A web page that points its own host name at 127.0.0.1 (DNS rebinding) sends that name in Host, so it is refused.
 # Added last, so it runs before every other middleware.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=[
@@ -96,6 +98,7 @@ app.include_router(shell.router)  # the app: /app
 app.include_router(schedule_api.router)  # tasks that start the agent at a time
 app.include_router(models_api.router)  # /ui/api/machine and /ui/api/models
 app.include_router(remote_api.router)  # phone access: /ui/api/remote
+app.include_router(sites_api.router)  # websites that may use the model: /connect and /ui/api/sites
 app.include_router(library_api.router)  # skills and connectors
 app.include_router(browser_api.router)  # the browser and the web search of the chat
 app.include_router(ui_pages.router)  # Control Center pages, static assets and /ui/api/* panels
@@ -352,14 +355,18 @@ async def _total_slots(request: Request) -> int | None:
 
 
 def _mw_request(payload: dict) -> dict:
-    """Request side: count the request and stabilise its canonical prefix."""
+    """Request side: count the request and give the tool list one canonical form.
+
+    The messages go on as the client sent them. The engine keeps old reasoning and has read it, so a turn that the gateway
+    changes is read again from there, with all that follows it.
+    """
     if not mw.enabled():
         return payload
     mw.COUNTERS.bump("requests_seen")
-    stable, changed = mw.stabilize(payload)
+    stable, changed = mw.stabilize({k: v for k, v in payload.items() if k != "messages"})
     if changed:
         mw.COUNTERS.bump("canonicalisations_applied")
-    return stable
+    return {**payload, **stable}
 
 
 def _mw_usage(payload: dict) -> None:
@@ -539,6 +546,21 @@ def _text_of(content) -> str:
 # ---------------------------------------------------------------------------
 
 
+# Claude Code starts its system prompt with this header, and its cch value changes with each request, so the engine's prompt
+# cache never gets past it. llama.cpp edits it in its own /v1/messages converter (server-chat.cpp), which is not used here.
+_BILLING_HEADER = re.compile(r"\Ax-anthropic-billing-header:(?:[ \t]*\w+=[^;\n]*;)*\s*")
+
+
+def _without_billing_header(body: dict) -> dict:
+    system = body.get("system")
+    if isinstance(system, str):
+        return {**body, "system": _BILLING_HEADER.sub("", system)}
+    if isinstance(system, list):
+        return {**body, "system": [{**block, "text": _BILLING_HEADER.sub("", str(block.get("text", "")))}
+                                   if isinstance(block, dict) and block.get("type") == "text" else block for block in system]}
+    return body
+
+
 def anthropic_to_openai(body: dict) -> dict:
     """Translate an Anthropic Messages request into an OpenAI chat request.
 
@@ -548,9 +570,9 @@ def anthropic_to_openai(body: dict) -> dict:
     cache_control markers are consumed here and mapped by the endpoint.
     """
     messages: list[dict] = []
-    system = body.get("system")
+    system = _text_of(_without_billing_header(body).get("system"))
     if system:
-        messages.append({"role": "system", "content": _text_of(system)})
+        messages.append({"role": "system", "content": system})
 
     for msg in body.get("messages", []):
         role = msg.get("role", "user")
@@ -998,8 +1020,9 @@ async def chat_completions(request: Request):
 
     stream = bool(body.get("stream", False))
     messages = body.get("messages")
+    # A website does not see the plan, and its search for file paths takes minutes on a long text without spaces.
     headers = route_headers(
-        route_annotation(messages if isinstance(messages, list) else [])
+        None if site_gate.SITE in request.scope else route_annotation(messages if isinstance(messages, list) else [])
     )
     payload = _mw_request(body)
     tools = payload.get("tools")
@@ -1046,6 +1069,7 @@ async def messages(request: Request):
         return _anthropic_error(400, "invalid JSON body")
 
     requested_model = str(body.get("model", ""))
+    body = _without_billing_header(body)      # also before the slot is chosen from the system prompt
     payload = anthropic_to_openai(body)
     cache_note = CACHE_CONTROL_NOTE
     if mw.enabled():
