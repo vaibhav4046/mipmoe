@@ -836,3 +836,42 @@ def test_a_trimmed_output_keeps_its_last_lines_where_errors_are():
     out, dropped = drop_old_outputs(history, 3000)
     oldest = next(m["content"] for m in out if m["role"] == "tool")
     assert dropped and "characters removed" in oldest and oldest.endswith("ValueError: bad port") and len(oldest) < 400
+
+
+# -- a Stop hook can refuse "done", and a subfolder's instructions load when the agent works there ----------------
+def test_a_stop_hook_sends_the_agent_back_until_it_agrees(ws):
+    from apex_harness.agent.hooks import HookRegistry, HookResult
+
+    hooks, seen = HookRegistry(), []
+
+    def gate(payload):
+        seen.append(payload["result"])
+        return HookResult("deny", "the report is missing") if len(seen) == 1 else None
+
+    hooks.add("Stop", gate)
+    model = ScriptedModel(say("Done."), say("Report written."))
+    result = run(make_agent(model, ws, hooks=hooks), "write the report")
+    assert result["result"] == "Report written." and seen == ["Done.", "Report written."]
+    assert "the report is missing" in model.payloads[1]["messages"][-1]["content"]
+
+
+def test_a_stop_hook_that_never_agrees_cannot_loop_for_ever(ws):
+    from apex_harness.agent.hooks import HookRegistry, HookResult
+
+    hooks = HookRegistry()
+    hooks.add("Stop", lambda _payload: HookResult("deny", "still wrong"))
+    model = ScriptedModel(*[say("Done.") for _ in range(10)])
+    result = run(make_agent(model, ws, hooks=hooks), "go")
+    assert len(model.payloads) == 4 and "still wrong" in result["result"]      # said to the person, not hidden
+
+
+def test_instructions_of_a_subfolder_arrive_with_the_first_file_read_there(ws):
+    (ws / "web").mkdir()
+    (ws / "web" / "AGENTS.md").write_text("Use two-space indents in this folder.", encoding="utf-8")
+    (ws / "web" / "a.js").write_text("let a = 1\n", encoding="utf-8")
+    (ws / "web" / "b.js").write_text("let b = 2\n", encoding="utf-8")
+    model = ScriptedModel(call("read_file", path="web/a.js"), call("read_file", path="web/b.js"), say("ok"))
+    run(make_agent(model, ws), "look")
+    first, second = tool_messages(model)
+    assert "two-space indents" in first and "two-space indents" not in second
+    assert "two-space indents" not in model.payloads[0]["messages"][0]["content"]

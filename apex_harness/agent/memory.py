@@ -61,6 +61,32 @@ def _dir_files(directory: Path) -> list[Path]:
     return []
 
 
+FOLDER_CHARS = 4000
+
+
+def folder_instructions(workspace: str | Path, path: str, loaded: set[str]) -> str:
+    """The instruction files of the folders between the workspace and ``path`` that the prompt does not hold yet.
+
+    They arrive with the first file the agent reads or changes there, not before. ``loaded`` grows with them.
+    """
+    work = Path(workspace).resolve()
+    try:
+        folder = resolve_inside(work, path).parent
+    except (PathEscape, OSError, ValueError):
+        return ""
+    chain = [d for d in [folder, *folder.parents] if d != work and d.is_relative_to(work)]
+    parts = []
+    for directory in reversed(chain):
+        for file in _dir_files(directory):
+            if str(file) in loaded:
+                continue
+            loaded.add(str(file))
+            body = _read(file, file.parent, set(), 0, []).strip()
+            if body:
+                parts.append(f"[Project instructions in {directory.relative_to(work).as_posix()}/]\n{body[:FOLDER_CHARS]}")
+    return "\n\n".join(parts)
+
+
 def load_instructions(workspace: str | Path, home: str | Path | None = None) -> Instructions:
     work = Path(workspace).resolve()
     seen: set[Path] = set()

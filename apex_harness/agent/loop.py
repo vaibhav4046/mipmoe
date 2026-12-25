@@ -34,7 +34,7 @@ from .commands import CommandRegistry
 from .compaction import compact_with_model, drop_old_outputs
 from .hooks import HookRegistry
 from .longmemory import SAFE_TOOLS, USER, MemoryStore, folder_scope, memory_tool, recall_block
-from .memory import Instructions, load_instructions
+from .memory import Instructions, folder_instructions, load_instructions
 from .permissions import READ, Approver, PermissionEngine, Risk, ToolRefused
 from .skills import SkillStore, extra_skill_dirs_from_env
 from .subagent import NEVER_FOR_SUBAGENTS, SubagentSpec, load_subagents
@@ -67,6 +67,8 @@ CUT_NOTE = ("Your reply was cut off at the length limit. Continue exactly where 
 SMALLER = " The reply was cut off at the length limit: write a large file in smaller parts (write_file for the first part, then edit_file to add the rest)."
 RETRY_WAITS = (1.0, 4.0)      # seconds before a dropped or refused request is sent again
 MAX_CUTS = 3            # continuations of one answer
+MAX_STOP_BLOCKS = 3     # times a Stop hook may refuse "done"
+STOP_NOTE = "A check of this project says the work is not done: {why}\nFix it, then answer again."
 # a tool call that the engine did not read: it stands in the text, at the start of a line
 _RAW_CALL = re.compile(r"(?m)^\s*<(?:tool_call>|function=\w+>)")
 EDIT_NOTE = ("Before you finish: these edits failed and never landed:\n{edits}\n"
@@ -189,6 +191,7 @@ class Agent:
             mode, allow=allow, deny=deny, ask=ask, approver=approver, agent_id=agent_id, store=policy_store)
         self.registry = registry or ToolRegistry(self.workspace, self.engine, self.hooks, skills=self.skills)
         self.instructions = instructions if instructions is not None else load_instructions(self.workspace)
+        self._folders, self._stop_ran = set(self.instructions.files), False
         self.subagents = subagents if subagents is not None else load_subagents(self.workspace)
         self.commands = CommandRegistry(self.workspace, self.skills)
         self.events: list[dict] = []
@@ -426,11 +429,13 @@ class Agent:
         self.emit({"type": "system", "subtype": "init", "session_id": self.session_id, "mode": self.engine.mode,
                    "tools": self.registry.names(), "memory_files": list(self.instructions.files),
                    "resumed": saved is not None})
+        self._stop_ran = False
         try:
             outcome = await self._loop(state, text)
         finally:
             self.jobs.close()
-        self.hooks.run("Stop", {"result": outcome["result"]})
+        if not self._stop_ran:      # a run that ended in another way: the hooks still hear of it
+            self.hooks.run("Stop", {"result": outcome["result"]})
         return outcome
 
     async def _last_answer(self, state: LoopState, why: str) -> str:
@@ -455,6 +460,7 @@ class Agent:
         results: dict[tuple, int] = {}      # (tool, arguments, output) -> how often, over the whole attempt
         unmade: dict[str, str] = {}         # file -> why its last edit failed
         edits_asked = False
+        stops = 0
         start, restarts, last_failure, thought = list(state.messages), 0, None, 0
         while turns < self.config.max_turns:
             turns += 1
@@ -521,6 +527,9 @@ class Agent:
                         shown = _clean(json.loads(call["function"]["arguments"] or "{}"))
                     except (ValueError, RecursionError):
                         shown = call["function"]["arguments"]
+                    if not failed and isinstance(shown, dict) and isinstance(shown.get("path"), str):
+                        note = folder_instructions(self.workspace, shown["path"], self._folders)
+                        output = f"{output}\n\n{note}" if note else output
                     state.messages.append({"role": "tool", "tool_call_id": call["id"], "content": output})
                     self._save(state)
                     self.emit({"type": "tool_result", "tool": call["function"]["name"], "arguments": shown, "is_error": failed, "content": output[:2000]})
@@ -563,6 +572,15 @@ class Agent:
                     if not self.inbox.empty():
                         self._save(state)
                         continue
+                    why = " ".join(r.reason for r in self.hooks.run("Stop", {"result": content}) if r.decision == "deny")
+                    if why and stops < MAX_STOP_BLOCKS and turns < self.config.max_turns:
+                        stops, carried = stops + 1, ""
+                        state.messages.append({"role": "user", "content": STOP_NOTE.format(why=why)})
+                        self._save(state)
+                        continue
+                    if why:      # the person must see that the check still fails
+                        content += f"\n\n[A project check still fails: {why}]"
+                    self._stop_ran = True
                     state.done = True
                     self.said.append(("assistant", content))
                     self._save(state)

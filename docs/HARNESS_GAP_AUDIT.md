@@ -35,12 +35,12 @@ Module paths are under `apex_harness/`.
 | 6 | Allow, deny and ask rules for each tool | HAVE | `agent/permissions.py`; deny, then ask, then allow |
 | 7 | Human approval for destructive tools, denied in headless runs | HAVE | `agent/permissions.py`, `governance/` |
 | 8 | Sessions and resume | HAVE | `agent/loop.py`, `agent/entry.py` (`--resume`) |
-| 9 | Project instruction files | HAVE | `agent/memory.py`: `APEX.md`, `AGENTS.md`, `CLAUDE.md`, local files, rules |
+| 9 | Project instruction files | HAVE | `agent/memory.py`: `APEX.md`, `AGENTS.md`, `CLAUDE.md`, local files, rules; a subfolder's file loads with the first file read there |
 | 10 | Auto memory (the agent writes its own notes) | MISSING | not built |
 | 11 | Skills with progressive disclosure | HAVE | `agent/skills.py`, `load_skill` in `agent/tools.py` |
 | 12 | Sub-agents with isolated context and tool limits | HAVE | `agent/subagent.py`, `agent/loop.py`; the mode never loosens |
 | 13 | Parallel or background sub-agents | PARTIAL | `task` runs one sub-agent at a time; only `team` (row 25) runs workers in parallel |
-| 14 | Hooks | HAVE | `agent/hooks.py`; project command hooks need `--trust-project` |
+| 14 | Hooks | HAVE | `agent/hooks.py`; project command hooks need `--trust-project`; a `Stop` hook that exits 2 sends the agent back, at most 3 times |
 | 15 | Slash commands | HAVE | `agent/commands.py`: templates, skills, `/plan`, `/compact`, `/rewind`, `/help` |
 | 16 | MCP client for external tool servers | PARTIAL | `agent/mcp_client.py`: stdio and tools only; no Streamable HTTP, resources, prompts or OAuth |
 | 17 | Context compaction | HAVE | `agent/compaction.py` |
