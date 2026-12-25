@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Mapping
 
 from ..auth import PLACEHOLDER_KEY, SHOW_COMMAND, TOKEN_RE, token_path
-from .textedit import MARK
+from .textedit import MARK, SECTION_MARK
 
 API_BASE = "http://127.0.0.1:8081"
 OPENAI_BASE = f"{API_BASE}/v1"
@@ -135,6 +136,18 @@ def _mcp_snippet(entry: dict) -> str:
 
 def _json(path: Path, *ops) -> dict:
     return {"path": path, "format": "json", "ops": list(ops)}
+
+
+def _no_model_of_the_person(path: Path) -> bool:
+    """True when this settings file has no top-level ``model``, or only the block that connect wrote."""
+    try:
+        text = path.read_text("utf-8-sig")
+    except FileNotFoundError:
+        return True
+    except (OSError, UnicodeDecodeError):
+        return False
+    ours = re.search(rf"(?m)^{re.escape(SECTION_MARK)}\r?\nmodel:", text)
+    return bool(ours) or not re.search(r"(?m)^model\s*:", text)
 
 
 def _set(path: tuple, value, owned: bool = True) -> tuple:
@@ -270,6 +283,8 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
         "models": {model_id: {"context_length": floored}},
     }
     hermes_mcp = ("child", "mcp_servers", "apex", dict(MCP_ENTRY))
+    # Hermes is "not configured" without a model, whatever providers it lists. Set ours only when it has none (or ours).
+    hermes_model = [("child", "model", "provider", "apex"), ("child", "model", "default", model_id)] if _no_model_of_the_person(hermes_yaml) else []
     claw_openai = {
         "baseUrl": OPENAI_BASE, "apiKey": key, "api": "openai-completions",
         "timeoutSeconds": REQUEST_TIMEOUT_S,
@@ -367,7 +382,7 @@ def build(home: Path, env: Mapping[str, str], model_id: str, model_name: str, co
                     "summary": f"Adds providers.apex ({OPENAI_BASE}, context {context}, "
                                f"{REQUEST_TIMEOUT_S} s request timeout) and mcp_servers.apex to config.yaml.",
                     "edits": [{"path": hermes_yaml, "format": "yaml",
-                               "ops": [("child", "providers", "apex", hermes_provider), hermes_mcp]}],
+                               "ops": [("child", "providers", "apex", hermes_provider), hermes_mcp, *hermes_model]}],
                     "warnings": [] if context >= MIN_CONTEXT_TOKENS else [
                         f"Hermes needs a window of 64,000 tokens or more. This model has {context:,}: a long chat will not fit. "
                         "Start the engine with a larger window before you use Hermes."],

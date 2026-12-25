@@ -126,6 +126,23 @@ def served(home: str | Path | None = None) -> tuple[str, str, int]:
     return stem, stem, window
 
 
+def gateway_warning() -> str:
+    """Connected tools call the API on its own port, which the app and ``apex start`` do not open."""
+    import httpx
+
+    try:
+        httpx.get(apps.API_BASE + "/health", timeout=1.0, trust_env=False)
+    except httpx.HTTPError:
+        return f"Nothing answers on {apps.API_BASE} now. Start a model, then run `apex serve-api`, before you use the tool."
+    return ""
+
+
+def mcp_warning() -> str:
+    if shutil.which(apps.MCP_COMMAND):
+        return ""
+    return f"The `{apps.MCP_COMMAND}` command is not on your PATH, so the tool cannot start the MCP server of Apex."
+
+
 def _key() -> str:
     try:
         return (auth.peek() if auth.enabled() else None) or apps.LOCAL_KEY
@@ -515,7 +532,11 @@ def _apply(app: str, mode: str | None, home: str | Path | None, action: str, dry
         text = f"configured {title} at {primary}"
     else:
         text = f"removed Apex settings from {primary}"
-    return _result(plan, app, action, False, files, text)
+    result = _result(plan, app, action, False, files, text)
+    if action == "connect" and home is None:      # a test home looks at nothing outside it
+        uses_mcp = "mcp" in str(result["summary"]).lower()
+        result["warnings"] += [w for w in (gateway_warning(), mcp_warning() if uses_mcp else "") if w]
+    return result
 
 
 # ---------------------------------------------------------------------------

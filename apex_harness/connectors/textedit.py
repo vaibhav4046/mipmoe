@@ -518,7 +518,7 @@ def _yaml_walk(lines: list[str], path: tuple) -> list[tuple[int, int, str]]:
 
 
 def _yaml_child(lines: list[str], start: int, end: int, indent: str, child: str) -> tuple[int, int] | None:
-    pattern = re.compile(rf"{indent}{re.escape(child)}:[ \t]*(#.*)?$")
+    pattern = re.compile(rf"{indent}{re.escape(child)}:(\s.*)?$")      # a block below, or a value on the same line
     for index in range(start, end):
         if not pattern.match(lines[index].rstrip("\r\n")):
             continue
@@ -571,7 +571,8 @@ def yaml_set_child(text: str, parent: str | tuple, child: str, value: dict) -> s
     for key in path[len(found):]:      # the levels that are not there yet, each marked for removal
         block += [f"{indent}{SECTION_MARK}", f"{indent}{key}:"]
         indent += "  "
-    block += [f"{indent}{MARK}", f"{indent}{child}:", *yaml_emit(value, indent + "  ")]
+    block.append(f"{indent}{MARK}")
+    block += [f"{indent}{child}:", *yaml_emit(value, indent + "  ")] if isinstance(value, dict) else [f"{indent}{child}: {_yaml_scalar(value)}"]
     if not found:
         prefix = "" if not text.strip() else ("" if text.endswith("\n") else nl) + nl
         new = text + prefix + nl.join(block) + nl

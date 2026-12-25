@@ -751,3 +751,37 @@ def test_the_served_model_comes_from_the_running_engine(monkeypatch) -> None:
     monkeypatch.setattr(core, "running_engine", lambda: ("my-own-model.gguf", 8192))
     assert core.served() == ("my-own-model", "my-own-model", 8192)
 
+
+
+# --- found with a real Hermes (25 Dec 2026): a clean install took the provider and still had no model --------------------------
+
+
+@pytest.mark.parametrize("before", [None, "providers:\n  other:\n    api: http://example.invalid/v1\n"], ids=["no file", "no model"])
+def test_hermes_with_no_model_gets_ours_and_disconnect_takes_it_away(tmp_path: Path, before: str | None) -> None:
+    yaml = pytest.importorskip("yaml")
+    path = Path(connectors.status_app("hermes", None, tmp_path)["config_path"])
+    path.parent.mkdir(parents=True)
+    if before:
+        path.write_bytes(before.encode())
+    connectors.connect_app("hermes", None, tmp_path)
+    assert yaml.safe_load(path.read_text("utf-8"))["model"] == {"provider": "apex", "default": connectors.model_id()}
+    connectors.connect_app("hermes", None, tmp_path)      # twice: the same file, not two model keys
+    assert path.read_text("utf-8").count("\nmodel:") <= 1 and yaml.safe_load(path.read_text("utf-8"))["model"]["provider"] == "apex"
+    connectors.disconnect_app("hermes", None, tmp_path)
+    assert "model" not in (yaml.safe_load(path.read_text("utf-8")) or {}) if path.exists() else True
+
+
+def test_connect_says_when_nothing_answers_and_when_apex_is_not_a_command(monkeypatch) -> None:
+    import httpx
+
+    from apex_harness.connectors import core
+
+    def refuse(*_args, **_kwargs):
+        raise httpx.ConnectError("refused")
+
+    monkeypatch.setattr(httpx, "get", refuse)
+    monkeypatch.setattr(core.shutil, "which", lambda _name: None)
+    assert "apex serve-api" in core.gateway_warning() and "PATH" in core.mcp_warning()
+    monkeypatch.setattr(httpx, "get", lambda *_args, **_kwargs: object())
+    monkeypatch.setattr(core.shutil, "which", lambda _name: "apex")
+    assert core.gateway_warning() == "" == core.mcp_warning()
