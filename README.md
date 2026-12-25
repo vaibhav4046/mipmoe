@@ -57,6 +57,7 @@ unless a row names another model. Speeds change by about 20% between runs. All f
 |---|---|---|---|---|
 | New text, cool laptop | 45 to 49 tok/s | 32K | medians of 3, over several settings | `new_text_drafter.json` |
 | New text, warm laptop (84 to 85 °C) | 43 tok/s | 32K | median of 3 | same |
+| New text with the newer processor kernel, against the older one: engine built from source on Windows with clang, not yet in the engine that Apex downloads | 58 against 48 tok/s, 5.8 GB of video memory | 32K | medians of 4 | `q2_rows_kernel.json` |
 | New code, NeoHorse 4B with its drafter (the light mode model), thinking off, 3.7 GB of video memory | 111 tok/s | 16K | median of 3 | `workers.json` |
 | New text while other programs fill the memory: experts locked in RAM, against not locked | 50 against 27 tok/s; 48 against 41 with memory as it was | 32K | medians of 3 | `memory_lock.json` |
 | Reading a prompt (about 3,000 tokens) | 900 tok/s with the batch of 1024; 339 tok/s with the old batch of 256 | 32K | medians of 3 | `prompt_read.json` |

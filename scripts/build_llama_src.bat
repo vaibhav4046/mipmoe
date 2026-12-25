@@ -34,7 +34,7 @@ if not exist "%OMP%" goto :msvc
 "%CLANG%" /clang:-march=native /clang:-dM /E /TC NUL | findstr /c:"__AVXVNNI__" >nul || goto :msvc
 "%CLANG%" /clang:-march=native /clang:-dM /E /TC NUL | findstr /c:"__BMI2__" >nul || goto :msvc
 set "CLANG=%CLANG:\=/%"
-%CMAKE% -S tools/llama_src -B tools/llama_src/build-cpu %COMMON% -DGGML_CUDA=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_UI=OFF "-DCMAKE_C_COMPILER=%CLANG%" "-DCMAKE_CXX_COMPILER=%CLANG%" "-DCMAKE_C_FLAGS=/clang:-mavx2 /clang:-mbmi2 /clang:-mavxvnni" "-DCMAKE_CXX_FLAGS=/clang:-mavx2 /clang:-mbmi2 /clang:-mavxvnni /EHsc"
+%CMAKE% -S tools/llama_src -B tools/llama_src/build-cpu %COMMON% -DGGML_CUDA=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_UI=OFF "-DCMAKE_C_COMPILER=%CLANG%" "-DCMAKE_CXX_COMPILER=%CLANG%" "-DCMAKE_C_FLAGS=/clang:-mavx2 /clang:-mbmi2 /clang:-mavxvnni /DGGML_Q2_0_ROWS" "-DCMAKE_CXX_FLAGS=/clang:-mavx2 /clang:-mbmi2 /clang:-mavxvnni /DGGML_Q2_0_ROWS /EHsc"
 if errorlevel 1 goto :msvc
 %CMAKE% --build tools/llama_src/build-cpu --target ggml-cpu -j 6
 if errorlevel 1 goto :msvc

@@ -365,8 +365,143 @@ index 5069c81..8e95d7d 100644
          if (MSVC)
              # instruction set detection for MSVC only
              if (GGML_NATIVE)
+diff --git a/ggml/src/ggml-cpu/arch/x86/q2_0-rows.h b/ggml/src/ggml-cpu/arch/x86/q2_0-rows.h
+new file mode 100644
+index 0000000..8bc23a4
+--- /dev/null
++++ b/ggml/src/ggml-cpu/arch/x86/q2_0-rows.h
+@@ -0,0 +1,114 @@
++// Q2_0 matrix rows times one Q8_0 vector, many rows per call (x86 AVX2).
++//
++// ggml_vec_dot_q2_0_q8_0 widens every weight byte to four bytes, for every row.
++// Here the vector is re-laid once per call into four byte planes (plane k holds
++// elements k, k + 4, k + 8, ...), so a row only needs (byte >> 2k) & 3.
++// The integer sums are the same as in vec_dot; only the order of the float additions differs.
++//
++// Include after block_q2_0, block_q8_0, GGML_CPU_FP16_TO_FP32 and immintrin.h.
++
++#include <string.h>
++
++#define Q2_0_ROWS_MAX_PAIRS 64 // 64 pairs of blocks = 8192 elements
++
++// two Q2_0 blocks (128 weights, one per 128-bit lane) against four Q8_0 blocks
++static inline __m256 q2_0_rows_step(__m256 acc, __m256i q, const uint8_t * d0, const uint8_t * d1,
++                                    const __m256i * plane, __m256i bias, __m256 dy) {
++    // byte -> its four 2-bit fields, one per plane
++    const __m256i m3 = _mm256_set1_epi8(3);
++    const __m256i v0 = _mm256_and_si256(q, m3);
++    const __m256i v1 = _mm256_and_si256(_mm256_srli_epi16(q, 2), m3);
++    const __m256i v2 = _mm256_and_si256(_mm256_srli_epi16(q, 4), m3);
++    const __m256i v3 = _mm256_and_si256(_mm256_srli_epi16(q, 6), m3);
++
++    // sum((v - 1) * y) = sum(v * y) - sum(y); bias is sum(y) of each lane
++#if defined(__AVXVNNI__)
++    __m256i p = _mm256_sub_epi32(_mm256_setzero_si256(), bias);
++    p = _mm256_dpbusd_avx_epi32(p, v0, plane[0]);
++    p = _mm256_dpbusd_avx_epi32(p, v1, plane[1]);
++    p = _mm256_dpbusd_avx_epi32(p, v2, plane[2]);
++    p = _mm256_dpbusd_avx_epi32(p, v3, plane[3]);
++#else
++    // at most 4 * 2 * 3 * 128 = 3072 per int16, no overflow
++    const __m256i s = _mm256_add_epi16(
++            _mm256_add_epi16(_mm256_maddubs_epi16(v0, plane[0]), _mm256_maddubs_epi16(v1, plane[1])),
++            _mm256_add_epi16(_mm256_maddubs_epi16(v2, plane[2]), _mm256_maddubs_epi16(v3, plane[3])));
++    const __m256i p = _mm256_sub_epi32(_mm256_madd_epi16(s, _mm256_set1_epi16(1)), bias);
++#endif
++    uint16_t h0, h1;
++    memcpy(&h0, d0, 2);
++    memcpy(&h1, d1, 2);
++    __m128i h = _mm_insert_epi16(_mm_cvtsi32_si128(h0), h1, 4);
++    h = _mm_shufflehi_epi16(_mm_shufflelo_epi16(h, 0), 0);
++    return _mm256_fmadd_ps(_mm256_mul_ps(dy, _mm256_cvtph_ps(h)), _mm256_cvtepi32_ps(p), acc);
++}
++
++// out[r] = dot(row r of x, y) for r < nr; n is a multiple of 64 and at most 8192
++void ggml_q2_0_q8_0_rows(int n, int nr, float * out, const void * vx, size_t stride, const void * vy) {
++    const block_q8_0 * y = (const block_q8_0 *) vy;
++
++    const int nb   = n / 64;       // Q2_0 blocks in a row
++    const int np   = (nb + 1) / 2; // pairs, the last one may hold a single block
++    const int full = nb / 2;
++
++    __m256i plane[Q2_0_ROWS_MAX_PAIRS][4];
++    __m256i bias [Q2_0_ROWS_MAX_PAIRS];
++    __m256  dy   [Q2_0_ROWS_MAX_PAIRS];
++
++    // bytes 4j + k of a Q8_0 block -> qword k of the register
++    const __m256i split = _mm256_setr_epi8(0,4,8,12, 1,5,9,13, 2,6,10,14, 3,7,11,15, 0,4,8,12, 1,5,9,13, 2,6,10,14, 3,7,11,15);
++    const __m256i order = _mm256_setr_epi32(0,4, 1,5, 2,6, 3,7);
++
++    for (int p = 0; p < np; p++) {
++        __m256i r[4];
++        float   d[4];
++        for (int i = 0; i < 4; i++) {
++            const int b = 4*p + i;
++            if (b < 2*nb) {
++                const __m256i v = _mm256_loadu_si256((const __m256i *) y[b].qs);
++                r[i] = _mm256_permutevar8x32_epi32(_mm256_shuffle_epi8(v, split), order);
++                d[i] = GGML_CPU_FP16_TO_FP32(y[b].d);
++            } else {
++                r[i] = _mm256_setzero_si256();
++                d[i] = 0.0f;
++            }
++        }
++        const __m256i t0 = _mm256_unpacklo_epi64(r[0], r[1]);
++        const __m256i t1 = _mm256_unpackhi_epi64(r[0], r[1]);
++        const __m256i t2 = _mm256_unpacklo_epi64(r[2], r[3]);
++        const __m256i t3 = _mm256_unpackhi_epi64(r[2], r[3]);
++        plane[p][0] = _mm256_permute2x128_si256(t0, t2, 0x20);
++        plane[p][1] = _mm256_permute2x128_si256(t1, t3, 0x20);
++        plane[p][2] = _mm256_permute2x128_si256(t0, t2, 0x31);
++        plane[p][3] = _mm256_permute2x128_si256(t1, t3, 0x31);
++
++        const __m256i one = _mm256_set1_epi8(1);
++        const __m256i sum = _mm256_add_epi16(
++                _mm256_add_epi16(_mm256_maddubs_epi16(one, plane[p][0]), _mm256_maddubs_epi16(one, plane[p][1])),
++                _mm256_add_epi16(_mm256_maddubs_epi16(one, plane[p][2]), _mm256_maddubs_epi16(one, plane[p][3])));
++        bias[p] = _mm256_madd_epi16(sum, _mm256_set1_epi16(1));
++        dy[p]   = _mm256_setr_ps(d[0], d[0], d[1], d[1], d[2], d[2], d[3], d[3]);
++    }
++
++    for (int row = 0; row < nr; row++) {
++        // a block_q2_0 is 18 bytes: fp16 scale, then 16 bytes of weights
++        const uint8_t * x = (const uint8_t *) vx + row*stride;
++        __m256 acc = _mm256_setzero_ps();
++        for (int p = 0; p < full; p++, x += 36) {
++            // a few rows ahead; a prefetch past the end of the tensor does not fault
++            _mm_prefetch((const char *) x + 1152, _MM_HINT_T0);
++            const __m256i q = _mm256_inserti128_si256(
++                    _mm256_castsi128_si256(_mm_loadu_si128((const __m128i *) (x + 2))),
++                    _mm_loadu_si128((const __m128i *) (x + 20)), 1);
++            acc = q2_0_rows_step(acc, q, x, x + 18, plane[p], bias[p], dy[p]);
++        }
++        if (full < np) {
++            // one block left: the upper lane meets a zero vector and zero scales
++            const __m256i q = _mm256_zextsi128_si256(_mm_loadu_si128((const __m128i *) (x + 2)));
++            acc = q2_0_rows_step(acc, q, x, x, plane[full], bias[full], dy[full]);
++        }
++        const __m128 a = _mm_add_ps(_mm256_castps256_ps128(acc), _mm256_extractf128_ps(acc, 1));
++        const __m128 b = _mm_add_ps(a, _mm_movehl_ps(a, a));
++        out[row] = _mm_cvtss_f32(_mm_add_ss(b, _mm_movehdup_ps(b)));
++    }
++}
+diff --git a/ggml/src/ggml-cpu/arch/x86/quants.c b/ggml/src/ggml-cpu/arch/x86/quants.c
+index 72a7519..3597d6d 100644
+--- a/ggml/src/ggml-cpu/arch/x86/quants.c
++++ b/ggml/src/ggml-cpu/arch/x86/quants.c
+@@ -780,6 +780,10 @@ void ggml_vec_dot_q2_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ #endif
+ }
+ 
++#if defined(GGML_HAS_Q2_0_ROWS)
++#include "q2_0-rows.h" // ggml_q2_0_q8_0_rows
++#endif
++
+ void ggml_vec_dot_q4_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+     const int qk = QK8_0;
+     const int nb = n / qk;
 diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
-index dc1a349..4a0b9f7 100644
+index dc1a349..670ad6c 100644
 --- a/ggml/src/ggml-cpu/ggml-cpu.c
 +++ b/ggml/src/ggml-cpu/ggml-cpu.c
 @@ -15,6 +15,7 @@
@@ -387,7 +522,26 @@ index dc1a349..4a0b9f7 100644
  
      GGML_TENSOR_BINARY_OP_LOCALS
  
-@@ -1657,11 +1659,17 @@ static void ggml_compute_forward_mul_mat_id_one_chunk(
+@@ -1627,10 +1629,16 @@ static void ggml_compute_forward_mul_mat_id_one_chunk(
+     // stores the result: F32 is copied, BF16 is rounded
+     ggml_from_float_t const from_float_dst = type_traits_cpu[dst->type].from_float;
+ 
+-    const int64_t blck_0 = 16;
++#if defined(GGML_HAS_Q2_0_ROWS)
++    const bool q2_rows = type == GGML_TYPE_Q2_0 && ne00 <= 8192; // the input column is re-laid once per block of rows
++#else
++    const bool q2_rows = false;
++#endif
++
++    const int64_t blck_0 = q2_rows ? 64 : 16;
+     const int64_t blck_1 = 16;
+ 
+-    float tmp[16];
++    float tmp[64];
+ 
+     for (int64_t iir1 = ir1_start; iir1 < ir1_end; iir1 += blck_1) {
+         for (int64_t iir0 = ir0_start; iir0 < ir0_end; iir0 += blck_0) {
+@@ -1657,11 +1665,22 @@ static void ggml_compute_forward_mul_mat_id_one_chunk(
  
                  char * dst_col = (char *) dst->data + (i1*nb1 + i2*nb2);
  
@@ -397,6 +551,11 @@ index dc1a349..4a0b9f7 100644
 +
 +                // the repacked GEMV covers all rows of this block, else the
 +                // stock per-row vec_dot
++#if defined(GGML_HAS_Q2_0_ROWS)
++                if (q2_rows) {
++                    ggml_q2_0_q8_0_rows(ne00, nr0, tmp, src0_cur + iir0*nb01, nb01, src1_col);
++                } else
++#endif
 +                if (!vnni || !ggml_vnni_moe_rows(src0, cur_a, iir0, iir0 + nr0, src1_col, tmp)) {
 +                    for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ++ir0) {
 +                        vec_dot(ne00, &tmp[ir0 - iir0], 0, src0_cur + ir0*nb01, 0, src1_col, 0, 1);
@@ -408,7 +567,7 @@ index dc1a349..4a0b9f7 100644
              }
          }
      }
-@@ -1860,6 +1868,15 @@ static void ggml_compute_forward_mul_mat_id(
+@@ -1860,6 +1879,15 @@ static void ggml_compute_forward_mul_mat_id(
  
      ggml_barrier(params->threadpool);
  
@@ -424,7 +583,7 @@ index dc1a349..4a0b9f7 100644
      for (int cur_a = 0; cur_a < n_as; ++cur_a) {
          const int64_t cne1 = matrix_row_counts[cur_a];
  
-@@ -1868,7 +1885,7 @@ static void ggml_compute_forward_mul_mat_id(
+@@ -1868,7 +1896,7 @@ static void ggml_compute_forward_mul_mat_id(
          }
  
          // tiled takes over if profitable for this expert (see tiled.h)
@@ -433,7 +592,7 @@ index dc1a349..4a0b9f7 100644
              continue;
          }
  
-@@ -1880,8 +1897,12 @@ static void ggml_compute_forward_mul_mat_id(
+@@ -1880,8 +1908,12 @@ static void ggml_compute_forward_mul_mat_id(
          const int64_t nr1 = cne1;
  
          int chunk_size = 16;
@@ -447,7 +606,7 @@ index dc1a349..4a0b9f7 100644
          }
  
          // disable for NUMA
-@@ -1915,7 +1936,7 @@ static void ggml_compute_forward_mul_mat_id(
+@@ -1915,7 +1947,7 @@ static void ggml_compute_forward_mul_mat_id(
              ggml_compute_forward_mul_mat_id_one_chunk(
                  dst, src0, src1, ids, cur_a,
                  ir0_start, ir0_end, ir1_start, ir1_end,
@@ -921,6 +1080,24 @@ index eccb836..58bf4bc 100644
                  float score = 0.0f;
                  for (int h = 0; h < n_head; ++h) {
                      // dot product of q and k for head h
+diff --git a/ggml/src/ggml-cpu/quants.h b/ggml/src/ggml-cpu/quants.h
+index a3059af..7c8a0df 100644
+--- a/ggml/src/ggml-cpu/quants.h
++++ b/ggml/src/ggml-cpu/quants.h
+@@ -42,6 +42,13 @@ void quantize_row_iq4_xs (const float * GGML_RESTRICT x, void * GGML_RESTRICT y,
+ // Dot product
+ void ggml_vec_dot_q1_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q2_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
++// Opt-in, off by default (build with GGML_Q2_0_ROWS defined): a faster Q2_0 kernel for x86 AVX2, several rows per call.
++// It adds the floats in another order than vec_dot, and the logits of the 30B model move with that order.
++#if defined(GGML_Q2_0_ROWS) && defined(__AVX2__) && (defined(__x86_64__) || defined(_M_X64))
++#define GGML_HAS_Q2_0_ROWS
++// out[r] = dot(row r of vx, vy) for r < nr; n is a multiple of 64 and at most 8192
++void ggml_q2_0_q8_0_rows(int n, int nr, float * out, const void * vx, size_t stride, const void * vy);
++#endif
+ void ggml_vec_dot_f8_e4m3_f32(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q4_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q4_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
 diff --git a/ggml/src/ggml-cpu/vnni-moe.cpp b/ggml/src/ggml-cpu/vnni-moe.cpp
 new file mode 100644
 index 0000000..4bfadd0
