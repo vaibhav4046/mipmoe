@@ -826,3 +826,13 @@ def test_a_stream_that_goes_in_circles_is_left_early(ws):
             return await client._stream(http, {"messages": []})
 
     assert asyncio.run(go())["choices"][0]["message"]["repeating"] is True and len(sent) < 20
+
+
+def test_a_trimmed_output_keeps_its_last_lines_where_errors_are():
+    history = [{"role": "system", "content": "s"}, {"role": "user", "content": "goal"}]
+    for _ in range(4):
+        history += [call("run", command="pytest"),
+                    {"role": "tool", "tool_call_id": "c_run", "content": "noise\n" * 600 + "ValueError: bad port"}]
+    out, dropped = drop_old_outputs(history, 3000)
+    oldest = next(m["content"] for m in out if m["role"] == "tool")
+    assert dropped and "characters removed" in oldest and oldest.endswith("ValueError: bad port") and len(oldest) < 400

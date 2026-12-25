@@ -78,6 +78,7 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "0.0.0.0", "::"})
 DEFAULT_HOLD_S = 5.0
 MAX_HOLD_S = 300.0
 HOLD_POLL_S = 0.25
+GONE_POLL_S = 0.25           # how often a long answer checks that somebody still waits for it
 PROBE_TIMEOUT_S = 2.0
 TOKENIZE_TIMEOUT_S = 30.0
 # Local backends do not sign reasoning; the field is required by the block shape.
@@ -271,6 +272,17 @@ async def _is_loading(response: httpx.Response) -> bool:
     return isinstance(error, dict) and error.get("type") == "unavailable_error"
 
 
+async def _unless_gone(request: Request, call):
+    """``call``, cancelled when the caller hangs up. The engine has one place; it must not write for nobody."""
+    task = asyncio.ensure_future(call)
+    while not (await asyncio.wait({task}, timeout=GONE_POLL_S))[0]:
+        if await request.is_disconnected():
+            task.cancel()
+            await asyncio.wait({task})
+            raise BackendDown("the caller hung up")
+    return task.result()
+
+
 async def _post_upstream(
     request: Request, path: str, payload: dict, stream: bool
 ) -> tuple[httpx.AsyncClient, httpx.Response]:
@@ -294,7 +306,11 @@ async def _post_upstream(
             "POST", f"{BACKEND_URL}{path}", json=payload, headers=_hop_headers(request)
         )
         try:
-            response = await client.send(upstream, stream=stream)
+            sent = client.send(upstream, stream=stream)
+            response = await (sent if stream else _unless_gone(request, sent))
+        except BackendDown:
+            await client.aclose()
+            raise
         except httpx.HTTPError as exc:
             if isinstance(exc, httpx.ConnectError) and time.monotonic() < deadline:
                 await asyncio.sleep(HOLD_POLL_S)
@@ -1026,6 +1042,9 @@ async def chat_completions(request: Request):
     )
     payload = _mw_request(body)
     tools = payload.get("tools")
+    # A page in a browser is a person who waits: the memory job gives up the model. The job itself sends no such header.
+    if request.headers.get("sec-fetch-site") or site_gate.SITE in request.scope:
+        agent_api._stop_learning()
     try:
         client, response = await _post_upstream(request, CHAT_PATH, payload, stream)
     except BackendDown as exc:

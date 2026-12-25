@@ -289,3 +289,31 @@ def test_anthropic_tool_choice_and_images_are_not_dropped_silently() -> None:
     assert out["messages"][1]["content"] == "see [image omitted: this local model reads text only]"
     assert api.anthropic_to_openai({**body, "tool_choice": {"type": "any"}})["tool_choice"] == "required"
     assert "tool_choice" not in api.anthropic_to_openai(body)
+
+
+def test_a_caller_who_hangs_up_stops_the_engine_request():
+    import asyncio
+
+    from apex_harness.server import app as gateway
+
+    seen = []
+
+    class Caller:
+        def __init__(self, gone):
+            self.gone = gone
+
+        async def is_disconnected(self):
+            return self.gone
+
+    async def answer(seconds):
+        try:
+            await asyncio.sleep(seconds)
+            return "answer"
+        except asyncio.CancelledError:
+            seen.append("cancelled")
+            raise
+
+    assert asyncio.run(gateway._unless_gone(Caller(False), answer(0.01))) == "answer"
+    with pytest.raises(gateway.BackendDown):
+        asyncio.run(gateway._unless_gone(Caller(True), answer(30)))
+    assert seen == ["cancelled"]

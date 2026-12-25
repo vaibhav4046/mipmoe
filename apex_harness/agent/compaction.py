@@ -12,6 +12,7 @@ placeholder when the model call fails or returns nothing.
 from __future__ import annotations
 
 import json
+import re
 
 from apex_harness import router
 from apex_harness.workflows.checkpoint import compact, default_summary
@@ -28,6 +29,8 @@ SUMMARY_SYSTEM = (
 SUMMARY_INPUT_CHARS = 8000
 KEEP_OUTPUTS = 2            # the newest results are what the model is working from
 BULKY_CHARS = 400
+TAIL_CHARS = 200            # what a trimmed failure keeps: its last lines, where the reason is
+FAILURE = re.compile(r"error|traceback|exception|failed|refused|denied", re.I)
 TARGET_SHARE = 0.6          # free this much at once: stopping right at the limit would compact again next turn
 _PLACEHOLDER = "[compaction placeholder]"
 
@@ -66,6 +69,13 @@ def _render(messages: list[dict]) -> str:
     return "\n".join(lines)[-SUMMARY_INPUT_CHARS:]
 
 
+def _trimmed(content: str) -> str:
+    """The note that stands for an old result. A failure keeps its end; anything else can be read again."""
+    note = f"[{len(content)} characters removed to free context]"
+    end = content[-TAIL_CHARS:]
+    return f"{note}\nIt ended:\n{end}" if FAILURE.search(end) else note
+
+
 def _shorter(call: dict) -> dict:
     """An old call with its long texts cut: a written file is on disk. The arguments stay valid JSON."""
     function = call.get("function") or {}
@@ -95,7 +105,7 @@ def drop_old_outputs(messages: list[dict], limit_tokens: int) -> tuple[list[dict
                 out[i] = {**out[i], "tool_calls": calls}
                 dropped += 1
         elif size > BULKY_CHARS:
-            out[i] = {**out[i], "content": f"[{size} characters removed to free context]"}
+            out[i] = {**out[i], "content": _trimmed(out[i]["content"])}
             dropped += 1
     return out, dropped
 
