@@ -38,6 +38,7 @@ from ..agent.permissions import Risk, ToolRefused
 from ..agent.reach import Reach
 from ..agent.paths import PathEscape, resolve_inside
 from ..agent.terminal import change_lines, describe_call, printable
+from ..agent.websearch import NEEDS_PERSON
 from ..context_pager.slots import backend_context_tokens
 from ..workflows.checkpoint import Checkpointer, LoopState
 from .. import auth, library, library_learn, sealed, usage
@@ -219,6 +220,9 @@ class Chat:
                 self.todos = list(self.agent.registry.todos)
             self.add("tool", label=printable(describe_call(tool, args)), input=_full_text(tool, args)[:SHOWN_CHARS],
                      output=event["content"], error=event["is_error"])
+            # the tool says it to the model; only the person can answer the page
+            if tool == "web_search" and NEEDS_PERSON in event["content"] and not any(e.get("text") == NEEDS_PERSON for e in self.events):
+                self.add("note", text=NEEDS_PERSON)
         elif kind == "user_message" and event["text"].startswith("[background "):    # the others are on the page already
             self.add("note", text=event["text"])
         elif kind == "result":

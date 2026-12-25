@@ -201,3 +201,16 @@ def test_the_fast_reading_batch_is_used_only_with_room_on_the_card(monkeypatch, 
     monkeypatch.setattr(backend, "_require", lambda: None)
     cmd = backend.launch_command("m.gguf", 32768, 8080, resident_cpu_moe_layers=26, ubatch=1024)
     assert cmd[cmd.index("-ub") + 1] == batch
+
+
+def test_a_search_page_that_wants_a_person_is_said_in_the_chat_once():
+    from apex_harness.agent.websearch import NEEDS_PERSON
+    from apex_harness.server import agent_api
+
+    chat = agent_api.Chat()
+    event = {"type": "tool_result", "tool": "web_search", "arguments": {"query": "x"}, "is_error": False,
+             "content": f"Until then: Wikipedia.\n{NEEDS_PERSON}"}
+    chat.show(event)
+    chat.show(event)
+    notes = [e["text"] for e in chat.events if e["type"] == "note"]
+    assert len(notes) == 1 and 'press "I do it"' in notes[0]
